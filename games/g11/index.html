@@ -1,0 +1,462 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Banana vs. Coconut · Week 9</title>
+
+<style>
+  :root {
+    --background: #10141c;
+    --text: #f3efe6;
+    --accent: #e8b86d;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--background);
+    color: var(--text);
+    font-family: system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  h1 {
+    margin: 20px 0 4px;
+  }
+
+  #rules {
+    text-align: center;
+    padding: 0 16px;
+  }
+
+  #hud {
+    display: flex;
+    gap: 24px;
+    font-size: 1.2rem;
+    margin: 8px 0 12px;
+  }
+
+  #stage {
+    width: min(90vw, 520px);
+    height: 340px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.05);
+    display: grid;
+    place-items: center;
+    font-size: 120px;
+    user-select: none;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+
+  #stage.good-flash {
+    box-shadow: 0 0 0 5px rgba(110, 231, 183, 0.7);
+  }
+
+  #stage.bad-flash {
+    box-shadow: 0 0 0 5px rgba(251, 113, 133, 0.7);
+  }
+
+  #message {
+    min-height: 1.6em;
+    margin: 12px 0;
+    font-size: 1.1rem;
+    text-align: center;
+  }
+
+  button {
+    font: inherit;
+    padding: 10px 18px;
+    margin: 4px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--accent);
+    color: #1c1915;
+    cursor: pointer;
+  }
+
+  button.quiet {
+    background: rgba(255, 255, 255, 0.15);
+    color: var(--text);
+  }
+</style>
+</head>
+
+<body>
+
+<h1 id="title"></h1>
+<p id="rules"></p>
+
+<div id="hud">
+  <span>Score: <b id="score">0</b></span>
+  <span>Lives: <b id="lives"></b></span>
+  <span>Level: <b id="level">1</b></span>
+</div>
+
+<div id="stage"></div>
+
+<div id="message">
+  Press Start. Then press SPACE (or tap the box).
+</div>
+
+<div>
+  <button id="startBtn">Start</button>
+  <button id="saveBtn" class="quiet">Save my data (CSV)</button>
+</div>
+
+<script>
+// ========================================================
+// SETTINGS
+// ========================================================
+
+const SETTINGS = {
+  title: "Banana vs. Coconut",
+  rules: "Press SPACE for a banana 🍌. Do NOT press for a coconut 🥥.",
+
+  goThings: ["🍌"],
+  stopThings: ["🥥"],
+
+  stopChance: 0.40,
+  lives: 4,
+  turnsPerLevel: 8,
+
+  startTime: 900,
+  speedUp: 0.85,
+  fastestTime: 300,
+
+  waitMin: 500,
+  waitMax: 1200,
+
+  pointsForCatch: 10,
+  pointsForStop: 5,
+  sound: true
+};
+
+// ========================================================
+// COLOUR-CHANGING BANANAS
+// ========================================================
+
+const bananaColors = [
+  "#FDE68A", // Yellow
+  "#86EFAC", // Green
+  "#F9A8D4", // Pink
+  "#93C5FD", // Blue
+  "#C4B5FD"  // Purple
+];
+
+let lastBananaColor = -1;
+
+function changeBananaColor() {
+  let index;
+
+  do {
+    index = Math.floor(Math.random() * bananaColors.length);
+  } while (index === lastBananaColor);
+
+  lastBananaColor = index;
+  stage.style.backgroundColor = bananaColors[index];
+}
+
+// ========================================================
+// GAME VARIABLES
+// ========================================================
+
+const stage = document.getElementById("stage");
+const message = document.getElementById("message");
+
+document.getElementById("title").textContent = SETTINGS.title;
+document.getElementById("rules").textContent = SETTINGS.rules;
+document.getElementById("lives").textContent = SETTINGS.lives;
+
+let data = [];
+let playing = false;
+let turn = 0;
+let score = 0;
+let lives = SETTINGS.lives;
+let level = 1;
+let current = null;
+let shownAt = 0;
+let timer = null;
+let waitTimer = null;
+
+// ========================================================
+// HELPER FUNCTIONS
+// ========================================================
+
+function pick(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function timeOnScreen() {
+  const t = SETTINGS.startTime *
+    Math.pow(SETTINGS.speedUp, level - 1);
+
+  return Math.max(SETTINGS.fastestTime, Math.round(t));
+}
+
+let audio = null;
+
+function beep(good) {
+  if (!SETTINGS.sound) return;
+
+  audio = audio || new AudioContext();
+
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+
+  osc.frequency.value = good ? 880 : 180;
+  gain.gain.value = 0.08;
+
+  osc.connect(gain);
+  gain.connect(audio.destination);
+
+  osc.start();
+  osc.stop(audio.currentTime + 0.12);
+}
+
+function flash(good) {
+  stage.classList.add(good ? "good-flash" : "bad-flash");
+
+  setTimeout(() => {
+    stage.classList.remove("good-flash", "bad-flash");
+  }, 200);
+}
+
+function updateHud() {
+  document.getElementById("score").textContent = score;
+  document.getElementById("lives").textContent = lives;
+  document.getElementById("level").textContent = level;
+}
+
+// ========================================================
+// START GAME
+// ========================================================
+
+function startGame() {
+  clearTimeout(timer);
+  clearTimeout(waitTimer);
+
+  data = [];
+  turn = 0;
+  score = 0;
+  lives = SETTINGS.lives;
+  level = 1;
+  playing = true;
+  current = null;
+  lastBananaColor = -1;
+
+  stage.textContent = "";
+  stage.style.backgroundColor = "";
+
+  updateHud();
+
+  message.textContent = "Get ready...";
+
+  nextTurn();
+}
+
+// ========================================================
+// NEXT TURN
+// ========================================================
+
+function nextTurn() {
+  if (!playing) return;
+
+  stage.textContent = "";
+  stage.style.backgroundColor = "";
+  current = null;
+
+  const wait = SETTINGS.waitMin +
+    Math.random() * (SETTINGS.waitMax - SETTINGS.waitMin);
+
+  waitTimer = setTimeout(showThing, wait);
+}
+
+// ========================================================
+// SHOW BANANA OR COCONUT
+// ========================================================
+
+function showThing() {
+  if (!playing) return;
+
+  turn += 1;
+
+  const isStop = Math.random() < SETTINGS.stopChance;
+
+  current = {
+    kind: isStop ? "stop" : "go",
+    thing: isStop
+      ? pick(SETTINGS.stopThings)
+      : pick(SETTINGS.goThings),
+    onScreen: timeOnScreen()
+  };
+
+  stage.textContent = current.thing;
+
+  // Change the background for every banana.
+  if (current.kind === "go") {
+    changeBananaColor();
+  } else {
+    stage.style.backgroundColor = "#374151";
+  }
+
+  shownAt = performance.now();
+
+  timer = setTimeout(() => {
+    endTurn(false);
+  }, current.onScreen);
+}
+
+// ========================================================
+// END TURN
+// ========================================================
+
+function endTurn(pressed) {
+  if (!playing || !current) return;
+
+  clearTimeout(timer);
+
+  const rt = pressed
+    ? Math.round(performance.now() - shownAt)
+    : "";
+
+  const correct = (current.kind === "go") === pressed;
+
+  if (correct) {
+    score += current.kind === "go"
+      ? SETTINGS.pointsForCatch
+      : SETTINGS.pointsForStop;
+
+    message.textContent = current.kind === "go"
+      ? `Caught it! ${rt} ms`
+      : "Nice, you held back.";
+  } else {
+    lives -= 1;
+
+    message.textContent = current.kind === "go"
+      ? "Too slow!"
+      : "Oops, that was a coconut!";
+  }
+
+  beep(correct);
+  flash(correct);
+
+  // Save the trial data.
+  data.push({
+    turn: turn,
+    level: level,
+    kind: current.kind,
+    thing: current.thing,
+    on_screen_ms: current.onScreen,
+    pressed: pressed ? 1 : 0,
+    rt_ms: rt,
+    correct: correct ? 1 : 0,
+    score: score
+  });
+
+  // NEW RULE: Earn a bonus life every 8 turns.
+  if (turn % SETTINGS.turnsPerLevel === 0 && lives > 0) {
+    level += 1;
+    lives += 1;
+
+    message.textContent +=
+      ` Level ${level}! BONUS: +1 life!`;
+  }
+
+  updateHud();
+
+  if (lives <= 0) {
+    playing = false;
+    current = null;
+    stage.textContent = "🏁";
+    stage.style.backgroundColor = "";
+
+    message.textContent =
+      `Game over. Score ${score}, level ${level}, ${turn} turns. Save your data!`;
+
+    return;
+  }
+
+  nextTurn();
+}
+
+// ========================================================
+// PLAYER INPUT
+// ========================================================
+
+function press() {
+  if (!playing) return;
+
+  if (!current) {
+    message.textContent = "Too early! Wait for it.";
+    return;
+  }
+
+  endTurn(true);
+}
+
+// ========================================================
+// SAVE RESULTS TO CSV
+// ========================================================
+
+function saveCsv() {
+  if (!data.length) {
+    message.textContent = "Nothing to save yet. Play first.";
+    return;
+  }
+
+  const columns = Object.keys(data[0]);
+
+  const lines = [columns.join(",")].concat(
+    data.map(row =>
+      columns.map(c => row[c]).join(",")
+    )
+  );
+
+  const blob = new Blob(
+    [lines.join("\n") + "\n"],
+    { type: "text/csv" }
+  );
+
+  const a = document.createElement("a");
+
+  a.href = URL.createObjectURL(blob);
+  a.download = "game-week09.csv";
+  a.click();
+
+  URL.revokeObjectURL(a.href);
+}
+
+// ========================================================
+// BUTTONS AND KEYBOARD
+// ========================================================
+
+document.getElementById("startBtn").addEventListener(
+  "click",
+  (e) => {
+    e.target.blur();
+    startGame();
+  }
+);
+
+document.getElementById("saveBtn").addEventListener(
+  "click",
+  saveCsv
+);
+
+stage.addEventListener("pointerdown", press);
+
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space") {
+    e.preventDefault();
+    press();
+  }
+});
+
+</script>
+</body>
+</html>

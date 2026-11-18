@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GHOST//WIRE · Week 9</title>
+<style>
+  /* LOOK: a few neon colours, but the same simple starter layout. */
+  :root {
+    --background: #0c101a;
+    --text: #e7edf3;
+    --accent: #84f7db;
+    --danger: #ff708f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 36px 18px;
+    background: var(--background);
+    color: var(--text);
+    font-family: system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .tag { color: var(--accent); font: 11px monospace; letter-spacing: 3px; }
+  h1 { margin: 14px 0 8px; font-size: clamp(30px, 8vw, 46px); letter-spacing: -2px; }
+  #rules { max-width: 520px; margin: 8px 0 22px; text-align: center; line-height: 1.7; }
+  #hud { display: flex; gap: 26px; margin: 0 0 14px; font-size: 16px; }
+  #hud b { color: #f8e77b; }
+  #stage {
+    width: min(100%, 520px);
+    height: 300px;
+    border: 1px solid #38505b;
+    border-radius: 12px;
+    background: linear-gradient(150deg, #162937, #111624 70%);
+    box-shadow: 0 0 35px #84f7db0a;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    font: bold 38px monospace;
+    color: var(--accent);
+    user-select: none;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  #stage[data-kind="go"]::before { content: "◇"; font-size: 88px; line-height: 1; }
+  #stage[data-kind="stop"] { color: var(--danger); }
+  #stage[data-kind="stop"]::before { content: "⊗"; font-size: 88px; line-height: 1; }
+  #stage.good-flash { background: #183c38; }
+  #stage.bad-flash { background: #462434; }
+  #message { min-height: 48px; max-width: 520px; margin: 16px 0 6px; text-align: center; line-height: 1.6; }
+  button {
+    font: inherit;
+    padding: 11px 18px;
+    margin: 4px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: var(--accent);
+    color: #101a20;
+    cursor: pointer;
+  }
+  button.quiet { background: #202a38; color: var(--text); border-color: #3d4a5e; }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, #stage:focus-visible { outline: 2px solid #f8e77b; outline-offset: 4px; }
+  .note { max-width: 480px; color: #a2afc1; font-size: 12px; line-height: 1.7; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="tag">NYX / SIGNAL RUNNER</div>
+<h1 id="title"></h1>
+<p id="rules"></p>
+
+<div id="hud">
+  <span>Score: <b id="score">0</b></span>
+  <span>Lives: <b id="lives"></b></span>
+  <span>Level: <b id="level">1</b></span>
+</div>
+
+<div id="stage" role="button" tabindex="0" aria-label="Capture a DATA signal. Do not press for a TRAP.">READY?</div>
+<div id="message" role="status">Press Start. Then press SPACE (or tap the box).</div>
+
+<div>
+  <button id="startBtn">Start</button>
+  <button id="saveBtn" class="quiet">Save my data (CSV)</button>
+</div>
+<p class="note">NYX: “Grab the data. Leave the traps.”<br>Three mistakes ends the run. It gets faster every 10 turns.</p>
+<p class="note">Write your guess in README.md before your final game.<br>Save your CSV before starting another run or closing this page.</p>
+
+<script>
+// =====================================================================
+//  SETTINGS: start by changing things here.
+//  Save the file, then reload the page to see your change.
+// =====================================================================
+const SETTINGS = {
+  title: "GHOST//WIRE",
+  rules: "Press SPACE (or tap the box) for DATA. Do NOT press for a TRAP.",
+
+  // What appears on the screen. Any emoji or short word works.
+  goThings: ["DATA"],          // press for these
+  stopThings: ["TRAP"],        // do NOT press for these
+
+  stopChance: 0.25,          // share of turns that are "stop" (0.25 = 1 in 4)
+  lives: 3,                  // mistakes before game over
+  turnsPerLevel: 10,         // turns before the next level starts
+
+  startTime: 1200,           // ms a thing stays on screen at level 1
+  speedUp: 0.85,             // each level, time on screen is multiplied by this
+  fastestTime: 300,          // never faster than this (ms)
+
+  waitMin: 500,              // shortest blank gap before a thing (ms)
+  waitMax: 1200,             // longest blank gap before a thing (ms)
+
+  pointsForCatch: 10,        // points for pressing on a go thing
+  pointsForStop: 5,          // points for NOT pressing on a stop thing
+  sound: true,               // beeps on or off
+};
+
+// =====================================================================
+//  The game itself. You can change this too, once the settings feel easy.
+// =====================================================================
+const stage = document.getElementById("stage");
+const message = document.getElementById("message");
+document.getElementById("title").textContent = SETTINGS.title;
+document.getElementById("rules").textContent = SETTINGS.rules;
+document.getElementById("lives").textContent = SETTINGS.lives;
+
+let data = [];          // one row per turn. This is what gets saved.
+let playing = false;
+let turn = 0;
+let score = 0;
+let lives = SETTINGS.lives;
+let level = 1;
+let current = null;     // the thing on screen right now
+let shownAt = 0;        // when it appeared (ms)
+let timer = null;
+let waitMs = 0;         // NEW: record the blank gap before each signal.
+
+function pick(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function timeOnScreen() {
+  const t = SETTINGS.startTime * Math.pow(SETTINGS.speedUp, level - 1);
+  return Math.max(SETTINGS.fastestTime, Math.round(t));
+}
+
+// A short beep. Higher = good, lower = bad.
+let audio = null;
+function beep(good) {
+  if (!SETTINGS.sound) return;
+  if (!audio) return; // Sound is prepared when Start is clicked.
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+  osc.frequency.value = good ? 880 : 180;
+  gain.gain.value = 0.08;
+  osc.connect(gain).connect(audio.destination);
+  osc.start();
+  osc.stop(audio.currentTime + 0.12);
+}
+
+function flash(good) {
+  stage.classList.add(good ? "good-flash" : "bad-flash");
+  setTimeout(() => stage.classList.remove("good-flash", "bad-flash"), 200);
+}
+
+function updateHud() {
+  document.getElementById("score").textContent = score;
+  document.getElementById("lives").textContent = lives;
+  document.getElementById("level").textContent = level;
+}
+
+function startGame() {
+  if (playing) return; // Do not accidentally start two timers.
+  clearTimeout(timer);
+  if (SETTINGS.sound) {
+    try {
+      audio = audio || new AudioContext();
+      audio.resume().catch(() => {});
+    } catch { audio = null; } // The game still works without sound.
+  }
+  document.getElementById("startBtn").disabled = true;
+  data = [];
+  turn = 0;
+  score = 0;
+  lives = SETTINGS.lives;
+  level = 1;
+  playing = true;
+  updateHud();
+  message.textContent = "Get ready...";
+  nextTurn();
+}
+
+function nextTurn() {
+  if (!playing) return;
+  stage.textContent = "";
+  stage.dataset.kind = "";
+  current = null;
+  waitMs = Math.round(SETTINGS.waitMin + Math.random() * (SETTINGS.waitMax - SETTINGS.waitMin));
+  timer = setTimeout(showThing, waitMs);
+}
+
+function showThing() {
+  if (!playing) return;
+  turn += 1;
+  const isStop = Math.random() < SETTINGS.stopChance;
+  current = {
+    kind: isStop ? "stop" : "go",
+    thing: isStop ? pick(SETTINGS.stopThings) : pick(SETTINGS.goThings),
+    onScreen: timeOnScreen(),
+  };
+  stage.textContent = current.thing;
+  stage.dataset.kind = current.kind;
+  shownAt = performance.now();
+  timer = setTimeout(() => endTurn(false), current.onScreen);
+}
+
+// pressed = true if the player pressed, false if time ran out.
+function endTurn(pressed) {
+  if (!playing || !current) return;
+  clearTimeout(timer);
+  const elapsed = performance.now() - shownAt;
+  if (elapsed >= current.onScreen) pressed = false; // Late presses count as timeouts.
+  const rt = pressed ? Math.round(elapsed) : "";
+  const correct = (current.kind === "go") === pressed;
+
+  if (correct) {
+    score += current.kind === "go" ? SETTINGS.pointsForCatch : SETTINGS.pointsForStop;
+    message.textContent = current.kind === "go" ? `Data captured! ${rt} ms` : "Trap avoided. Nice work.";
+  } else {
+    lives -= 1;
+    message.textContent = current.kind === "go" ? "Data missed!" : "Oops, that was a trap!";
+  }
+  beep(correct);
+  flash(correct);
+
+  // Save one row about this turn.
+  data.push({
+    turn: turn,
+    level: level,
+    kind: current.kind,
+    thing: current.thing,
+    on_screen_ms: current.onScreen,
+    pressed: pressed ? 1 : 0,
+    rt_ms: rt,
+    correct: correct ? 1 : 0,
+    score: score,
+    wait_ms: waitMs,    // NEW: lets me see how long I waited before each turn.
+  });
+  current = null;       // This turn has been recorded; do not record it twice.
+
+  updateHud();
+  if (lives <= 0) {
+    playing = false;
+    stage.dataset.kind = "";
+    stage.textContent = "LINK LOST";
+    document.getElementById("startBtn").disabled = false;
+    message.textContent = `Game over. Score ${score}, level ${level}, ${turn} turns. Save your data!`;
+    return;
+  }
+
+  if (turn % SETTINGS.turnsPerLevel === 0) {
+    level += 1;
+    message.textContent += `  Level ${level}!`;
+    updateHud();
+  }
+  nextTurn();
+}
+
+function press() {
+  if (!playing) return;
+  if (!current) {
+    message.textContent = "Too early! Wait for it.";
+    return;
+  }
+  endTurn(true);
+}
+
+function saveCsv() {
+  if (!data.length) {
+    message.textContent = "Nothing to save yet. Play first.";
+    return;
+  }
+  const columns = Object.keys(data[0]);
+  const lines = [columns.join(",")].concat(data.map((row) => columns.map((c) => row[c]).join(",")));
+  const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv" });
+  const a = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = "game-week09.csv";
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.getElementById("startBtn").addEventListener("click", (e) => { e.target.blur(); startGame(); });
+document.getElementById("saveBtn").addEventListener("click", saveCsv);
+stage.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  press();
+});
+window.addEventListener("keydown", (e) => {
+  // Keep Space working normally on the Start and Save buttons.
+  if (e.target.tagName === "BUTTON") return;
+  if (e.code === "Space" || (e.code === "Enter" && e.target === stage)) {
+    e.preventDefault();
+    if (!e.repeat) press(); // Holding Space is not repeated pressing.
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,691 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Math Shootout</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Chakra+Petch:wght@500;700&display=swap">
+<style>
+/* Layout: one floodlit night match, phone first. Scoreboard, goal mouth, question, keypad, stacked in one narrow column. Single dark look on purpose. */
+:root {
+  --night: #0A1320;
+  --panel: #111D2C;
+  --edge: #27384D;
+  --pitch: #1E7B3C;
+  --pitch-deep: #176430;
+  --chalk: #F3F6EE;
+  --muted: #8FA2B6;
+  --kit: #FFC21A;
+  --goal: #3DDC84;
+  --miss: #FF5A4F;
+  --shout: "Bowlby One", "Impact", "Arial Black", sans-serif;
+  --ui: "Chakra Petch", "Trebuchet MS", "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--night); color: var(--chalk); font-family: var(--ui); font-weight: 500; font-size: 16px; line-height: 1.35; }
+.wrap { max-width: 520px; margin: 0 auto; padding-block: 14px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 12px; }
+button { font-family: var(--ui); color: var(--chalk); cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--kit); outline-offset: 2px; }
+
+.main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.locker { --shirt: #F3F6EE; --shirt-ink: #0A1320; }
+.locker .shirt { width: 132px; max-width: 100%; height: auto; align-self: center; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label, .locker .lab { font-weight: 700; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.field input { width: 100%; min-width: 0; background: var(--night); color: var(--chalk); border: 1px solid var(--edge); border-radius: 8px; padding: 10px; font: 700 1rem var(--ui); text-transform: uppercase; }
+.fields { display: grid; grid-template-columns: 1fr 76px; gap: 8px; }
+.kits { display: flex; flex-wrap: wrap; gap: 8px; }
+.kit { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--edge); padding: 0; }
+.kit[aria-pressed="true"] { border-color: var(--chalk); box-shadow: 0 0 0 2px var(--night), 0 0 0 4px var(--kit); }
+@media (min-width: 840px) {
+  .wrap { max-width: 860px; flex-direction: row; align-items: flex-start; gap: 16px; }
+  .locker { width: 260px; flex: none; position: sticky; top: 14px; }
+  .main { flex: 1; }
+}
+@media (max-width: 839px) { .in-match .locker { display: none; } }
+
+.board { background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.score .side { font-weight: 700; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.score .side:last-child { text-align: right; }
+.score .nums { font-family: var(--shout); font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; display: flex; gap: 10px; align-items: baseline; }
+.score .nums i { font-style: normal; color: var(--muted); font-size: 1.3rem; }
+#you { color: var(--goal); } #keep { color: var(--miss); }
+.dots { display: flex; justify-content: center; gap: 8px; }
+.dots span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--edge); background: transparent; }
+.dots span.g { background: var(--goal); border-color: var(--goal); }
+.dots span.s { background: var(--miss); border-color: var(--miss); }
+.dots span.now { border-color: var(--chalk); }
+
+.scene { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--edge); background: var(--pitch); }
+.scene svg { display: block; width: 100%; height: auto; }
+#ballShadow { transition: opacity .2s; }
+.trail { fill: none; stroke-linecap: round; stroke-linejoin: round; transition: opacity .25s; }
+#trail1 { stroke: #E23B3B; } #trail2 { stroke: #FF8A2A; } #trail3 { stroke: #FFD23F; }
+#mane { transform-box: fill-box; transform-origin: 50% 0; animation: mane 1.6s ease-in-out infinite alternate; }
+@keyframes mane { from { transform: skewX(-5deg); } to { transform: skewX(5deg); } }
+@media (prefers-reduced-motion: reduce) { #mane { animation: none; } }
+#flame { transition: transform .12s; }
+#flick { animation: flick .13s linear infinite alternate; }
+@keyframes flick { from { transform: scale(1, 1) skewX(-4deg); } to { transform: scale(.84, 1.16) skewX(5deg); } }
+.ember { opacity: 0; fill: #FFB02E; transform-box: fill-box; transform-origin: center; }
+.ember.live { animation: ember .5s ease-out forwards; }
+@keyframes ember { 0% { opacity: .95; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx, 0px), -18px) scale(.3); } }
+@media (prefers-reduced-motion: reduce) { #flick { animation: none; } }
+#spin { transform-box: fill-box; transform-origin: center; }
+#spin.fly { animation: spin .28s linear infinite; }
+#ring { opacity: 0; fill: none; stroke-width: 3; transform-box: fill-box; transform-origin: center; }
+#ring.pop { animation: ring .55s ease-out; }
+.scene.shake svg { animation: shake .32s linear; }
+#kickArc { opacity: 0; stroke-dasharray: 70; }
+#kicker.strike #kickArc { animation: arc .3s ease-out forwards; }
+#kicker .arm { transform-box: fill-box; transform-origin: 50% 0; }
+#kicker.run #armL { animation: swingA .2s linear infinite; }
+#kicker.run #armR { animation: swingB .2s linear infinite; }
+#kicker.strike #armL { transform: rotate(62deg); }
+#kicker.strike #armR { transform: rotate(-28deg); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes ring { 0% { opacity: .95; transform: scale(.3); } 100% { opacity: 0; transform: scale(2.4); } }
+@keyframes shake { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-4px, 2px); } 45% { transform: translate(4px, -2px); } 70% { transform: translate(-2px, 1px); } }
+@keyframes arc { 0% { opacity: 0; stroke-dashoffset: 70; } 35% { opacity: .95; } 100% { opacity: 0; stroke-dashoffset: 0; } }
+@keyframes swingA { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
+@keyframes swingB { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
+#keeper { transform-box: fill-box; transform-origin: 50% 60%; transition: transform .38s cubic-bezier(.2, .8, .3, 1); }
+#kicker { transition: transform .52s cubic-bezier(.45, 0, .85, .6); }
+#kicker .leg { transform-box: fill-box; transform-origin: 50% 0; }
+#kicker.run #kbody { animation: bob .2s linear infinite; }
+#kicker.run #legL { animation: stepA .2s linear infinite; }
+#kicker.run #legR { animation: stepB .2s linear infinite; }
+#kicker.strike #legL { transform: rotate(14deg); }
+#kicker.strike #legR { animation: strike .16s ease-in forwards; }
+#kicker.strike #kbody { transform: rotate(-6deg); transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes stepA { 0%, 100% { transform: rotate(32deg); } 50% { transform: rotate(-32deg); } }
+@keyframes stepB { 0%, 100% { transform: rotate(-32deg); } 50% { transform: rotate(32deg); } }
+@keyframes strike { 0% { transform: rotate(58deg); } 100% { transform: rotate(-72deg); } }
+.snap #ball, .snap #keeper, .snap #kicker { transition: none; }
+.banner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; pointer-events: none; padding: 8px; }
+.banner b { font-family: var(--shout); font-weight: 400; font-size: clamp(2.4rem, 13vw, 4rem); line-height: 1; letter-spacing: .02em; text-shadow: 0 3px 0 var(--night), 0 0 18px var(--night); }
+.banner small { font-weight: 700; font-size: 1.05rem; background: var(--night); padding: 3px 10px; border-radius: 6px; }
+.banner.g b { color: var(--goal); } .banner.s b { color: var(--miss); }
+
+.card { background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.card h2 { margin: 0; font-family: var(--shout); font-weight: 400; font-size: 1.5rem; line-height: 1.1; text-wrap: balance; }
+.card p { margin: 0; color: var(--muted); }
+.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lvl { background: transparent; border: 2px solid var(--edge); border-radius: 8px; padding: 10px 4px; display: flex; flex-direction: column; gap: 2px; align-items: center; font-weight: 700; font-size: 15px; min-width: 0; }
+.lvl small { font-weight: 500; font-size: 12.5px; color: var(--muted); }
+.lvl[aria-pressed="true"] { border-color: var(--kit); background: rgba(255, 194, 26, .1); }
+.go { background: var(--goal); color: var(--night); border: 0; border-radius: 8px; padding: 14px; font-weight: 700; font-size: 1.1rem; letter-spacing: .06em; text-transform: uppercase; }
+.ghost { background: transparent; border: 2px solid var(--edge); border-radius: 8px; padding: 12px; font-weight: 700; font-size: 1rem; }
+.row { display: flex; gap: 8px; } .row > * { flex: 1; min-width: 0; }
+
+.ask { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; font-weight: 700; font-size: clamp(1.7rem, 8.5vw, 2.4rem); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ask .eq { color: var(--muted); }
+.ask .ans { min-width: 2.6em; text-align: center; padding: 2px 10px; border: 2px solid var(--kit); border-radius: 8px; color: var(--kit); background: var(--night); }
+.clock { height: 8px; background: var(--night); border-radius: 4px; overflow: hidden; }
+.clock i { display: block; height: 100%; background: var(--goal); transform-origin: left center; }
+.clock i.low { background: var(--miss); }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pad button { height: 54px; background: var(--night); border: 1px solid var(--edge); border-radius: 8px; font-weight: 700; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.pad button:active { background: var(--edge); }
+.pad .shoot { background: var(--goal); color: var(--night); border-color: var(--goal); font-size: 1.05rem; letter-spacing: .06em; text-transform: uppercase; }
+.pad .del { font-size: 1rem; color: var(--muted); }
+.pad button:disabled { opacity: .45; cursor: default; }
+
+.explain { display: flex; flex-direction: column; gap: 8px; }
+.explain h3 { margin: 0; font-family: var(--shout); font-weight: 400; font-size: 1.15rem; line-height: 1.15; }
+.explain h3.g { color: var(--goal); } .explain h3.s { color: var(--miss); }
+.explain p { margin: 0; color: var(--chalk); font-variant-numeric: tabular-nums; }
+.explain p b { display: block; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.explain .big { font-weight: 700; font-size: 1.5rem; }
+.missed { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
+.missed li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--edge); padding-block: 5px; }
+.missed li b { color: var(--kit); }
+.stats { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--muted); }
+.stats b { color: var(--chalk); }
+@media (prefers-reduced-motion: reduce) { #ball, #keeper { transition: none; } }
+</style>
+
+<div class="wrap" id="wrap">
+  <aside class="card locker" id="locker" aria-label="Your player">
+    <h2>Your player</h2>
+    <svg class="shirt" viewBox="0 0 132 120" role="img" aria-label="Your shirt">
+      <path d="M40 8 L14 20 L4 46 L24 54 L30 42 V112 H102 V42 L108 54 L128 46 L118 20 L92 8 Q66 22 40 8 Z" fill="var(--shirt)" stroke="#27384D" stroke-width="2" stroke-linejoin="round"/>
+      <text id="shirtName" x="66" y="46" text-anchor="middle" fill="var(--shirt-ink)" font-family="Chakra Petch, Trebuchet MS, sans-serif" font-weight="700" font-size="11" letter-spacing="1"></text>
+      <text id="shirtNum" x="66" y="92" text-anchor="middle" fill="var(--shirt-ink)" font-family="Bowlby One, Impact, sans-serif" font-size="40"></text>
+    </svg>
+    <div class="fields">
+      <div class="field"><label for="pName">Name on shirt</label><input id="pName" type="text" maxlength="12" autocomplete="off" placeholder="Your name"></div>
+      <div class="field"><label for="pNum">Number</label><input id="pNum" type="text" inputmode="numeric" maxlength="2" autocomplete="off"></div>
+    </div>
+    <span class="lab">Kit colour</span>
+    <div class="kits" id="kits" role="group" aria-label="Kit colour"></div>
+  </aside>
+
+  <div class="main">
+  <header class="board">
+    <div class="score">
+      <span class="side" id="youName">You</span>
+      <span class="nums" aria-live="polite"><span id="you">0</span><i>:</i><span id="keep">0</span></span>
+      <span class="side">Matthewson</span>
+    </div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </header>
+
+  <div class="scene" id="scene">
+    <svg viewBox="0 0 360 260" role="img" aria-label="Penalty kick at goal">
+      <defs>
+        <pattern id="net" width="12" height="12" patternUnits="userSpaceOnUse">
+          <path d="M0 0 L12 12 M12 0 L0 12" stroke="#F3F6EE" stroke-opacity=".28" stroke-width="1" fill="none"/>
+        </pattern>
+        <pattern id="crowd" width="14" height="10" patternUnits="userSpaceOnUse">
+          <circle cx="3" cy="3" r="1.6" fill="#8FA2B6" fill-opacity=".45"/>
+          <circle cx="10" cy="8" r="1.6" fill="#FFC21A" fill-opacity=".35"/>
+        </pattern>
+        <radialGradient id="glow" cx="50%" cy="0%" r="80%">
+          <stop offset="0" stop-color="#F3F6EE" stop-opacity=".22"/>
+          <stop offset="1" stop-color="#F3F6EE" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="ballShade" cx="35%" cy="30%" r="75%">
+          <stop offset="0" stop-color="#FFFFFF"/>
+          <stop offset=".7" stop-color="#E4E9E0"/>
+          <stop offset="1" stop-color="#9AA7A0"/>
+        </radialGradient>
+        <radialGradient id="fireGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#FF8A2A" stop-opacity=".7"/>
+          <stop offset="1" stop-color="#FF8A2A" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="bodyShade" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+          <stop offset=".55" stop-color="#000000" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000000" stop-opacity=".28"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="360" height="150" fill="#0A1320"/>
+      <rect x="0" y="0" width="360" height="150" fill="url(#crowd)"/>
+      <rect x="0" y="0" width="360" height="150" fill="url(#glow)"/>
+      <rect x="0" y="150" width="360" height="110" fill="#1E7B3C"/>
+      <rect x="0" y="158" width="360" height="10" fill="#176430"/>
+      <rect x="0" y="180" width="360" height="16" fill="#176430"/>
+      <rect x="0" y="214" width="360" height="24" fill="#176430"/>
+      <path d="M44 150 L14 192 H346 L316 150" fill="none" stroke="#F3F6EE" stroke-opacity=".75" stroke-width="2.5"/>
+      <rect x="60" y="40" width="240" height="110" fill="#0A1320" fill-opacity=".55"/>
+      <rect x="60" y="40" width="240" height="110" fill="url(#net)"/>
+      <path d="M60 152 V40 H300 V152" fill="none" stroke="#F3F6EE" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M20 150 H340" stroke="#F3F6EE" stroke-width="2.5" fill="none"/>
+      <ellipse cx="180" cy="233" rx="6" ry="2.4" fill="#F3F6EE"/>
+      <ellipse cx="180" cy="151" rx="22" ry="3.5" fill="#0A1320" fill-opacity=".35"/>
+      <g id="keeper"><g transform="translate(180 150) scale(.9 1.3) translate(-180 -150)">
+        <path d="M174 132 L172.5 141 M186 132 L187.5 141" stroke="#E0BC97" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+        <path d="M172.5 141 L172 147 M187.5 141 L188 147" stroke="#F3F6EE" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <path d="M167 148 h8 a2 2 0 0 1 2 2 v1 h-10 z M185 148 h8 v3 h-10 v-1 a2 2 0 0 1 2 -2 z" fill="#0A1320"/>
+        <path d="M168 121 H192 L193 134 H182 L180 128 L178 134 H167 Z" fill="#101B2B"/>
+        <path d="M168 101 L156 96 L150 87 M192 101 L204 96 L210 87" stroke="#D8232A" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M166 99 Q180 93 194 99 L192 123 H168 Z" fill="#D8232A"/>
+        <path d="M167.6 115 H192.4 L192.1 119 H167.9 Z" fill="#F3F6EE"/>
+        <path d="M180 100.5 l1.2 2.4 l2.4 -.8 l-.8 2.4 l2 1.2 l-2.4 1.6 l.4 2 l-2.4 -.6 v2.4 h-.8 v-2.4 l-2.4 .6 l.4 -2 l-2.4 -1.6 l2 -1.2 l-.8 -2.4 l2.4 .8 z" fill="#F3F6EE"/>
+        <path d="M166 99 Q180 93 194 99 L192 123 H168 Z" fill="url(#bodyShade)"/>
+        <g id="mane">
+          <path d="M170.5 86 Q168 75.5 180 75 Q192 75.5 189.5 86 Q193 93 190.5 99 Q194 105 190 111 Q188.5 105 187 101 Q186 95 186 90 L174 90 Q174 95 173 101 Q171.5 105 170 111 Q166 105 169.5 99 Q167 93 170.5 86 Z" fill="#F2C230"/>
+          <path d="M171.5 92 Q170 99 171.5 106 M188.5 92 Q190 99 188.5 106" fill="none" stroke="#C9951A" stroke-width=".9" stroke-linecap="round"/>
+        </g>
+        <rect x="177" y="92" width="6" height="5" fill="#E0BC97"/>
+        <circle cx="180" cy="86" r="8.5" fill="#E0BC97"/>
+        <path d="M171 87 Q169.5 76 180 76 Q190.5 76 189 87 Q186.5 81.5 181 82.5 Q175 81 171 87 Z" fill="#F2C230"/>
+        <path d="M176 78.5 Q179 80 180.5 82.5 M184.5 78.5 Q183 80 182 82" fill="none" stroke="#C9951A" stroke-width=".8" stroke-linecap="round"/>
+        <circle cx="177" cy="87" r="1" fill="#0A1320"/><circle cx="183" cy="87" r="1" fill="#0A1320"/>
+        <rect x="143.5" y="76" width="12" height="13" rx="4.5" fill="#F3F6EE" stroke="#0A1320" stroke-width="1"/>
+        <rect x="204.5" y="76" width="12" height="13" rx="4.5" fill="#F3F6EE" stroke="#0A1320" stroke-width="1"/>
+        <path d="M145 86 h9 M206 86 h9" stroke="#D8232A" stroke-width="1.6" fill="none"/>
+      </g></g>
+      <ellipse id="ballShadow" cx="181" cy="234" rx="10" ry="3" fill="#0A1320" fill-opacity=".4"/>
+      <g id="kicker" style="transform: translate(-58px, 3px)">
+        <ellipse cx="150" cy="254" rx="19" ry="3.6" fill="#0A1320" fill-opacity=".38"/>
+        <path id="kickArc" d="M144 250 Q168 258 187 230" fill="none" stroke="#F3F6EE" stroke-width="4" stroke-linecap="round"/>
+        <g class="leg" id="legL">
+          <path d="M144 216 L143.6 233" stroke="#D9B38C" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+          <path d="M143.6 233 L143.2 246" stroke="#F3F6EE" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+          <path d="M138.5 247 h8.5 a2.5 2.5 0 0 1 2.5 2.5 v2 h-11 z" fill="#0A1320"/>
+          <path d="M139.5 250.5 h9" stroke="#FFC21A" stroke-width="1.1" fill="none"/>
+        </g>
+        <g class="leg" id="legR">
+          <path d="M156 216 L156.4 233" stroke="#D9B38C" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+          <path d="M156.4 233 L156.8 246" stroke="#F3F6EE" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+          <path d="M152 247 h8.5 a2.5 2.5 0 0 1 2.5 2.5 v2 h-11 z" fill="#0A1320"/>
+          <path d="M153 250.5 h9" stroke="#FFC21A" stroke-width="1.1" fill="none"/>
+        </g>
+        <g id="kbody">
+          <path d="M137.5 203 H162.5 L164.5 221 H152.5 L150 213 L147.5 221 H135.5 Z" fill="#101B2B"/>
+          <path d="M161 204 L163 220" stroke="var(--shirt)" stroke-width="1.6" fill="none"/>
+          <g class="arm" id="armL">
+            <path d="M138.5 180 L132 195" stroke="var(--shirt)" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <path d="M132 195 L133.5 208" stroke="#D9B38C" stroke-width="5.2" stroke-linecap="round" fill="none"/>
+          </g>
+          <g class="arm" id="armR">
+            <path d="M161.5 180 L168 195" stroke="var(--shirt)" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <path d="M168 195 L166.5 208" stroke="#D9B38C" stroke-width="5.2" stroke-linecap="round" fill="none"/>
+          </g>
+          <path d="M136.5 178 Q150 171.5 163.5 178 L161.5 206 H138.5 Z" fill="var(--shirt)" stroke="#0A1320" stroke-width=".8" stroke-linejoin="round"/>
+          <path d="M136.5 178 Q150 171.5 163.5 178 L161.5 206 H138.5 Z" fill="url(#bodyShade)"/>
+          <path d="M145 175.2 Q150 177.5 155 175.2" fill="none" stroke="var(--shirt-ink)" stroke-opacity=".55" stroke-width="1.2"/>
+          <text id="backName" x="150" y="185" text-anchor="middle" fill="var(--shirt-ink)" font-family="Chakra Petch, Trebuchet MS, sans-serif" font-weight="700" font-size="4.6"></text>
+          <text id="backNum" x="150" y="200.5" text-anchor="middle" fill="var(--shirt-ink)" font-family="Bowlby One, Impact, sans-serif" font-size="14"></text>
+          <rect x="147" y="169" width="6" height="6" fill="#D9B38C"/>
+          <circle cx="141.6" cy="165" r="1.9" fill="#D9B38C"/><circle cx="158.4" cy="165" r="1.9" fill="#D9B38C"/>
+          <circle cx="150" cy="164" r="8.5" fill="#D9B38C"/>
+          <path d="M141.5 166 A8.5 8.5 0 1 1 158.5 166 Q150 171 141.5 166 Z" fill="#2A1F18"/>
+        </g>
+      </g>
+      <path class="trail" id="trail1" d="" stroke-width="2" stroke-opacity=".4"/>
+      <path class="trail" id="trail2" d="" stroke-width="5" stroke-opacity=".4"/>
+      <path class="trail" id="trail3" d="" stroke-width="8" stroke-opacity=".5"/>
+      <circle id="ring" cx="180" cy="100" r="11" stroke="#3DDC84"/>
+      <g id="embers"></g>
+      <g id="ball" style="transform: translate(180px, 224px) scale(1)">
+        <circle r="19" fill="url(#fireGlow)"/>
+        <g id="flame" style="transform: rotate(0deg) scale(.8)"><g id="flick">
+          <path d="M-9.5 3 Q-13 -9 -5 -15 Q-6 -22 0 -31 Q6 -22 5 -16 Q13 -9 9.5 3 Z" fill="#E23B3B"/>
+          <path d="M-7.5 3 Q-10 -7 -3 -12 Q-3.5 -17 .5 -24 Q4.5 -17 4 -13 Q10 -7 7.5 3 Z" fill="#FF8A2A"/>
+          <path d="M-5 3 Q-6.5 -5 -1.5 -9 Q-1.5 -13 .5 -17 Q3 -13 2.8 -10 Q6.5 -5 5 3 Z" fill="#FFD23F"/>
+        </g></g>
+        <circle r="9.5" fill="url(#ballShade)" stroke="#0A1320" stroke-width="1.2"/>
+        <g id="spin">
+          <path d="M0 -3.6 L3.4 -1.1 L2.1 2.9 L-2.1 2.9 L-3.4 -1.1 Z" fill="#0A1320"/>
+          <path d="M0 -3.6 V-9 M3.4 -1.1 L8.6 -2.8 M2.1 2.9 L5.3 7.3 M-2.1 2.9 L-5.3 7.3 M-3.4 -1.1 L-8.6 -2.8" stroke="#0A1320" stroke-width="1" fill="none"/>
+        </g>
+      </g>
+    </svg>
+    <div class="banner" id="banner" aria-live="assertive"></div>
+  </div>
+
+  <section class="card" id="setup">
+    <h2>Five kicks. Beat the keeper.</h2>
+    <p>In goal: Kyle Matthewson, the long, tall keeper from Canada.</p>
+    <p>Each kick is one mental math question. Answer right before the clock runs out and you score. Miss it and the keeper saves.</p>
+    <div class="levels" role="group" aria-label="Level">
+      <button class="lvl" type="button" id="lvl-warm" data-l="warm">Warm up<small>10 seconds</small></button>
+      <button class="lvl" type="button" id="lvl-league" data-l="league">League<small>8 seconds</small></button>
+      <button class="lvl" type="button" id="lvl-final" data-l="final">Cup final<small>6 seconds</small></button>
+    </div>
+    <div class="stats" id="record"></div>
+    <button class="go" type="button" id="kickoff">Kick off</button>
+  </section>
+
+  <section class="card" id="play" hidden>
+    <div class="ask"><span id="qtext"></span><span class="eq" id="qeq">=</span><span class="ans" id="ans">?</span></div>
+    <div class="clock"><i id="clock"></i></div>
+    <div class="pad" id="pad">
+      <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+      <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+      <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+      <button type="button" class="del" data-k="del" aria-label="Delete">Delete</button><button type="button" data-k="0">0</button><button type="button" class="shoot" data-k="go">Shoot</button>
+    </div>
+    <div class="explain" id="explain" hidden>
+      <h3 id="exHead"></h3>
+      <p id="exRight"></p>
+      <p id="exHow"></p>
+      <button class="go" type="button" id="nextBtn">Next kick</button>
+    </div>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h2 id="resHead"></h2>
+    <div class="stats" id="resStats"></div>
+    <ul class="missed" id="missed"></ul>
+    <div class="row">
+      <button class="go" type="button" id="again">Play again</button>
+      <button class="ghost" type="button" id="change">Change level</button>
+    </div>
+    <button class="ghost" type="button" id="saveBtn">Save my data (CSV)</button>
+  </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KICKS = 5;
+  var LEVELS = { warm: { name: "Warm up", secs: 10 }, league: { name: "League", secs: 8 }, final: { name: "Cup final", secs: 6 } };
+  var $ = function (id) { return document.getElementById(id); };
+  var level = "league", state = "idle", kick = 0, goals = 0, saves = 0, results = [], seen = {}, missed = [], times = [];
+  var q = null, typed = "", t0 = 0, raf = 0, record = {};
+  // Week 9: one row per kick, saved with the "Save my data (CSV)" button.
+  var log = [], matchNo = 0;
+
+  try { record = JSON.parse(localStorage.getItem("ms-record") || "{}") || {}; } catch (e) { record = {}; }
+  try { var l = localStorage.getItem("ms-level"); if (LEVELS[l]) level = l; } catch (e) {}
+
+  var KITS = [["White", "#F3F6EE", "#0A1320"], ["Red", "#E23B3B", "#F3F6EE"], ["Blue", "#2B62D9", "#F3F6EE"], ["Sky", "#6EC1F2", "#0A1320"], ["Orange", "#FF8A2A", "#0A1320"], ["Black", "#1B2330", "#F3F6EE"]];
+  var player = { name: "", num: "10", kit: 0 };
+  try {
+    var saved = JSON.parse(localStorage.getItem("ms-player") || "null");
+    if (saved && typeof saved === "object") {
+      player.name = String(saved.name || "").slice(0, 12);
+      player.num = String(saved.num || "10").replace(/\D/g, "").slice(0, 2) || "10";
+      player.kit = KITS[saved.kit] ? saved.kit : 0;
+    }
+  } catch (e) {}
+  function drawPlayer() {
+    var k = KITS[player.kit];
+    [$("locker"), $("scene")].forEach(function (n) { n.style.setProperty("--shirt", k[1]); n.style.setProperty("--shirt-ink", k[2]); });
+    $("shirtName").textContent = player.name.toUpperCase();
+    $("shirtNum").textContent = player.num;
+    $("backNum").textContent = player.num;
+    var bn = $("backName"); bn.textContent = player.name.toUpperCase();
+    if (player.name.length > 6) { bn.setAttribute("textLength", "20"); bn.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+    else { bn.removeAttribute("textLength"); bn.removeAttribute("lengthAdjust"); }
+    $("youName").textContent = player.name || "You";
+    Array.prototype.forEach.call($("kits").children, function (b, i) { b.setAttribute("aria-pressed", String(i === player.kit)); });
+    try { localStorage.setItem("ms-player", JSON.stringify(player)); } catch (e) {}
+  }
+  KITS.forEach(function (k, i) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "kit"; b.id = "kit-" + i; b.style.background = k[1];
+    b.setAttribute("aria-label", k[0]);
+    b.addEventListener("click", function () { player.kit = i; drawPlayer(); });
+    $("kits").appendChild(b);
+  });
+  $("pName").value = player.name; $("pNum").value = player.num;
+  $("pName").addEventListener("input", function () { player.name = this.value.trim().slice(0, 12); drawPlayer(); });
+  $("pNum").addEventListener("input", function () { player.num = this.value.replace(/\D/g, "").slice(0, 2) || "10"; drawPlayer(); });
+
+  function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function pick(a) { return a[ri(0, a.length - 1)]; }
+
+  function makeQ() {
+    var kinds = level === "warm" ? ["add1", "sub1", "mul10"]
+      : level === "league" ? ["add2", "sub2", "mul12", "div", "pct", "sq"]
+      : ["mul2", "lin", "pct2", "sq2", "frac", "ops"];
+    var a, b, c, p, n, v, T = " × ", M = " − ";
+    function add() { var t = Math.floor(b / 10) * 10, o = b % 10; return { t: a + " + " + b, v: a + b, h: t && o ? "Add the tens first: " + a + " + " + t + " = " + (a + t) + ". Then the ones: " + (a + t) + " + " + o + " = " + (a + b) + "." : "Count on from " + a + ": " + a + " + " + b + " = " + (a + b) + "." }; }
+    function sub() { var t = Math.floor(b / 10) * 10, o = b % 10; return { t: a + M + b, v: a - b, h: t && o ? "Take the tens first: " + a + M + t + " = " + (a - t) + ". Then the ones: " + (a - t) + M + o + " = " + (a - b) + "." : "Count back from " + a + ": " + a + M + b + " = " + (a - b) + "." }; }
+    function pct() {
+      v = n * p / 100; var ten = n / 10, how;
+      if (p === 10) how = "10% means divide by 10. " + n + " ÷ 10 = " + v + ".";
+      else if (p === 50) how = "50% is half. Half of " + n + " is " + v + ".";
+      else if (p === 25) how = "25% is a quarter. Half of " + n + " is " + (n / 2) + ". Half again is " + v + ".";
+      else if (p === 20) how = "10% of " + n + " is " + ten + ". Double it for 20%: " + v + ".";
+      else if (p === 15) how = "10% is " + ten + ". 5% is half of that, " + (ten / 2) + ". Add them: " + v + ".";
+      else if (p === 30) how = "10% is " + ten + ". Times 3 for 30%: " + v + ".";
+      else how = "Half is " + (n / 2) + ". A quarter is " + (n / 4) + ". Add them for 75%: " + v + ".";
+      return { t: p + "% of " + n, v: v, h: how };
+    }
+    switch (pick(kinds)) {
+      case "add1": a = ri(11, 60); b = ri(3, 19); return add();
+      case "sub1": a = ri(20, 70); b = ri(3, 19); return sub();
+      case "mul10": a = ri(2, 10); b = ri(2, 10); return { t: a + T + b, v: a * b, h: "Times table fact. " + a + " groups of " + b + " make " + (a * b) + "." };
+      case "add2": a = ri(24, 89); b = ri(15, 78); return add();
+      case "sub2": a = ri(50, 150); b = ri(13, 49); return sub();
+      case "mul12": a = ri(3, 12); b = ri(6, 12); return { t: a + T + b, v: a * b, h: "Times table fact. " + a + " groups of " + b + " make " + (a * b) + "." };
+      case "div": b = ri(3, 12); c = ri(3, 12); return { t: (b * c) + " ÷ " + b, v: c, h: "Ask what times " + b + " makes " + (b * c) + ". " + b + T + c + " = " + (b * c) + ", so the answer is " + c + "." };
+      case "pct": p = pick([10, 20, 25, 50]); n = p === 25 ? ri(2, 20) * 4 : p === 20 ? ri(2, 20) * 5 : ri(2, 30) * 10; return pct();
+      case "sq": a = ri(4, 15); return { t: a + "²", v: a * a, h: "Squared means times itself. " + a + T + a + " = " + (a * a) + "." };
+      case "mul2": a = ri(12, 29); b = ri(3, 9); n = Math.floor(a / 10) * 10; return { t: a + T + b, v: a * b, h: "Split " + a + " into " + n + " and " + (a - n) + ". " + n + T + b + " = " + (n * b) + ". " + (a - n) + T + b + " = " + ((a - n) * b) + ". Add them: " + (a * b) + "." };
+      case "lin": c = ri(2, 12); a = ri(2, 9); b = ri(1, 20); return { t: a + "x + " + b + " = " + (a * c + b), v: c, x: true, h: "Take " + b + " from both sides: " + a + "x = " + (a * c) + ". Divide by " + a + ": x = " + c + "." };
+      case "pct2": p = pick([15, 30, 75]); n = ri(1, 10) * 20; return pct();
+      case "sq2": a = ri(11, 20); return { t: a + "²", v: a * a, h: "Squared means times itself. " + a + T + "10 = " + (a * 10) + ". " + a + T + (a - 10) + " = " + (a * (a - 10)) + ". Add them: " + (a * a) + "." };
+      case "frac": b = pick([3, 4, 5]); a = ri(2, b - 1); c = ri(2, 12); return { t: a + "/" + b + " of " + (b * c), v: a * c, h: "Find one part first: " + (b * c) + " ÷ " + b + " = " + c + ". Then take " + a + " parts: " + c + T + a + " = " + (a * c) + "." };
+      default: a = ri(2, 9); b = ri(2, 9); c = ri(2, 9); return { t: a + " + " + b + T + c, v: a + b * c, h: "Multiply before you add. " + b + T + c + " = " + (b * c) + ". Then " + a + " + " + (b * c) + " = " + (a + b * c) + "." };
+    }
+  }
+  function freshQ() {
+    var x, tries = 0;
+    do { x = makeQ(); tries++; } while (seen[x.t] && tries < 20);
+    seen[x.t] = 1;
+    return x;
+  }
+  function solved(x) { return x.x ? x.t + ", x = " + x.v : x.t + " = " + x.v; }
+
+  function show(id) { ["setup", "play", "result"].forEach(function (k) { $(k).hidden = k !== id; }); }
+  function drawBoard() {
+    $("you").textContent = String(goals); $("keep").textContent = String(saves);
+    var d = $("dots"); d.textContent = "";
+    for (var i = 0; i < KICKS; i++) {
+      var s = document.createElement("span");
+      if (results[i]) s.className = results[i];
+      else if (i === kick && state !== "idle" && state !== "done") s.className = "now";
+      d.appendChild(s);
+    }
+  }
+  function drawLevels() {
+    Object.keys(LEVELS).forEach(function (k) { $("lvl-" + k).setAttribute("aria-pressed", String(k === level)); });
+    var r = record[level], box = $("record"); box.textContent = "";
+    var span = document.createElement("span");
+    if (r) { span.append("Your best on " + LEVELS[level].name + ": "); var b = document.createElement("b"); b.textContent = r.best + " of " + KICKS; span.appendChild(b); span.append(". Wins: " + r.wins); }
+    else span.textContent = "No match played on " + LEVELS[level].name + " yet.";
+    box.appendChild(span);
+  }
+  function banner(cls, big, small) {
+    var b = $("banner"); b.className = "banner" + (cls ? " " + cls : ""); b.textContent = "";
+    if (big) { var x = document.createElement("b"); x.textContent = big; b.appendChild(x); }
+    if (small) { var y = document.createElement("small"); y.textContent = small; b.appendChild(y); }
+  }
+  function place(ballT, keeperT, snap) {
+    var sc = $("scene");
+    if (snap) sc.classList.add("snap");
+    $("ball").style.transform = ballT;
+    $("keeper").style.transform = keeperT;
+    if (snap) { void sc.offsetWidth; sc.classList.remove("snap"); }
+  }
+  function resetScene() {
+    var k = $("kicker"), sc = $("scene");
+    sc.classList.add("snap");
+    k.classList.remove("run", "strike");
+    k.style.transform = "translate(-58px, 3px)";
+    place("translate(180px, 224px) scale(1)", "translate(0px, 0px) rotate(0deg)", true);
+    $("ballShadow").style.opacity = "1";
+    $("flame").style.transform = "rotate(0deg) scale(.8)";
+    $("spin").classList.remove("fly");
+    ["trail1", "trail2", "trail3"].forEach(function (id) { $(id).setAttribute("d", ""); });
+    banner("", "", "");
+  }
+  var embers = [], emberAt = 0;
+  for (var e = 0; e < 16; e++) {
+    var c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("class", "ember"); c.setAttribute("r", e % 3 ? "2" : "3"); c.setAttribute("cx", "0"); c.setAttribute("cy", "0");
+    $("embers").appendChild(c); embers.push(c);
+  }
+  function setBall(x, y, s) { $("ball").style.transform = "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px) scale(" + s.toFixed(3) + ")"; }
+  function restart(node, cls) { node.classList.remove(cls); void node.getBoundingClientRect(); node.classList.add(cls); }
+  function impact(x, y, good) {
+    var ring = $("ring");
+    ring.setAttribute("cx", x); ring.setAttribute("cy", y);
+    ring.setAttribute("stroke", good ? "#3DDC84" : "#FF5A4F");
+    if (calm) return;
+    restart(ring, "pop");
+    if (good) restart($("scene"), "shake");
+  }
+  function flyBall(tx, ty, dur, bend, good) {
+    var sx = 180, sy = 224, cx = (sx + tx) / 2 + bend, cy = (sy + ty) / 2 - 30;
+    function pt(t) { var u = 1 - t; return [u * u * sx + 2 * u * t * cx + t * t * tx, u * u * sy + 2 * u * t * cy + t * t * ty]; }
+    function seg(from, to) {
+      var d = "";
+      for (var i = 0; i <= 10; i++) { var p = pt(from + (to - from) * i / 10); d += (i ? " L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }
+      return d;
+    }
+    var trails = [["trail1", .5], ["trail2", .3], ["trail3", .14]];
+    $("ballShadow").style.opacity = "0";
+    if (calm) { setBall(tx, ty, .6); impact(tx, ty, good); return; }
+    trails.forEach(function (tr) { $(tr[0]).style.opacity = "1"; });
+    $("spin").classList.add("fly");
+    var start = performance.now();
+    (function step(now) {
+      var raw = Math.min(1, Math.max(0, (now - start) / dur)), t = 1 - Math.pow(1 - raw, 2);
+      var p = pt(t);
+      setBall(p[0], p[1], 1 - .4 * t);
+      var vx = 2 * (1 - t) * (cx - sx) + 2 * t * (tx - cx), vy = 2 * (1 - t) * (cy - sy) + 2 * t * (ty - cy);
+      $("flame").style.transform = "rotate(" + (Math.atan2(-vy, -vx) * 180 / Math.PI + 90).toFixed(1) + "deg) scale(1.15, 1.7)";
+      var em = embers[emberAt++ % embers.length];
+      em.setAttribute("cx", (p[0] + ri(-5, 5)).toFixed(1)); em.setAttribute("cy", (p[1] + ri(-4, 4)).toFixed(1));
+      em.style.setProperty("--dx", ri(-10, 10) + "px");
+      restart(em, "live");
+      trails.forEach(function (tr) { $(tr[0]).setAttribute("d", seg(Math.max(0, t - tr[1]), t)); });
+      if (raw < 1) { requestAnimationFrame(step); return; }
+      trails.forEach(function (tr) { $(tr[0]).style.opacity = "0"; });
+      $("spin").classList.remove("fly");
+      $("flame").style.transform = "rotate(0deg) scale(.8)";
+      impact(tx, ty, good);
+    })(start);
+  }
+  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function runUp(then) {
+    var k = $("kicker");
+    if (calm) { k.style.transform = "translate(10px, 0px)"; then(); return; }
+    k.classList.add("run");
+    k.style.transform = "translate(10px, 0px)";
+    setTimeout(function () {
+      k.classList.remove("run"); k.classList.add("strike");
+      setTimeout(then, 120);
+    }, 520);
+  }
+
+  function drawAnswer() { $("ans").textContent = typed || "?"; }
+  function setPad(on) { Array.prototype.forEach.call($("pad").querySelectorAll("button"), function (b) { b.disabled = !on; }); }
+
+  function tick() {
+    if (state !== "ask") return;
+    var left = 1 - (performance.now() - t0) / (LEVELS[level].secs * 1000);
+    var bar = $("clock");
+    bar.style.transform = "scaleX(" + Math.max(0, left) + ")";
+    bar.className = left < 0.3 ? "low" : "";
+    if (left <= 0) { settle("late"); return; }
+    raf = requestAnimationFrame(tick);
+  }
+  function line(node, label, text, big) {
+    node.textContent = "";
+    var b = document.createElement("b"); b.textContent = label; node.appendChild(b);
+    var sp = document.createElement("span"); if (big) sp.className = "big"; sp.textContent = text; node.appendChild(sp);
+  }
+  function playView(explaining) {
+    $("explain").hidden = !explaining;
+    $("pad").hidden = explaining; $("clock").parentNode.hidden = explaining;
+  }
+  function explain(kind, asked, gave) {
+    state = "explain";
+    var h = $("exHead");
+    h.className = kind === "goal" ? "g" : "s";
+    h.textContent = kind === "goal" ? "Goal. You answered " + gave + "."
+      : kind === "late" ? "Too slow. The clock ran out."
+      : "Saved. You answered " + gave + ".";
+    line($("exRight"), "The answer", solved(asked), true);
+    line($("exHow"), "Quick way", asked.h || "", false);
+    $("nextBtn").textContent = kick >= KICKS ? "See the result" : "Next kick";
+    playView(true);
+    try { $("explain").scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" }); } catch (e) {}
+    $("nextBtn").focus({ preventScroll: true });
+  }
+  function advance() {
+    if (state !== "explain") return;
+    if (kick >= KICKS) finish(); else nextKick();
+  }
+  function nextKick() {
+    playView(false);
+    resetScene();
+    q = freshQ(); typed = ""; state = "ask";
+    $("qtext").textContent = q.t; $("qeq").textContent = q.x ? "x =" : "=";
+    drawAnswer(); setPad(true); drawBoard();
+    t0 = performance.now(); raf = requestAnimationFrame(tick);
+  }
+  function settle(kind) {
+    if (state !== "ask") return;
+    state = "wait"; cancelAnimationFrame(raf); setPad(false);
+    var took = (performance.now() - t0) / 1000;
+    var tx = pick([85, 275]), ty = pick([62, 132]), side = tx < 180 ? -1 : 1, high = ty < 100;
+    function dive(s) { return "translate(" + (s * 62) + "px, " + (high ? -28 : 8) + "px) rotate(" + (s * (high ? 55 : 80)) + "deg)"; }
+    var asked = q;
+    log.push({ match: matchNo, kick: kick + 1, level: level, seconds_allowed: LEVELS[level].secs, question: asked.t, right_answer: asked.v, my_answer: kind === "late" ? "" : typed, result: kind, correct: kind === "goal" ? 1 : 0, seconds: took.toFixed(2) });
+    runUp(function () {
+      var cls, big, curl = pick([-1, 1]) * ri(26, 44);
+      if (kind === "goal") {
+        goals++; results[kick] = "g"; times.push(took);
+        $("keeper").style.transform = dive(-side);
+        flyBall(tx, ty, 460, curl, true);
+        cls = "g"; big = "GOAL";
+      } else if (kind === "late") {
+        saves++; results[kick] = "s"; missed.push(asked);
+        flyBall(180, 118, 640, 0, false);
+        cls = "s"; big = "TOO SLOW";
+      } else {
+        saves++; results[kick] = "s"; missed.push(asked);
+        $("keeper").style.transform = dive(side);
+        flyBall(tx - side * 14, ty + (high ? 6 : 0), 440, curl, false);
+        cls = "s"; big = "SAVED";
+      }
+      kick++;
+      var gave = kind === "late" ? "" : typed;
+      setTimeout(function () { banner(cls, big, solved(asked)); drawBoard(); }, calm ? 0 : (kind === "late" ? 700 : 520));
+      setTimeout(function () { explain(kind, asked, gave); }, calm ? 0 : (kind === "late" ? 1300 : 1100));
+    });
+  }
+  function finish() {
+    state = "done"; drawBoard(); resetScene();
+    $("wrap").classList.remove("in-match");
+    var won = goals > saves;
+    banner(won ? "g" : "s", won ? "YOU WIN" : "KYLE WINS", goals + " to " + saves);
+    $("resHead").textContent = won ? "You beat Kyle Matthewson " + goals + " to " + saves + "." : "Kyle Matthewson wins " + saves + " to " + goals + ".";
+    var r = record[level] || { best: 0, wins: 0 };
+    var isBest = goals > r.best;
+    r.best = Math.max(r.best, goals); if (won) r.wins++;
+    record[level] = r;
+    try { localStorage.setItem("ms-record", JSON.stringify(record)); } catch (e) {}
+    var st = $("resStats"); st.textContent = "";
+    function stat(label, val) { var s = document.createElement("span"); s.append(label + " "); var b = document.createElement("b"); b.textContent = val; s.appendChild(b); st.appendChild(s); }
+    stat("Level", LEVELS[level].name);
+    if (times.length) stat("Average scoring time", (times.reduce(function (a, b) { return a + b; }, 0) / times.length).toFixed(1) + " s");
+    stat("Best", r.best + " of " + KICKS + (isBest ? " (new)" : ""));
+    var ul = $("missed"); ul.textContent = "";
+    missed.forEach(function (m) {
+      var li = document.createElement("li"); var a = document.createElement("span"); a.textContent = m.t;
+      var b = document.createElement("b"); b.textContent = (m.x ? "x = " : "") + m.v;
+      li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+    });
+    ul.hidden = !missed.length;
+    show("result");
+  }
+  function startMatch() {
+    kick = 0; goals = 0; saves = 0; results = []; seen = {}; missed = []; times = []; matchNo++;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    $("wrap").classList.add("in-match");
+    show("play"); nextKick();
+  }
+  function press(k) {
+    if (state !== "ask") return;
+    if (k === "go") { if (typed) settle(Number(typed) === q.v ? "goal" : "saved"); return; }
+    if (k === "del") typed = typed.slice(0, -1);
+    else if (typed.length < 4) typed = typed === "0" ? k : typed + k;
+    drawAnswer();
+  }
+
+  $("pad").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) press(b.getAttribute("data-k")); });
+  document.addEventListener("keydown", function (e) {
+    if (state !== "ask" || (e.target && e.target.tagName === "INPUT")) return;
+    if (/^[0-9]$/.test(e.key)) { press(e.key); e.preventDefault(); }
+    else if (e.key === "Backspace") { press("del"); e.preventDefault(); }
+    else if (e.key === "Enter") { press("go"); e.preventDefault(); }
+  });
+  Object.keys(LEVELS).forEach(function (k) {
+    $("lvl-" + k).addEventListener("click", function () {
+      level = k; try { localStorage.setItem("ms-level", k); } catch (e) {}
+      drawLevels();
+    });
+  });
+  $("nextBtn").addEventListener("click", advance);
+  $("kickoff").addEventListener("click", startMatch);
+  $("again").addEventListener("click", startMatch);
+  $("change").addEventListener("click", function () { state = "idle"; results = []; goals = 0; saves = 0; kick = 0; resetScene(); drawBoard(); drawLevels(); show("setup"); });
+
+  function saveCsv() {
+    if (!log.length) return;
+    var cols = ["match", "kick", "level", "seconds_allowed", "question", "right_answer", "my_answer", "result", "correct", "seconds"];
+    var lines = log.map(function (r) { return cols.map(function (c) { return '"' + String(r[c]).replace(/"/g, '""') + '"'; }).join(","); });
+    var blob = new Blob(["\ufeff" + cols.join(",") + "\n" + lines.join("\n") + "\n"], { type: "text/csv" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "game-week09.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    $("saveBtn").textContent = "Saved " + log.length + " kicks to game-week09.csv";
+  }
+  $("saveBtn").addEventListener("click", saveCsv);
+
+  drawBoard(); drawLevels(); drawPlayer();
+})();
+</script>
+
+</body></html>

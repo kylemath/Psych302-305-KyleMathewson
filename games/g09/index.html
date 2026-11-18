@@ -1,0 +1,2261 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10151d">
+<meta name="description" content="A spatial puzzle in two realities. Move, shift worlds, and turn bridges to find a way through.">
+<title>PhaseShift Labyrinth</title>
+<!-- Self-contained. No dependencies, analytics, EEG, or remote AI service. -->
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2310151d%22/%3E%3Cpath%20d%3D%22M13%2022%2033%2014v31L13%2053V22Zm19-9%2020-8v31l-20%208V13Z%22%20fill%3D%22%2398c7b3%22%20stroke%3D%22%23ecf1e9%22%20stroke-width%3D%223%22/%3E%3C/svg%3E">
+<style>
+:root{--paper:#f6f5f1;--ink:#242824;--muted:#777a75;--line:#dedfd7;--day:#5d8d7c;--dusk:#8274b3;--accent:#b9cabf;--panel:#fff;--serif:Georgia,'Times New Roman',serif;--sans:Inter,'Segoe UI',Arial,sans-serif}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+button,a,select,textarea{ -webkit-tap-highlight-color:transparent}
+button,select,textarea{font:inherit}
+button{cursor:pointer;color:inherit}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible,canvas:focus-visible{outline:3px solid #7b70b0;outline-offset:4px}
+button:active:not(:disabled){transform:translateY(1px)}
+button{transition:background .2s,opacity .2s,transform .2s,box-shadow .2s}
+button:hover:not(:disabled){filter:brightness(.97)}
+[hidden]{display:none!important}
+a{color:inherit}
+.app-shell{width:min(1456px,100%);margin:0 auto;padding:0 48px}
+.topbar{height:96px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:20px}
+.brand{display:flex;align-items:center;gap:13px;text-decoration:none;font-size:20px;font-weight:780;letter-spacing:1px;white-space:nowrap}
+.brand-light{font-weight:350}
+.brand-mark{width:31px;height:32px;display:block;position:relative}
+.brand-mark i{position:absolute;width:19px;height:23px;border:2px solid var(--ink);transform:skewY(-18deg);border-radius:2px}
+.brand-mark i:first-child{left:0;top:4px;background:#b7cabd}
+.brand-mark i:last-child{left:11px;top:0;background:var(--paper)}
+.edition{font-size:9px;letter-spacing:2.2px;color:var(--muted);margin-right:auto;margin-left:22px}
+.topbar nav{display:flex;align-items:center;gap:22px}
+.nav-button{background:none;border:0;display:flex;align-items:center;gap:8px;font-size:12px;padding:8px 0;white-space:nowrap}
+.nav-icon{font-size:20px;font-weight:300}
+.icon-button{width:32px;height:32px;display:inline-grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:none;font-size:16px;flex:none}
+.icon-button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.intro-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:32px 0 27px}
+.eyebrow{font-size:9px;letter-spacing:1.8px;font-weight:650;color:var(--muted);margin:0 0 11px}
+.intro-row h1{font-family:var(--serif);font-size:clamp(27px,3.2vw,46px);letter-spacing:-1.7px;font-weight:400;margin:0;line-height:1.12}
+.intro-row em{color:#858d7d;font-weight:400}
+.intro-note{color:var(--muted);font-size:12px;line-height:1.7;margin:0;max-width:250px}
+.game-layout{display:grid;grid-template-columns:minmax(0,1fr) 282px;gap:32px;align-items:stretch}
+.scene-card{position:relative;min-width:0;height:620px;border:1px solid #dddde5;border-radius:22px;background:#eae8f1;overflow:hidden;isolation:isolate;box-shadow:0 18px 40px -35px #40405766}
+.scene-top{position:absolute;top:25px;left:25px;right:25px;z-index:3;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.world-badge,.mode-badge{font-size:9px;letter-spacing:1.4px;font-weight:650;display:flex;align-items:center;gap:8px}
+.world-badge{background:#ffffffb8;border:1px solid #fff9;padding:10px 12px;border-radius:30px;backdrop-filter:blur(12px)}
+.status-dot{width:6px;height:6px;background:var(--day);border-radius:50%;box-shadow:0 0 0 3px #5d8d7c15}
+.world-badge.dusk .status-dot{background:var(--dusk);box-shadow:0 0 0 3px #8274b315}
+.mode-badge{color:#78738e}
+.mode-badge.recording{background:#fff9;padding:8px 10px;border-radius:20px;color:#8d5b4f}
+.scene-watermark{position:absolute;top:70px;left:33px;font-family:var(--serif);font-size:136px;color:#81739712;letter-spacing:-10px;pointer-events:none;z-index:1}
+.scene-card canvas{width:100%;height:100%;display:block;touch-action:none;position:relative;z-index:2;outline-offset:-6px}
+.scene-caption{position:absolute;bottom:28px;left:28px;right:28px;display:flex;justify-content:space-between;gap:14px;align-items:center;font-size:11px;color:#6b647c;pointer-events:none;z-index:3}
+.scene-caption span:first-child{max-width:90%;line-height:1.5}
+.scene-dot{width:6px;height:6px;border-radius:50%;background:#9e95b5;box-shadow:0 0 0 5px #a098b11a}
+.control-panel{padding:9px 0 0;min-width:0}
+.chapter-label{display:flex;align-items:center;justify-content:space-between;font-size:9px;letter-spacing:1.7px;color:var(--muted)}
+.small-icon{border:0;background:none;font-size:18px;width:25px;height:25px;line-height:1}
+.control-panel h2{font-family:var(--serif);font-weight:400;font-size:31px;letter-spacing:-.6px;line-height:1.12;margin:10px 0 17px;min-height:68px}
+.chapter-progress{display:flex;gap:5px;margin:0 0 24px}
+.chapter-progress button{border:0;background:#dfdfd7;height:4px;flex:1;border-radius:10px;padding:0;min-width:0;position:relative}
+.chapter-progress button:before{content:'';position:absolute;inset:-8px 0}
+.chapter-progress button.completed{background:#b6c8bc}
+.chapter-progress button.current{background:#565f53}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border-bottom:1px solid var(--line);padding:0 0 20px;margin-bottom:21px}
+.metrics div{display:flex;flex-direction:column;gap:8px}
+.metrics span{font-size:10px;color:var(--muted)}
+.metrics strong{font-family:var(--sans);font-weight:400;letter-spacing:-.7px;font-size:27px;font-variant-numeric:tabular-nums}
+.shards-row{display:flex;justify-content:space-between;margin:-8px 0 13px;font-size:11px;color:var(--muted)}
+#shardsValue{letter-spacing:5px;color:#a08652}
+.shift-button{width:100%;border:1px solid #d7d2e3;background:#e9e5f2;display:flex;align-items:center;justify-content:space-between;gap:7px;padding:14px 12px;border-radius:11px;font-size:11px;color:#534b6e}
+.shift-button.day{background:#e0eae3;border-color:#c9d8cd;color:#4f6d5c}
+.shift-glyph{font-size:15px;letter-spacing:-3px;margin-right:4px}
+kbd{font:8px var(--sans);border:1px solid currentColor;border-radius:3px;opacity:.55;padding:3px 4px;line-height:1;display:inline-block}
+.movement-row{display:flex;gap:22px;align-items:center;padding:18px 0 14px}
+.dpad{display:grid;grid-template:repeat(3,32px)/repeat(3,32px);gap:3px;flex:none}
+.dpad button{border:1px solid #dcded4;border-radius:7px;background:#fefdf9;font-size:18px;line-height:1;padding:0}
+.dpad-up{grid-area:1/2}
+.dpad-left{grid-area:2/1}
+.dpad-center{grid-area:2/2;display:grid;place-items:center;font-size:9px;color:#9fa698}
+.dpad-right{grid-area:2/3}
+.dpad-down{grid-area:3/2}
+.movement-note strong{font-size:11px;font-weight:500;display:block;margin-bottom:5px}
+.movement-note span{font-size:10px;color:var(--muted);line-height:1.7}
+.bridge-controls{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:9px;padding:8px 9px;margin-bottom:11px;font-size:11px;gap:5px}
+.bridge-controls small{display:block;font-size:9px;color:var(--muted);padding-top:3px}
+.bridge-controls button{border:1px solid var(--line);background:#fff9;border-radius:6px;height:32px;width:40px;font-size:19px;position:relative}
+.bridge-controls kbd{position:absolute;bottom:2px;right:2px;font-size:6px;border:0;padding:0}
+.utility-row{display:flex;justify-content:space-between;gap:8px;margin:3px 0 19px}
+.utility-row button{border:0;background:none;font-size:10px;padding:4px 0;color:#6c7168}
+.utility-row span{font-size:16px;vertical-align:-1px;margin-right:4px}
+.ai-button{width:100%;border:0;border-radius:11px;background:#2e362e;color:#fff;display:flex;align-items:center;gap:12px;padding:15px 16px;font-size:12px}
+.ai-button span:last-child{margin-left:auto;font-size:18px;font-weight:300}
+.ai-icon{font-size:20px;color:#c6d2bf}
+.solver-note{text-align:center;font-size:9px;color:#81857a;margin:10px 0 23px;line-height:1.5}
+.study-card{border-top:1px solid var(--line);padding-top:18px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.study-card .eyebrow{display:block;font-size:8px;letter-spacing:1.4px;margin-bottom:7px}
+.study-card strong{display:block;font-size:11px;font-weight:500;margin-bottom:5px}
+.study-card div>span:last-child{display:block;color:var(--muted);font-size:9px;line-height:1.5}
+.study-card button{background:none;width:31px;height:31px;border:1px solid #c9cec1;border-radius:50%;flex:none;font-size:18px}
+.bottom-bar{display:flex;justify-content:space-between;align-items:center;padding:19px 0 30px;gap:20px}
+.legend{display:flex;gap:23px;flex-wrap:wrap}
+.legend>span{display:flex;align-items:center;gap:7px;font-size:9px;color:#7e8178}
+.legend i{width:8px;height:8px;display:inline-block}
+.legend-player{background:#fff;border:1px solid #aaa99e;border-radius:3px}
+.legend-ring{border:1px solid #88827f;border-radius:50%}
+.legend-exit{border:2px solid #ac9766;border-bottom:0;border-radius:5px 5px 0 0}
+.legend-shard{background:#b3a271;transform:rotate(45deg);width:6px!important;height:6px!important}
+.bottom-actions{display:flex;align-items:center;gap:18px}
+.bottom-actions button{border:0;background:none;color:#777a70;font-size:9px;padding:0;text-decoration:underline;text-underline-offset:3px}
+.offline-indicator{display:flex;align-items:center;gap:5px;font-size:9px;color:#898c82;white-space:nowrap}
+.offline-indicator i{height:4px;width:4px;border-radius:50%;background:#8d9e80}
+footer{border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:20px;color:#989a92;font-size:8px;letter-spacing:1px;padding:21px 0 25px}
+.footer-separator{padding:0 10px;color:#c2c4b9}
+.solver-strip{position:absolute;z-index:5;bottom:18px;left:20px;right:20px;background:#fcfbf8ee;border:1px solid #fff;border-radius:13px;padding:13px 15px;backdrop-filter:blur(18px);box-shadow:0 10px 40px #51426718}
+.solver-head{display:flex;align-items:center;gap:7px;font-size:10px}
+.solver-head strong{font-weight:550}
+.solver-head>span:last-child{margin-left:auto;color:#8c8f84;font-variant-numeric:tabular-nums}
+.solver-pulse{width:6px;height:6px;border-radius:50%;background:#83987f;box-shadow:0 0 0 4px #83987f15}
+.solver-track{height:3px;border-radius:5px;background:#e3e6dc;overflow:hidden;margin:11px 0}
+.solver-track>div{height:100%;background:#7f997e;width:0;transition:width .25s}
+.solver-buttons{display:flex;align-items:center;gap:10px}
+.solver-buttons>span{font-size:10px;color:#7e8276;margin-right:auto}
+.solver-buttons button,.solver-buttons select{background:none;border:1px solid #d7dbce;padding:5px 8px;border-radius:5px;font-size:9px}
+.win-overlay,.pause-overlay{position:absolute;z-index:6;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:#eeedf4db;backdrop-filter:blur(14px);padding:32px;animation:fade-up .35s ease}
+.win-symbol{font-size:60px;color:#a18c59;margin:0 0 24px}
+.win-overlay h2,.pause-overlay h2{font-family:var(--serif);font-weight:400;font-size:42px;letter-spacing:-1px;line-height:1.1;margin:0 0 18px}
+.win-overlay p,.pause-overlay p{font-size:12px;color:#797284;line-height:1.7;max-width:370px;margin:0 0 12px}
+.win-overlay .eyebrow{font-size:9px;margin-bottom:14px}
+.win-overlay .win-note{font-size:10px;margin-bottom:27px;max-width:310px}
+.pause-symbol{font-size:42px;color:#8c829e;margin-bottom:28px}
+.pause-overlay .button{margin-top:20px}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:24px;border:1px solid var(--line);border-radius:9px;padding:13px 19px;min-height:44px;font-size:12px;background:#fff}
+.button.primary{background:#30382f;color:#fff;border-color:#30382f}
+.button.danger{color:#965744;border-color:#d9bbaf;background:#fcf4ed}
+.text-button{border:0;background:none;font-size:10px;text-decoration:underline;text-underline-offset:4px;color:#7e7689;padding:15px 8px}
+.toast{position:fixed;z-index:100;left:50%;bottom:26px;transform:translate(-50%,20px);background:#30362ff2;color:#f6f4ec;border:1px solid #697162;border-radius:10px;padding:13px 19px;max-width:min(90vw,460px);font-size:12px;line-height:1.5;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 12px 40px #24282418}
+.toast.visible{opacity:1;transform:translate(-50%,0)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+dialog{border:1px solid #dcded3;background:var(--paper);border-radius:18px;width:min(610px,calc(100vw - 30px));max-height:90dvh;padding:25px 29px 28px;color:var(--ink);box-shadow:0 24px 100px #161d2455;overflow:auto}
+dialog::backdrop{background:#26223666;backdrop-filter:blur(7px)}
+.modal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.modal-top .eyebrow{margin:0}
+#modalContent h2{font-family:var(--serif);font-weight:400;font-size:34px;letter-spacing:-.8px;margin:0 0 14px;line-height:1.1}
+#modalContent p{font-size:12px;line-height:1.75;color:#74786e;margin:0 0 16px}
+#modalContent .minor{font-size:10px;color:#898d81}
+.chapter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+.chapter-tile{border:1px solid var(--line);border-radius:10px;padding:15px 13px;background:#fff8;text-align:left;min-height:113px}
+.chapter-tile strong{display:block;font-family:var(--serif);font-weight:400;font-size:30px;color:#9ba58f;margin-bottom:9px}
+.chapter-tile span{font-size:10px;line-height:1.4;display:block}
+.chapter-tile small{font-size:8px;display:block;color:#89917e;margin-top:6px}
+.chapter-tile.current{border-color:#a9b89d;background:#eaf0e3}
+.modal-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.help-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:23px 0}
+.help-step{border:1px solid var(--line);border-radius:10px;padding:15px}
+.help-step>span{font-size:22px;display:block;margin-bottom:10px;color:#8b8d76}
+.help-step h3{font-size:12px;margin:0 0 6px;font-weight:600}
+.help-step p{font-size:11px!important;line-height:1.6!important;margin:0!important}
+.prediction-label{font-size:11px;font-weight:600;display:block;margin:18px 0 8px}
+textarea{resize:vertical;width:100%;border:1px solid #ccd2c3;border-radius:9px;min-height:105px;background:#fdfdf8;padding:13px;font-size:13px;line-height:1.6;color:var(--ink)}
+.study-specs{display:flex;gap:20px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:13px 0;margin:20px 0;font-size:10px;color:#7d8375}
+.study-specs strong{color:#3d4934;font-size:15px;font-weight:500;margin-right:4px}
+.data-table{width:100%;border-collapse:collapse;font-size:11px;margin:19px 0}
+.data-table th{text-align:left;font-size:9px;letter-spacing:.5px;color:#8b8e82;font-weight:500;border-bottom:1px solid var(--line);padding:10px 7px}
+.data-table td{border-bottom:1px solid var(--line);padding:13px 7px;font-variant-numeric:tabular-nums}
+.data-table td:not(:first-child),.data-table th:not(:first-child){text-align:right}
+.data-callout{background:#e8ede1;border:1px solid #d5deca;padding:14px;border-radius:8px;font-size:12px;line-height:1.7}
+.data-callout strong{font-weight:600}
+.saved-note{font-size:10px;color:#75866c;margin-top:12px}
+.session-select{background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px 10px;font-size:10px;max-width:100%;margin-top:5px}
+.ready-tag{display:inline-block;padding:6px 10px;background:#e4e9dc;border-radius:6px;font-size:10px;color:#6f7e61;margin-bottom:17px}
+.assist-label{color:#8d7367}
+.reduce-motion *{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+@keyframes fade-up{from{opacity:0;transform:translateY(9px)}
+to{opacity:1;transform:translateY(0)}
+}
+
+@media(min-width:1500px){.scene-card{height:660px}
+.control-panel{padding-top:20px}
+.control-panel h2{font-size:35px;margin-bottom:23px}
+.movement-row{padding:22px 0}
+.metrics{margin-bottom:25px}
+.solver-note{margin-bottom:30px}
+}
+
+@media(max-width:1150px){.app-shell{padding:0 28px}
+.edition{display:none}
+.game-layout{grid-template-columns:minmax(0,1fr) 254px;gap:24px}
+.scene-card{height:610px}
+.control-panel h2{font-size:29px}
+.movement-row{gap:17px}
+.intro-note{font-size:11px}
+.bottom-actions{gap:12px}
+.offline-indicator{font-size:8px}
+.legend{gap:15px}
+}
+
+@media(max-width:850px){.app-shell{padding:0 22px}
+.topbar{height:78px}
+.brand{font-size:18px}
+.topbar nav{gap:14px}
+.intro-row{padding:25px 0}
+.intro-row h1{font-size:34px}
+.intro-note{display:none}
+.game-layout{grid-template-columns:minmax(0,1fr) 225px;gap:20px}
+.scene-card{height:600px}
+.control-panel h2{font-size:27px}
+.metrics strong{font-size:23px}
+.shift-button{padding:13px 9px;font-size:10px}
+.shift-glyph{display:none}
+.movement-row{gap:14px}
+.dpad{grid-template:repeat(3,30px)/repeat(3,30px)}
+.bottom-bar{align-items:flex-start}
+.bottom-actions{align-items:flex-end;flex-direction:column;gap:11px}
+.legend{gap:14px}
+.scene-top{left:17px;right:17px;top:20px}
+.mode-badge{font-size:8px;letter-spacing:.7px}
+.scene-caption{left:20px;right:20px;font-size:10px}
+.solver-buttons{gap:6px}
+.solver-buttons>span{font-size:9px}
+.solver-strip{left:12px;right:12px;padding:12px}
+.solver-buttons button,.solver-buttons select{padding:5px}
+.scene-watermark{font-size:110px;left:25px}
+}
+
+@media(max-width:650px){.app-shell{padding:0 18px}
+.topbar{height:72px;gap:10px}
+.brand{font-size:15px;gap:8px;letter-spacing:.6px}
+.brand-mark{transform:scale(.82);width:27px}
+.topbar nav{gap:10px}
+.nav-button{font-size:0;gap:0}
+.nav-icon{font-size:20px}
+.icon-button{width:28px;height:28px;font-size:14px}
+.intro-row{padding:23px 0 22px}
+.intro-row .eyebrow{font-size:8px;letter-spacing:1.3px}
+.intro-row h1{font-size:29px;letter-spacing:-1.2px}
+.game-layout{display:flex;flex-direction:column;gap:20px}
+.scene-card{height:414px;border-radius:17px}
+.scene-watermark{font-size:90px;left:23px;top:64px;letter-spacing:-6px}
+.scene-top{top:16px;left:16px;right:16px}
+.world-badge{font-size:8px;padding:8px 10px}
+.scene-caption{font-size:10px;bottom:19px;left:20px;right:20px}
+.control-panel{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;padding:0}
+.chapter-label{grid-column:1/-1;font-size:9px}
+.control-panel h2{grid-column:1/-1;min-height:0;font-size:28px;line-height:1.15;margin:6px 0 15px}
+.chapter-progress{grid-column:1/-1;margin-bottom:19px}
+.metrics{grid-column:1/-1;margin-bottom:17px;padding-bottom:16px}
+.metrics strong{font-size:25px}
+.metrics span{font-size:10px}
+.metrics div{gap:5px}
+.shift-button{grid-column:1/-1;padding:15px 13px;font-size:12px}
+.shift-glyph{display:inline;font-size:16px}
+.movement-row{grid-column:1/-1;justify-content:center;gap:31px;padding:17px 0}
+.dpad{grid-template:repeat(3,38px)/repeat(3,38px);gap:4px}
+.movement-note strong{font-size:12px}
+.movement-note span{font-size:11px}
+.bridge-controls{grid-column:1/-1}
+.utility-row{grid-column:1/-1;margin:0 0 15px}
+.utility-row button{font-size:11px;padding:7px 3px}
+.ai-button{grid-column:1/-1;font-size:13px}
+.solver-note{grid-column:1/-1;font-size:10px;margin:9px 0 19px}
+.study-card{grid-column:1/-1;padding-top:17px}
+.study-card strong{font-size:12px}
+.study-card div>span:last-child{font-size:10px}
+.study-card button{height:36px;width:36px}
+.shards-row{grid-column:1/-1}
+.bottom-bar{flex-direction:column;padding:20px 0 24px;gap:20px}
+.legend{width:100%;justify-content:flex-start;gap:21px}
+.legend>span{font-size:9px}
+.bottom-actions{flex-direction:row;justify-content:space-between;width:100%;align-items:center}
+.bottom-actions button{font-size:9px}
+.offline-indicator{font-size:8px}
+footer{font-size:7px;letter-spacing:.5px;line-height:1.5;padding:17px 0 21px}
+.footer-separator{padding:0 5px}
+.win-overlay h2,.pause-overlay h2{font-size:33px}
+.win-overlay p{font-size:11px}
+.win-symbol{font-size:43px;margin-bottom:15px}
+.win-overlay .win-note{font-size:9px;margin-bottom:16px}
+.solver-strip{left:12px;right:12px;bottom:12px}
+.solver-buttons>span{font-size:10px}
+.solver-buttons button{padding:6px 8px}
+dialog{padding:20px}
+#modalContent h2{font-size:30px}
+.chapter-grid{gap:7px}
+.chapter-tile{padding:12px 9px;min-height:105px}
+.chapter-tile strong{font-size:25px}
+.chapter-tile span{font-size:9px}
+.help-grid{gap:9px}
+.help-step{padding:12px}
+.study-specs{gap:12px;font-size:9px}
+.data-table{font-size:10px}
+.data-table th{font-size:8px;padding:9px 4px}
+.data-table td{padding:11px 4px}
+}
+
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}
+.win-overlay,.pause-overlay{animation:none}
+button{transition:none}
+}
+
+
+.scene-watermark{z-index:3;color:#8173970d}
+.mobile-shift{display:none}
+.scene-card.solving .scene-caption{opacity:0}
+
+@media(max-width:650px){.mobile-shift{position:absolute;z-index:4;display:block;right:17px;bottom:58px;border:1px solid #c7bfd5;border-radius:8px;background:#f5f2fbd9;backdrop-filter:blur(10px);color:#665579;padding:9px 14px;font-size:11px;box-shadow:0 3px 12px #77638e0e}
+.scene-card.solving .mobile-shift{display:none}
+}
+
+
+/* Product layer: quieter layout, complete theme tokens, thumb-friendly controls. */
+:root{color-scheme:light;--paper:#f6f5f1;--ink:#253029;--muted:#657168;--line:#d6dcd3;--panel:#ffffff;--surface:#eff1eb;--soft:#e4eae2;--button:#2e4639;--buttonText:#ffffff;--accent:#537b60;--gold:#947237}
+:root[data-theme=dark]{color-scheme:dark;--paper:#10151d;--ink:#e8ebe7;--muted:#9aa8aa;--line:#2a3541;--panel:#17212c;--surface:#1b2632;--soft:#23313e;--button:#b9d8c8;--buttonText:#18261f;--accent:#b7d9c9;--gold:#e1c182;--day:#8dbbaa;--dusk:#b5a5de}
+html,body{min-height:100%;overscroll-behavior-y:none}body{background:var(--paper)}.app-shell{max-width:1512px;padding:0 38px}.topbar{height:82px;gap:14px}.brand{font-size:20px;gap:12px;letter-spacing:.8px}.brand small{font-size:9px;font-weight:500;color:var(--muted);letter-spacing:2px;margin:3px 0 0 7px}.topbar nav{gap:17px}.icon-button{height:36px;width:36px}.nav-button{min-height:44px}.game-layout{padding-top:25px;gap:28px;grid-template-columns:minmax(0,1fr) 278px;align-items:start}.scene-card{height:clamp(560px,calc(100dvh - 152px),800px);border-color:var(--line);border-radius:21px;background:var(--panel);box-shadow:0 14px 48px #0000000b}.control-panel{padding-top:7px}.chapter-label{letter-spacing:2px;color:var(--muted);margin:0}.small-icon{color:var(--muted);width:34px;height:34px}.control-panel h1{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-1px;margin:12px 0 14px;min-height:74px;display:flex;align-items:center}.tier-line{display:flex;justify-content:space-between;align-items:center;gap:9px;font-size:9px;letter-spacing:.8px;color:var(--muted);text-transform:uppercase}.tier-line #parValue{letter-spacing:0;text-transform:none;white-space:nowrap}.room-tag{font-size:11px;color:var(--accent);margin-top:11px}.chapter-progress{margin:18px 0 22px;gap:5px}.chapter-progress button{height:4px;background:var(--line);position:relative;min-width:0}.chapter-progress button:after{content:'';position:absolute;inset:-8px 0}.chapter-progress .current{background:var(--accent)}.chapter-progress .completed{background:#7ca78b}.metrics{padding-bottom:18px;margin-bottom:17px;border-color:var(--line)}.metrics span{font-size:10px;color:var(--muted)}.metrics strong{font-size:26px;font-weight:400}.shards-row{border-color:var(--line);color:var(--muted);font-size:11px;margin:0 0 15px;padding:0}.shards-row span:last-child{color:var(--gold)}.shift-button{color:#544875;background:#ebe6f3;border-color:#d9cee9;height:47px;border-radius:10px;font-size:12px}.shift-button.day{color:#355c47;background:#dfece2;border-color:#bdcebf}.shift-button kbd{font-size:7px}.movement-row{padding:14px 0;gap:22px}.dpad{grid-template:repeat(3,35px)/repeat(3,35px);gap:3px}.dpad button{background:var(--surface);border-color:var(--line);color:var(--ink);font-size:19px}.dpad button:hover{background:var(--soft)}.movement-note strong{font-size:11px;color:var(--ink)}.movement-note span{color:var(--muted)}.bridge-controls{padding:9px 8px;gap:6px;margin-bottom:14px}.bridge-controls>div{margin-right:auto}.bridge-label{font-size:9px;color:var(--muted);display:block;margin-bottom:5px}.bridge-controls>button{background:var(--surface);border-color:var(--line);color:var(--ink);width:40px;height:37px;flex:none}.bridge-controls .bridge-pick{font-size:10px;width:22px;height:23px;border-radius:5px;background:transparent;border:1px solid var(--line);padding:0;margin-right:3px}.bridge-pick.selected{background:var(--button)!important;color:var(--buttonText)!important;border-color:var(--button)!important}.utility-row{margin:2px 0 13px}.utility-row button{font-size:11px;min-height:34px;color:var(--muted)}.ai-button{background:var(--button);color:var(--buttonText);border-radius:10px;padding:13px 15px;min-height:48px}.ai-icon{color:inherit}.solver-note:empty{display:none}.solver-note{margin:9px 0;color:var(--muted)}.study-card{padding-top:14px;margin-top:20px;gap:10px}.study-card>div{margin-right:auto}.study-card strong{font-size:10px;color:var(--muted);margin:0}.study-card #dataBtn{font-size:10px;width:auto;border:0;border-radius:0;padding:0;color:var(--muted)}.study-card #recordBtn{border-color:var(--line);color:var(--muted)}.bottom-bar{padding:14px 0 18px}.legend{gap:20px}.legend>span{color:var(--muted);font-size:10px}.offline-indicator{color:var(--muted);font-size:9px}.scene-top{top:22px;left:22px;right:22px}.world-badge{background:#ffffffb3;color:#315143;border:1px solid #ffffff55;backdrop-filter:blur(10px)}.world-badge.dusk{color:#59427d}.mode-badge{color:#837295;font-size:8px;letter-spacing:1.2px}.scene-watermark{font-family:var(--serif);font-size:94px;top:65px;left:28px;color:#9c90ab14;pointer-events:none}.scene-caption{bottom:22px;left:145px;right:145px;text-align:center;color:var(--muted);font-size:10px;pointer-events:none}.scene-caption span:empty{display:none}.board-tools{position:absolute;left:18px;bottom:18px;z-index:4;display:flex;gap:6px}.board-tools button{width:32px;height:32px;display:grid;place-items:center;background:#ffffffb3;border:1px solid #d1d0db;border-radius:8px;font-size:10px;color:#605a6a;backdrop-filter:blur(10px)}.board-tools svg{width:14px;height:14px;stroke:currentColor;stroke-width:1.4;fill:none;stroke-linecap:round;stroke-linejoin:round}.board-tools button[aria-pressed=false]{opacity:.55}.scene-card.solving .board-tools{display:none}.solver-strip{background:var(--panel);border-color:var(--line)}.solver-head strong{color:var(--ink);font-weight:500}.solver-head>span:last-child,.solver-buttons>span{color:var(--muted)}.solver-buttons button,.solver-buttons select{border-color:var(--line);color:var(--ink);font-size:10px;min-height:30px;background:var(--surface)}.solver-track{background:var(--line)}.solver-track>div{background:var(--accent)}.win-overlay,.pause-overlay{background:#eff1efd9}.win-symbol{font-size:43px;letter-spacing:8px;color:var(--gold);margin-bottom:20px}.empty-star{opacity:.3}.win-overlay h2,.pause-overlay h2{font-size:38px}.win-overlay p,.pause-overlay p{color:var(--muted)}.button{background:var(--panel);border-color:var(--line);color:var(--ink)}.button.primary{background:var(--button);border-color:var(--button);color:var(--buttonText)}.text-button{color:var(--muted)}.loading-overlay{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;gap:14px;flex-direction:column;background:var(--panel);font-size:12px;color:var(--muted)}.loading-ring{width:28px;height:28px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}dialog{background:var(--paper);border-color:var(--line);padding:24px 27px;max-height:calc(100dvh - 30px)}#modalContent h2{font-size:31px}#modalContent p,#modalContent .minor{color:var(--muted)}.chapter-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:18px}.chapter-tile{padding:12px 8px;min-height:88px;background:var(--panel);border-color:var(--line);text-align:center}.chapter-tile strong{font:25px var(--serif);color:var(--ink);margin:0 0 9px}.chapter-tile small{color:var(--gold);font-size:10px;letter-spacing:1px}.chapter-tile.current{background:var(--soft);border-color:var(--accent)}.chapter-tile span{font-size:9px;color:var(--muted)}.level-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px}.level-toolbar strong{font-size:12px;font-weight:500}.level-toolbar button{height:34px;width:34px;border:1px solid var(--line);border-radius:7px;background:var(--surface)}.jump-row{display:flex;gap:9px;align-items:center;margin:19px 0 0}.field{width:100%;min-width:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:12px 13px;border-radius:8px;font:12px var(--sans)}.field:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.field-label{display:block;color:var(--muted);font-size:10px;margin:13px 0 8px}.mode-options{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.mode-options .button{font-size:11px;gap:8px;padding:10px 13px}.code-section{border-top:1px solid var(--line);padding-top:3px;margin-top:20px}.settings-list{border:1px solid var(--line);border-radius:11px;overflow:hidden;margin:23px 0}.settings-list label{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:14px;font-size:12px;border-bottom:1px solid var(--line)}.settings-list label:last-child{border-bottom:0}.settings-list select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:11px}.toggle{min-width:52px;border:1px solid var(--line);border-radius:15px;padding:6px 11px;background:var(--surface);font-size:11px}.toggle[aria-pressed=true]{background:var(--button);color:var(--buttonText);border-color:var(--button)}.section-heading{font-size:12px;font-weight:550}.stat-trio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}.stat-trio>div{padding:17px 9px;border:1px solid var(--line);border-radius:10px;text-align:center;background:var(--panel)}.stat-trio strong{font:30px var(--serif);display:block;margin-bottom:8px}.stat-trio span{font-size:9px;color:var(--muted)}.achievement{display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--line);padding:14px 0;opacity:.55}.achievement.earned{opacity:1}.achievement>span:first-child{font-size:25px;color:var(--gold);min-width:32px}.achievement strong{display:block;font-size:12px;font-weight:500;margin-bottom:5px}.achievement small{font-size:10px;color:var(--muted)}.help-step{background:var(--panel);border-color:var(--line)}.help-step>span{color:var(--accent)}.study-specs,.ready-tag{color:var(--muted)}textarea,.session-select{background:var(--panel);color:var(--ink);border-color:var(--line)}.data-table th,.data-table td{border-color:var(--line);color:var(--ink)}.data-callout{background:var(--soft);color:var(--ink)}
+[data-theme=dark] .shift-button{background:#302b43;border-color:#504363;color:#d2c4f2}[data-theme=dark] .shift-button.day{background:#203d37;border-color:#345b50;color:#bfe0d0}[data-theme=dark] .world-badge{background:#172c2ad9;color:#b6dbcc;border-color:#36564c}[data-theme=dark] .world-badge.dusk{background:#302940dc;color:#d2c3f2;border-color:#514262}[data-theme=dark] .mode-badge{color:#c0b4d2}[data-theme=dark] .board-tools button{background:#182430dc;border-color:#3b4656;color:#bec4ce}[data-theme=dark] .win-overlay,[data-theme=dark] .pause-overlay{background:#111c28e8}[data-theme=dark] .mobile-shift{background:#29263ae6;border-color:#554668;color:#d5c8ee}[data-theme=dark] .button.danger{background:#3c2627;border-color:#72534c;color:#ecc4b9}[data-theme=dark] .toast{background:#e4eee5;color:#1c2a20;border-color:#d6e4d7}[data-theme=dark] .brand-mark i:first-child{background:#86ad9c}[data-theme=dark] .scene-watermark{color:#c1b6d410}
+@media(min-width:1100px) and (max-height:800px){.topbar{height:65px}.game-layout{padding-top:18px}.scene-card{height:calc(100dvh - 125px);min-height:540px}.control-panel h1{font-size:30px;min-height:56px;margin:5px 0 10px}.chapter-progress{margin:14px 0 17px}.movement-row{padding:8px 0}.dpad{grid-template:repeat(3,31px)/repeat(3,31px)}.study-card{margin-top:13px;padding-top:10px}.metrics{padding-bottom:12px;margin-bottom:13px}.utility-row{margin-bottom:8px}.bridge-controls{margin-bottom:7px}.shards-row{margin-bottom:10px}}
+@media(max-width:1050px){.app-shell{padding:0 24px}.game-layout{grid-template-columns:minmax(0,1fr) 244px;gap:23px}.topbar nav{gap:12px}.brand small{display:none}.control-panel h1{font-size:29px}.scene-card{height:640px;min-height:0}.scene-caption{left:35px;right:35px;bottom:65px}}
+@media(max-width:760px){.app-shell{padding:0 18px}.topbar{height:71px}.brand{font-size:17px;gap:9px}.brand-mark{transform:scale(.8);transform-origin:left center;width:27px}.topbar nav{gap:8px}.nav-button{gap:5px;font-size:11px}.icon-button{width:32px;height:32px}.topbar #statsBtn{display:none}.game-layout{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:18px}.scene-card{height:440px}.control-panel{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;padding:0}.chapter-label,.control-panel h1,.tier-line,.room-tag,.chapter-progress{grid-column:1/-1}.control-panel h1{min-height:0;margin:7px 0 14px;font-size:29px}.chapter-progress{margin:15px 0 20px}.metrics{grid-column:1/-1;padding-bottom:12px;margin-bottom:14px}.shards-row{grid-column:1/-1}.shift-button{grid-column:1;grid-row:auto;margin-top:0}.movement-row{grid-column:2;grid-row:span 3;padding:0 0 14px;justify-content:center}.movement-note{display:none}.dpad{grid-template:repeat(3,42px)/repeat(3,42px);gap:4px}.bridge-controls{grid-column:1/-1;margin:14px 0 6px}.utility-row{grid-column:1/-1;margin:5px 0 11px}.ai-button{grid-column:1/-1}.solver-note{grid-column:1/-1}.study-card{grid-column:1/-1;margin:17px 0 0;padding-top:12px}.mobile-shift{display:block;position:absolute;bottom:18px;right:17px;z-index:4;border:1px solid #c7bfd5;border-radius:8px;background:#f5f2fbd9;color:#665579;padding:9px 13px;font-size:11px}.scene-caption{left:30px;right:30px;bottom:65px}.scene-top{left:18px;right:18px;top:18px}.bottom-bar{padding:18px 0}.board-tools button{height:34px;width:34px}.world-badge{font-size:8px}.mode-badge{font-size:8px}.scene-watermark{font-size:70px;left:23px;top:68px}}
+@media(max-width:480px){.app-shell{padding:0 12px}.topbar{height:65px;gap:7px}.brand{font-size:15px;letter-spacing:.5px;gap:4px}.topbar nav{gap:4px}.topbar .icon-button{width:29px;height:32px;border:0}.nav-button{font-size:10px;padding:4px;gap:0}.nav-button .nav-icon{display:none}.topbar #helpBtn{display:none}.game-layout{padding-top:13px;gap:18px}.scene-card{height:385px;border-radius:17px}.control-panel{padding:0 4px;gap:0 14px}.control-panel h1{font-size:29px}.chapter-label{font-size:9px}.scene-watermark{font-size:62px}.world-badge{padding:8px 11px}.scene-top{left:15px;right:15px}.metrics strong{font-size:24px}.chapter-progress{gap:5px}.solver-strip{left:10px;right:10px;bottom:10px;padding:10px 11px}.solver-buttons{gap:6px}.solver-buttons>span{font-size:9px}.solver-head{font-size:9px}.win-overlay{padding:20px}.win-overlay h2{font-size:31px}.win-symbol{font-size:32px;letter-spacing:5px}.legend{gap:14px}.legend>span{font-size:9px}.offline-indicator{font-size:8px}dialog{padding:19px;width:calc(100vw - 20px)}.chapter-grid{gap:6px}.chapter-tile{padding:12px 4px;min-height:78px}.chapter-tile strong{font-size:24px}.chapter-tile span{font-size:8px}.chapter-tile small{font-size:8px}.level-toolbar strong{font-size:11px}.help-grid{grid-template-columns:1fr}.scene-caption{font-size:9px}}
+.reduce-motion *{scroll-behavior:auto!important;transition:none!important;animation-duration:.01ms!important}.reduce-motion .loading-ring{animation:none}
+.shift-glyph{white-space:nowrap;flex-shrink:0}
+@media(max-width:760px){.shift-button kbd{display:none}.shift-button .shift-glyph{letter-spacing:-2px;font-size:14px}.shift-button{padding:0 12px;gap:9px}.shift-button #shiftLabel{font-size:11px;white-space:nowrap}}
+@media(max-width:760px){.game-layout{display:grid;grid-template-columns:minmax(0,1fr)}.control-panel{width:100%}.bottom-bar{flex-direction:row;align-items:center;gap:12px}.legend{width:auto;gap:14px}.bottom-actions{width:auto}.shift-glyph{display:inline}}
+@media(max-width:480px){.topbar .icon-button{width:34px;height:38px}.bottom-bar{gap:7px}.legend{gap:11px}}
+
+
+/* Labyrinth: compact exploration HUD and a camera that stays available. */
+.scene-watermark{font-size:70px;opacity:.45;max-width:70%;overflow:hidden;display:none}
+.scene-caption{bottom:70px;left:18px;right:18px;pointer-events:none;font-size:10px}
+.board-tools{gap:4px;left:16px;bottom:16px;z-index:5;max-width:calc(100% - 32px)}
+.board-tools button{height:36px;width:34px;flex:none;touch-action:manipulation}
+.board-tools #zoomBtn{width:47px;font-variant-numeric:tabular-nums;font-size:10px}
+.board-tools #zoomInBtn,.board-tools #zoomOutBtn{font-size:18px}
+.board-tools button[aria-pressed=false]{opacity:1}
+.board-tools button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.scene-card.solving .board-tools{display:flex;bottom:126px}
+.scene-card.solving .scene-caption{display:none}
+.map-toggle{position:absolute;z-index:5;right:17px;top:64px;border:1px solid var(--line);border-radius:7px;padding:6px 10px;background:var(--panel);color:var(--muted);font-size:10px}
+.mini-panel{position:absolute;z-index:4;right:17px;top:99px;width:124px;height:124px;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--panel);opacity:.94;box-shadow:0 8px 20px #00000022}
+.mini-panel canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.keys-row,.survival-row{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:11px;margin:0 0 11px}
+#keysValue{display:flex;gap:6px}
+.key-chip{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--key);color:var(--key);width:21px;height:21px;border-radius:6px;font-size:10px;opacity:.65}
+.key-chip.collected{font-weight:700;opacity:1;background:color-mix(in srgb,var(--key) 16%,transparent)}
+.survival-row{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px;font-size:10px}
+.survival-row button{color:var(--muted);background:none;border:0;font-size:10px;padding:4px 0;min-height:24px}
+.survival-row button span:first-child{font-size:15px;margin-right:4px}
+.metrics{padding-bottom:13px;margin-bottom:13px}.shards-row{margin-bottom:10px}
+.control-panel h1{font-size:30px;min-height:55px;margin:8px 0 13px}.chapter-progress{margin:15px 0 18px}
+.movement-row{padding:12px 0}.study-card{margin-top:15px;padding-top:12px}
+.room-tag{font-size:10px;margin-top:9px}.chapter-tile span{white-space:nowrap}
+.scene-card:fullscreen{width:100vw;height:100dvh;border:0;border-radius:0;background:var(--panel)}
+.scene-card:fullscreen .mini-panel{width:180px;height:180px}
+.scene-card canvas{cursor:grab}.scene-card canvas:active{cursor:grabbing}
+.mobile-shift{z-index:5}
+@media(max-width:1100px){.bridge-controls{flex-wrap:wrap}.bridge-controls>div{min-width:130px}.bridge-controls .bridge-pick{width:21px;margin-right:2px}.control-panel h1{font-size:28px}}
+@media(max-width:760px){.keys-row,.survival-row{grid-column:1/-1}.scene-card{height:480px}.mini-panel{width:92px;height:92px;top:98px;right:14px}.map-toggle{right:14px;top:63px}.board-tools{left:14px;bottom:14px;gap:3px}.board-tools button{width:32px;height:35px}.board-tools #zoomBtn{width:43px}.mobile-shift{bottom:59px;right:14px;font-size:10px;padding:8px 10px}.control-panel h1{min-height:0;font-size:28px}.movement-row{padding:0 0 12px}.scene-caption{bottom:101px;max-width:60%;right:auto}.scene-card.solving .board-tools{bottom:131px}.bridge-controls{flex-wrap:nowrap}.bridge-controls>div{min-width:0}.survival-row{margin-bottom:13px}.scene-card:fullscreen .mobile-shift{bottom:65px}}
+@media(max-width:370px){.app-shell{padding:0 12px}.scene-card{height:455px}.brand small{display:none}.topbar nav{gap:6px}.mini-panel{width:84px;height:84px}.board-tools{gap:2px}.board-tools button{width:31px}.board-tools #zoomBtn{width:42px}.bridge-controls .bridge-pick{width:20px}.bridge-controls>button{width:35px}}
+
+
+.fullscreen-bridge{display:none}
+.scene-card:fullscreen .fullscreen-bridge:not([hidden]){display:flex;position:absolute;z-index:5;left:18px;top:72px;gap:5px;align-items:center}
+.fullscreen-bridge button,.fullscreen-bridge select{height:36px;min-width:36px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);font-size:12px}
+.fullscreen-bridge select{max-width:110px;padding:4px 8px}
+.scene-card:fullscreen .mobile-shift{display:block;bottom:16px;right:18px}
+.scene-card:fullscreen.solving .mobile-shift{display:none}
+@media(max-width:650px){.scene-card:fullscreen .mobile-shift{bottom:64px}}
+</style>
+</head>
+<body>
+<div class="app-shell">
+<header class="topbar">
+ <a class="brand" href="#" aria-label="PhaseShift levels"><span class="brand-mark" aria-hidden="true"><i></i><i></i></span><span>PHASE<span class="brand-light">SHIFT</span></span><small>LABYRINTH</small></a>
+ <nav aria-label="Game tools">
+  <button class="nav-button" id="levelsBtn"><span class="nav-icon" aria-hidden="true">&#9638;</span><span>Levels</span></button>
+  <button class="nav-button" id="dailyBtn"><span class="nav-icon" aria-hidden="true">&#10023;</span><span>Daily</span></button>
+  <button class="icon-button" id="statsBtn" title="Your progress" aria-label="Your progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v7a4 4 0 0 1-8 0V3Zm0 2H4v3a4 4 0 0 0 4 4m8-7h4v3a4 4 0 0 1-4 4m-4 2v5m-4 2h8"/></svg></button>
+  <button class="icon-button" id="themeBtn" title="Light mode" aria-label="Light mode" aria-pressed="true">&#9788;</button>
+  <button class="icon-button" id="settingsBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg></button>
+  <button class="icon-button" id="helpBtn" title="How to play" aria-label="How to play">?</button>
+  <button id="soundBtn" aria-label="Sound" aria-pressed="false" hidden></button>
+ </nav>
+</header>
+<main>
+ <div class="game-layout">
+  <section class="scene-card" aria-label="Puzzle board">
+   <div class="scene-top"><div class="world-badge" id="worldBadge"><span class="status-dot"></span><span id="worldName">DAYLIGHT</span></div><div class="mode-badge" id="modeBadge">ENDLESS</div></div>
+   <div class="scene-watermark" aria-hidden="true" id="watermark">01</div>
+   <canvas id="board" tabindex="0" aria-label="Puzzle board. Arrow keys or WASD to move, Space to shift, Q or E to turn the selected bridge. Drag to pan, wheel or pinch to zoom, F to follow, M for the full map. Tap adjacent tiles to move."></canvas>
+   <div class="board-tools" aria-label="Camera controls">
+    <button id="zoomOutBtn" title="Zoom out (-)" aria-label="Zoom out">&#8722;</button>
+    <button id="zoomBtn" title="Toggle full map / follow" aria-label="Toggle map and character view">Map</button>
+    <button id="zoomInBtn" title="Zoom in (+)" aria-label="Zoom in">+</button>
+    <button id="fitBtn" title="Full maze (M)" aria-label="Show full maze" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+    <button id="followBtn" title="Follow traveller (F)" aria-label="Follow character" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></svg></button>
+    <button id="fullscreenBtn" title="Fullscreen" aria-label="Fullscreen board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6M4 4l5 5m6 6 5 5"/></svg></button>
+    <button id="ghostBtn" title="Other-world paths" aria-label="Other-world paths" aria-pressed="true" hidden></button><button id="shareBtn" aria-label="Share puzzle code" hidden></button>
+   </div>
+   <button class="map-toggle" id="mapToggleBtn" aria-label="Toggle minimap" aria-pressed="true">Map</button>
+   <div class="mini-panel" id="miniPanel"><canvas id="minimap" width="220" height="220" aria-label="Minimap. Tap to look at an area."></canvas></div>
+   <div class="fullscreen-bridge" id="fullscreenBridge" hidden><select id="fsBridge" aria-label="Select a bridge in fullscreen"></select><button id="fsRotateL" aria-label="Rotate bridge left">&#8634;</button><button id="fsRotateR" aria-label="Rotate bridge right">&#8635;</button></div>
+   <button class="mobile-shift" id="mobileShiftBtn" aria-label="Shift worlds">&#9671; Shift</button>
+   <div class="scene-caption"><span id="sceneTip"></span></div>
+   <div class="solver-strip" id="solverStrip" hidden><div class="solver-head"><span class="solver-pulse"></span><strong id="solverTitle">Finding a route</strong><span id="solverCount"></span></div><div class="solver-track"><div id="solverProgress"></div></div><div class="solver-buttons"><span id="solverAction"></span><select id="solverSpeed" aria-label="AI animation speed"><option value="0.6">0.6&#215;</option><option value="1" selected>1&#215;</option><option value="2">2&#215;</option><option value="4">4&#215;</option><option value="8">8&#215;</option></select><button id="solverPause">Pause</button><button id="solverStop">Stop</button></div></div>
+   <div class="pause-overlay" id="pauseOverlay" hidden><div class="pause-symbol" aria-hidden="true">&#8545;</div><h2>Paused</h2><button class="button primary" id="resumeBtn">Resume</button></div>
+   <div class="win-overlay" id="winOverlay" hidden><div class="win-symbol" id="winSymbol" aria-hidden="true">&#10022;</div><p class="eyebrow" id="winEyebrow">LEVEL CLEARED</p><h2 id="winTitle">Path found</h2><p id="winStats"></p><p class="win-note" id="winNote"></p><button class="button primary" id="nextBtn">Next level</button><button class="text-button" id="replayBtn">Play again</button></div>
+   <div class="loading-overlay" id="loadingOverlay" hidden aria-live="polite"><span class="loading-ring"></span><span>Building your puzzle</span></div>
+  </section>
+  <aside class="control-panel" aria-label="Game controls">
+   <div class="chapter-label"><span id="chapterNumber">LEVEL 01</span><button class="small-icon" id="pauseBtn" title="Pause game" aria-label="Pause game">&#8545;</button></div>
+   <h1 id="levelTitle">The space between</h1>
+   <div class="tier-line"><span id="tierName">TIER 1 &#183; ORIGINS</span><span id="parValue"></span></div>
+   <div id="roomTag" class="room-tag" hidden></div>
+   <div class="chapter-progress" id="chapterProgress" aria-label="Level navigation"></div>
+   <div class="metrics"><div><span>Actions</span><strong id="actionsValue">0</strong></div><div><span>Shifts</span><strong id="shiftsValue">0</strong></div><div><span>Time</span><strong id="timeValue">0:00</strong></div></div>
+   <div class="shards-row" id="shardsRow" hidden><span>Fragments</span><span id="shardsValue"></span></div>
+   <div class="keys-row" id="keysRow" hidden><span>Keys</span><span id="keysValue"></span></div>
+   <div class="survival-row" id="survivalRow"><span id="fallCount">0 falls</span><button id="respawnBtn" title="Return to checkpoint (R). Position and inventory revert."><span aria-hidden="true">&#8634;</span> <span id="checkpointLabel">Start</span></button></div>
+   <button class="shift-button" id="shiftBtn"><span class="shift-glyph" aria-hidden="true">&#9671; &#8596; &#9670;</span><span id="shiftLabel">Shift world</span><kbd>SPACE</kbd></button>
+   <div class="movement-row"><div class="dpad" aria-label="Directional movement"><button data-move="up" class="dpad-up" aria-label="Move up" title="Up / W">&#8593;</button><button data-move="left" class="dpad-left" aria-label="Move left" title="Left / A">&#8592;</button><span class="dpad-center" aria-hidden="true">&#9670;</span><button data-move="right" class="dpad-right" aria-label="Move right" title="Right / D">&#8594;</button><button data-move="down" class="dpad-down" aria-label="Move down" title="Down / S">&#8595;</button></div><div class="movement-note"><strong>Move</strong><span>WASD / arrows<br>Tap adjacent tile</span></div></div>
+   <div id="bridgeControls" class="bridge-controls" hidden><div><span class="bridge-label">Bridge <b id="selectedBridge" class="sr-only">1</b></span><div id="bridgePicker"></div></div><button id="rotateLeft" aria-label="Turn selected bridge counterclockwise" title="Turn left / Q">&#8634;<kbd>Q</kbd></button><button id="rotateRight" aria-label="Turn selected bridge clockwise" title="Turn right / E">&#8635;<kbd>E</kbd></button></div>
+   <div class="utility-row"><button id="undoBtn"><span aria-hidden="true">&#8630;</span> Undo</button><button id="restartBtn"><span aria-hidden="true">&#8635;</span> Restart</button><button id="hintBtn"><span aria-hidden="true">&#10023;</span> Hint</button></div>
+   <button class="ai-button" id="aiBtn"><span class="ai-icon" aria-hidden="true">&#10022;</span><span>AI solve</span><span aria-hidden="true">&#8599;</span></button><p class="solver-note" id="aiNote"></p>
+   <div class="study-card"><div><strong id="studyCardTitle">Week 9 run</strong><span id="studyCardNote" hidden></span></div><button id="dataBtn" class="text-button" title="Recorded data">Data</button><button id="recordBtn" aria-label="Start a recorded run" title="Start a recorded run">&#8594;</button></div>
+  </aside>
+ </div>
+ <div class="bottom-bar"><div class="legend"><span><i class="legend-player"></i>You</span><span><i class="legend-ring"></i>Shift</span><span><i class="legend-exit"></i>Exit</span><span id="legendShard" hidden><i class="legend-shard"></i>Fragment</span></div><div class="bottom-actions"><button id="motionBtn" aria-pressed="false" hidden>Reduce motion</button><span class="offline-indicator"><i></i>Local save</span></div></div>
+</main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div><div class="sr-only" id="liveStatus" aria-live="polite"></div>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="modal-top"><span class="eyebrow" id="modalEyebrow">PHASESHIFT</span><button class="icon-button" id="closeModal" aria-label="Close dialog">&#215;</button></div><div id="modalContent"></div></dialog>
+
+<script id="engine-script">
+
+/* PhaseShift's pure state engine. No DOM, timing, network, or random state here. */
+const Engine = (() => {
+  'use strict';
+  const DIRECTIONS = Object.freeze({up:[0,-1], right:[1,0], down:[0,1], left:[-1,0]});
+  const ACTIONS = Object.keys(DIRECTIONS);
+  const copy = s => ({x:s.x,y:s.y,phase:s.phase,rot:s.rot,keys:s.keys,tokens:s.tokens||0});
+  const coord = (x,y) => `${x},${y}`;
+  const has = (level,x,y,phase) => x>=0 && y>=0 && x<level.size && y<level.size && level.layers[phase][y][x] === '.';
+  const cache=new WeakMap();
+  function compiled(level){
+    if(cache.has(level))return cache.get(level);
+    const n=level.size,area=n*n,bridge=new Int8Array(area),gate=new Int16Array(area),portal=new Int32Array(area),ice=new Uint8Array(area),checkpoint=new Int16Array(area);
+    bridge.fill(-1);portal.fill(-1);checkpoint.fill(-1);
+    level.bridges.forEach((b,i)=>bridge[b.y*n+b.x]=i);
+    (level.gates||[]).forEach(b=>gate[b.y*n+b.x]=b.mask);
+    (level.portals||[]).forEach(b=>{portal[b.a.y*n+b.a.x]=b.b.y*n+b.b.x;portal[b.b.y*n+b.b.x]=b.a.y*n+b.a.x;});
+    (level.ice||[]).forEach(b=>ice[b.y*n+b.x]=1);
+    (level.checkpoints||[]).forEach((b,i)=>checkpoint[b.y*n+b.x]=i);
+    const out={bridge,gate,portal,ice,checkpoint};cache.set(level,out);return out;
+  }
+  const bridgeAt = (level,x,y) => x>=0&&y>=0&&x<level.size&&y<level.size?compiled(level).bridge[y*level.size+x]:-1;
+  function collect(level,state) {
+    const next=copy(state);
+    level.shards.forEach((k,i)=>{if(next.x===k.x && next.y===k.y && next.phase===k.phase) next.keys |= (1<<i);});
+    (level.tokens||[]).forEach((k,i)=>{if(next.x===k.x&&next.y===k.y&&(k.phase==null||next.phase===k.phase))next.tokens|=1<<i;});
+    return next;
+  }
+  function initial(level) {
+    return collect(level,{x:level.start.x,y:level.start.y,phase:level.start.phase||0,rot:level.initialRot||0,keys:0,tokens:0});
+  }
+  function goal(level,s) {
+    return s.x===level.goal.x && s.y===level.goal.y && s.phase===(level.goal.phase||0) && s.keys===(1<<level.shards.length)-1 && (s.tokens||0)===((1<<(level.tokens||[]).length)-1);
+  }
+  function transition(level,state,action,options={}) {
+    let s=copy(state);const map=compiled(level),requirements=[],trail=[];let teleported=false,slid=false;
+    if(action==='shift') {
+      if(level.condition==='single_world')return {ok:false,reason:'This puzzle has one world.'};
+      if(!has(level,s.x,s.y,1-s.phase))return {ok:false,reason:'Shift on a shared ring tile.'};
+      s.phase=1-s.phase;
+    }else if(action.startsWith('rotate:')) {
+      const index=Number(action.split(':')[1]);
+      if(!Number.isInteger(index)||index<0||index>=level.bridges.length)return {ok:false,reason:'Select a numbered bridge.'};
+      s.rot^=1<<index;
+    }else if(DIRECTIONS[action]) {
+      const [dx,dy]=DIRECTIONS[action];let guard=0;
+      do {
+        const nx=s.x+dx,ny=s.y+dy,pos=ny*level.size+nx;
+        if(!has(level,nx,ny,s.phase)){
+          const wall=level.layers[s.phase][ny]?.[nx]==='W';
+          if(wall&&trail.length)break;
+          return {ok:false,fall:!!level.hazards&&!wall,reason:wall?'Solid wall. Try another path.':'No floor in this world.',fallTo:{...s,x:nx,y:ny},trail};
+        }
+        const lock=map.gate[pos];
+        if(lock&&(s.tokens&lock)!==lock){if(trail.length)break;return {ok:false,reason:'Find the matching key to open this gate.'};}
+        for(const [x,y] of [[s.x,s.y],[nx,ny]]){
+          const i=bridgeAt(level,x,y),vertical=dy!==0?1:0;
+          if(i>=0){
+            requirements.push({index:i,vertical});
+            if(!options.ignoreBridges&&((s.rot>>i)&1)!==vertical)return {ok:false,fall:!!level.hazards,reason:`Bridge ${i+1} is turned away.`,fallTo:{...s,x:nx,y:ny},trail};
+          }
+        }
+        s=collect(level,{...s,x:nx,y:ny});trail.push({x:nx,y:ny});
+        const destination=map.portal[pos];
+        if(destination>=0){const from={x:nx,y:ny};s=collect(level,{...s,x:destination%level.size,y:Math.floor(destination/level.size)});teleported={from,to:{x:s.x,y:s.y}};break;}
+        if(!map.ice[pos])break;
+        slid=true;
+      }while(++guard<level.size+2);
+    }else return {ok:false,reason:'Unknown action.'};
+    s=collect(level,s);
+    return {ok:true,state:s,won:goal(level,s),trail,teleported,slid,requirements};
+  }
+  const stateKey = s => `${s.x},${s.y},${s.phase},${s.rot},${s.keys},${s.tokens||0}`;
+  // Exact breadth-first search with integer states. Bounded, predictable memory.
+  // State = ((fragmentMask * rotations + rotationMask) * 2 + world) * area + cell.
+  function solveExact(level,start=initial(level),limit=300000) {
+    if(goal(level,start))return {actions:[],visited:1};
+    const n=level.size,area=n*n,R=2**level.bridges.length,K=2**level.shards.length,total=area*2*R*K;
+    if(!Number.isSafeInteger(total)||total>3000000)return {actions:null,visited:0,limited:true};
+    const encode=s=>((s.keys*R+s.rot)*2+s.phase)*area+s.y*n+s.x;
+    const parents=new Int32Array(total);parents.fill(-2);
+    const via=new Int8Array(total),queue=new Int32Array(Math.min(total,limit));
+    const present=[new Uint8Array(area),new Uint8Array(area)],shards=[new Uint8Array(area),new Uint8Array(area)],bridge=new Int8Array(area);bridge.fill(-1);
+    for(let p=0;p<2;p++)for(let y=0;y<n;y++)for(let x=0;x<n;x++)present[p][y*n+x]=has(level,x,y,p)?1:0;
+    level.bridges.forEach((b,i)=>bridge[b.y*n+b.x]=i);
+    level.shards.forEach((s,i)=>shards[s.phase][s.y*n+s.x]|=1<<i);
+    const actions=[...ACTIONS,'shift',...level.bridges.map((_,i)=>`rotate:${i}`)];
+    const origin=encode(start);parents[origin]=-1;queue[0]=origin;let tail=1,goalCode=-1,limited=false;
+    const add=(pos,phase,rot,keys,parent,action)=>{
+      keys|=shards[phase][pos];
+      const code=((keys*R+rot)*2+phase)*area+pos;
+      if(parents[code]!==-2)return false;
+      if(tail>=queue.length){limited=true;return false;}
+      parents[code]=parent;via[code]=action;queue[tail++]=code;
+      if(pos===level.goal.y*n+level.goal.x&&phase===(level.goal.phase||0)&&keys===K-1){goalCode=code;return true;}
+      return false;
+    };
+    outer: for(let head=0;head<tail;head++){
+      const code=queue[head],pos=code%area,meta=Math.floor(code/area),phase=meta&1,rot=(meta>>1)%R,keys=Math.floor(meta/(2*R)),x=pos%n,y=Math.floor(pos/n);
+      for(let d=0;d<4;d++){
+        const dx=d===1?1:d===3?-1:0,dy=d===0?-1:d===2?1:0,nx=x+dx,ny=y+dy,next=ny*n+nx;
+        if(nx<0||nx>=n||ny<0||ny>=n||!present[phase][next])continue;
+        const a=bridge[pos],b=bridge[next];
+        if((a>=0&&(((rot>>a)&1)!==(dy!==0?1:0)))||(b>=0&&(((rot>>b)&1)!==(dy!==0?1:0))))continue;
+        if(add(next,phase,rot,keys,code,d))break outer;
+      }
+      if(level.condition!=='single_world'&&present[1-phase][pos]&&add(pos,1-phase,rot,keys,code,4))break;
+      for(let i=0;i<level.bridges.length;i++)if(add(pos,phase,rot^(1<<i),keys,code,5+i))break outer;
+      if(limited)break;
+    }
+    if(goalCode<0)return {actions:null,visited:tail,limited};
+    const path=[];for(let c=goalCode;parents[c]!==-1;c=parents[c])path.push(actions[via[c]]);
+    return {actions:path.reverse(),visited:tail,optimal:true};
+  }
+  // Large boards use objective-by-objective graph search. This avoids the
+  // exponential fragment x bridge x key product. It returns a legal winning
+  // route, NOT a globally shortest route. Fixed study boards retain exact BFS.
+  function solveLarge(level,start=initial(level)){
+    let state=copy(start),visited=0;const actions=[],n=level.size,area=n*n;
+    const maximum=(level.tokens||[]).length+level.shards.length+2;
+    for(let stage=0;stage<maximum&&!goal(level,state);stage++){
+      const targets=[];
+      (level.tokens||[]).forEach((k,i)=>{if(!(state.tokens&(1<<i)))targets.push(k);});
+      level.shards.forEach((k,i)=>{if(!(state.keys&(1<<i)))targets.push(k);});
+      if(!targets.length)targets.push(level.goal);
+      const parents=new Int32Array(area*2);parents.fill(-2);
+      const via=new Int8Array(area*2),queue=new Int32Array(area*2);
+      const enc=s=>s.phase*area+s.y*n+s.x,origin=enc(state);
+      queue[0]=origin;parents[origin]=-1;let tail=1,found=-1;
+      const choices=[...ACTIONS,'shift'];
+      for(let head=0;head<tail;head++){
+        const code=queue[head],pos=code%area,phase=Math.floor(code/area),s={...state,x:pos%n,y:Math.floor(pos/n),phase};
+        if(code!==origin&&targets.some(k=>k.x===s.x&&k.y===s.y&&(k.phase==null||k.phase===phase))){found=code;break;}
+        for(let d=0;d<choices.length;d++){
+          const result=transition(level,s,choices[d],{ignoreBridges:true});if(!result.ok)continue;
+          const next=enc(result.state);if(parents[next]!==-2)continue;
+          parents[next]=code;via[next]=d;queue[tail++]=next;
+        }
+      }
+      visited+=tail;
+      if(found<0)return {actions:null,visited,limited:false,optimal:false};
+      const path=[];for(let c=found;parents[c]!==-1;c=parents[c])path.push(choices[via[c]]);
+      for(const action of path.reverse()){
+        const relaxed=transition(level,state,action,{ignoreBridges:true});
+        if(!relaxed.ok)return {actions:null,visited,optimal:false};
+        const required=new Map(relaxed.requirements.map(r=>[r.index,r.vertical]));
+        for(const [i,orientation] of required)if(((state.rot>>i)&1)!==orientation){
+          const turn=`rotate:${i}`;state=transition(level,state,turn).state;actions.push(turn);
+        }
+        const result=transition(level,state,action);
+        if(!result.ok)return {actions:null,visited,optimal:false};
+        state=result.state;actions.push(action);
+      }
+    }
+    return {actions:goal(level,state)?actions:null,visited,optimal:false};
+  }
+  function solve(level,start=initial(level),limit=300000){return level.massive?solveLarge(level,start):solveExact(level,start,limit);}
+  function singleWorld(level) {
+    const l=JSON.parse(JSON.stringify(level));
+    const joined=l.layers[0].map((row,y)=>[...row].map((c,x)=>c==='.'||l.layers[1][y][x]==='.'?'.':'#').join(''));
+    l.layers=[joined,Array(l.size).fill('#'.repeat(l.size))];
+    l.condition='single_world';l.start.phase=0;l.goal.phase=0;
+    l.shards.forEach(k=>k.phase=0);
+    return l;
+  }
+  function validate(level) {
+    if(!Number.isInteger(level.size)||level.layers.length!==2) throw Error('Invalid dimensions');
+    level.layers.forEach(layer=>{if(layer.length!==level.size||layer.some(row=>row.length!==level.size)) throw Error('Invalid layer shape');});
+    if(!has(level,level.start.x,level.start.y,level.start.phase||0)) throw Error('Start missing');
+    if(!has(level,level.goal.x,level.goal.y,level.goal.phase||0)) throw Error('Goal missing');
+    level.bridges.forEach(b=>{if(!has(level,b.x,b.y,0)||(level.condition!=='single_world'&&!has(level,b.x,b.y,1))) throw Error('Bridge must exist in every playable world');});
+    level.shards.forEach(k=>{if(!has(level,k.x,k.y,k.phase)) throw Error('Shard missing');});
+    if(!solve(level).actions) throw Error('Unsolvable puzzle');
+    return true;
+  }
+  return {DIRECTIONS,ACTIONS,copy,coord,has,bridgeAt,initial,goal,transition,solve,singleWorld,stateKey,validate,compiled,collect};
+})();
+if(typeof module!=='undefined' && module.exports) module.exports=Engine;
+
+
+</script>
+
+<script id="levels-script">
+
+/* Twelve fixed, solver-verified puzzles. # = empty space; . = a tile. */
+const LEVELS = [
+  {
+    "id": "p01",
+    "name": "The space between",
+    "size": 5,
+    "layers": [
+      [
+        "#####",
+        "#####",
+        "#####",
+        "...##",
+        "#####"
+      ],
+      [
+        "#####",
+        "##...",
+        "##.##",
+        "##.##",
+        "#####"
+      ]
+    ],
+    "start": {
+      "x": 0,
+      "y": 3,
+      "phase": 0
+    },
+    "goal": {
+      "x": 4,
+      "y": 1,
+      "phase": 1
+    },
+    "bridges": [],
+    "shards": [],
+    "initialRot": 0,
+    "condition": "dual_world",
+    "lesson": "Walk to the hollow ring. Then switch worlds."
+  },
+  {
+    "id": "p02",
+    "name": "There and back",
+    "size": 5,
+    "layers": [
+      [
+        "...##",
+        ".####",
+        ".####",
+        "#####",
+        "...##"
+      ],
+      [
+        "##...",
+        "#####",
+        "...##",
+        "##.##",
+        "##.##"
+      ]
+    ],
+    "start": {
+      "x": 0,
+      "y": 4,
+      "phase": 0
+    },
+    "goal": {
+      "x": 4,
+      "y": 0,
+      "phase": 1
+    },
+    "bridges": [],
+    "shards": [],
+    "initialRot": 0,
+    "condition": "dual_world",
+    "lesson": "A hollow ring is a safe place to switch worlds."
+  },
+  {
+    "id": "p03",
+    "name": "A quarter turn",
+    "size": 5,
+    "layers": [
+      [
+        "#####",
+        "#####",
+        "##...",
+        "#####",
+        "...##"
+      ],
+      [
+        "####.",
+        "####.",
+        "##.#.",
+        "##.##",
+        "##.##"
+      ]
+    ],
+    "start": {
+      "x": 0,
+      "y": 4,
+      "phase": 0
+    },
+    "goal": {
+      "x": 4,
+      "y": 0,
+      "phase": 1
+    },
+    "bridges": [
+      {
+        "x": 2,
+        "y": 2
+      }
+    ],
+    "shards": [],
+    "initialRot": 0,
+    "condition": "dual_world",
+    "lesson": "Click a numbered bridge to select it. Q / E turns it."
+  },
+  {
+    "id": "p04",
+    "name": "Cross currents",
+    "size": 5,
+    "layers": [
+      [
+        ".###.",
+        ".###.",
+        ".#.#.",
+        "##.#.",
+        "...#."
+      ],
+      [
+        ".....",
+        "##.#.",
+        "##.##",
+        "#####",
+        "#####"
+      ]
+    ],
+    "start": {
+      "x": 0,
+      "y": 4,
+      "phase": 0
+    },
+    "goal": {
+      "x": 4,
+      "y": 4,
+      "phase": 0
+    },
+    "bridges": [
+      {
+        "x": 4,
+        "y": 1
+      }
+    ],
+    "shards": [],
+    "initialRot": 0,
+    "condition": "dual_world",
+    "lesson": "One world never tells the whole story."
+  },
+  {
+    "id": "p05",
+    "name": "A missing piece",
+    "size": 5,
+    "layers": [
+      [
+        "##...",
+        ".#.##",
+        "##.##",
+        "#####",
+        "....."
+      ],
+      [
+        ".###.",
+        ".###.",
+        "...#.",
+        "####.",
+        "####."
+      ]
+    ],
+    "start": {
+      "x": 0,
+      "y": 4,
+      "phase": 0
+    },
+    "goal": {
+      "x": 0,
+      "y": 0,
+      "phase": 1
+    },
+    "bridges": [
+      {
+        "x": 0,
+        "y": 1
+      }
+    ],
+    "shards": [
+      {
+        "x": 0,
+        "y": 2,
+        "phase": 1
+      }
+    ],
+    "initialRot": 0,
+    "condition": "dual_world",
+    "lesson": "Collect every diamond before reaching the exit."
+  },
+  {
+    "id": "p06",
+    "name": "The long way",
+    "size": 7,
+    "layers": [
+      [
+        "......#",
+        "#######",
+        "####.##",
+        "##.#.##",
+        "...#...",
+        ".###.##",
+        ".##...#"
+      ],
+      [
+        ".###...",
+        ".#####.",
+        "...###.",
+        "##.###.",
+        "######.",
+        "#######",
+        "##..#.."
+      ]
+    ],
+    "start": {
+      "x": 0,
+      "y": 6,
+      "phase": 0
+    },
+    "goal": {
+      "x": 6,
+      "y": 6,
+      "phase": 1
+    },
+    "bridges": [
+      {
+        "x": 4,
+        "y": 0
+      }
+    ],
+    "shards": [
+      {
+        "x": 2,
+        "y": 6,
+        "phase": 1
+      }
+    ],
+    "initialRot": 1,
+    "condition": "dual_world",
+    "lesson": "Collect every diamond before reaching the exit."
+  },
+  {
+    "id": "p07",
+    "name": "Interference",
+    "size": 7,
+    "layers": [
+      [
+        "#.###..",
+        "######.",
+        "##...#.",
+        "####.#.",
+        "#..#.#.",
+        "##.#.##",
+        "...####"
+      ],
+      [
+        "......#",
+        "#######",
+        "...####",
+        ".######",
+        "...###.",
+        "####.#.",
+        "####..."
+      ]
+    ],
+    "start": {
+      "x": 0,
+      "y": 6,
+      "phase": 0
+    },
+    "goal": {
+      "x": 0,
+      "y": 0,
+      "phase": 1
+    },
+    "bridges": [
+      {
+        "x": 1,
+        "y": 0
+      },
+      {
+        "x": 2,
+        "y": 4
+      }
+    ],
+    "shards": [
+      {
+        "x": 4,
+        "y": 4,
+        "phase": 0
+      }
+    ],
+    "initialRot": 3,
+    "condition": "dual_world",
+    "lesson": "Collect every diamond before reaching the exit."
+  },
+  {
+    "id": "p08",
+    "name": "Parallax",
+    "size": 7,
+    "layers": [
+      [
+        "#......",
+        "#######",
+        "...####",
+        ".######",
+        ".###.##",
+        ".#.#.#.",
+        ".#....."
+      ],
+      [
+        "..####.",
+        "######.",
+        "#....#.",
+        "####.#.",
+        "##.#.#.",
+        "##.###.",
+        "#######"
+      ]
+    ],
+    "start": {
+      "x": 0,
+      "y": 6,
+      "phase": 0
+    },
+    "goal": {
+      "x": 0,
+      "y": 0,
+      "phase": 1
+    },
+    "bridges": [
+      {
+        "x": 6,
+        "y": 5
+      },
+      {
+        "x": 2,
+        "y": 2
+      }
+    ],
+    "shards": [
+      {
+        "x": 2,
+        "y": 4,
+        "phase": 1
+      },
+      {
+        "x": 5,
+        "y": 0,
+        "phase": 0
+      }
+    ],
+    "initialRot": 3,
+    "condition": "dual_world",
+    "lesson": "Collect every diamond before reaching the exit."
+  },
+  {
+    "id": "p09",
+    "name": "Orbit",
+    "size": 7,
+    "layers": [
+      [
+        ".......",
+        ".######",
+        ".###...",
+        ".###.##",
+        "###..##",
+        "#######",
+        "......#"
+      ],
+      [
+        "##.####",
+        "##.####",
+        "##.###.",
+        ".#.#.#.",
+        ".#..##.",
+        "######.",
+        "#####.."
+      ]
+    ],
+    "start": {
+      "x": 0,
+      "y": 6,
+      "phase": 0
+    },
+    "goal": {
+      "x": 0,
+      "y": 4,
+      "phase": 1
+    },
+    "bridges": [
+      {
+        "x": 4,
+        "y": 3
+      },
+      {
+        "x": 2,
+        "y": 0
+      }
+    ],
+    "shards": [
+      {
+        "x": 6,
+        "y": 0,
+        "phase": 0
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "phase": 0
+      }
+    ],
+    "initialRot": 0,
+    "condition": "dual_world",
+    "lesson": "Collect every diamond before reaching the exit."
+  },
+  {
+    "id": "p10",
+    "name": "Double exposure",
+    "size": 7,
+    "layers": [
+      [
+        "#......",
+        "######.",
+        "....###",
+        ".######",
+        ".#####.",
+        "####.#.",
+        ".....#."
+      ],
+      [
+        "..####.",
+        "######.",
+        "###....",
+        "######.",
+        ".....#.",
+        "####.##",
+        "#######"
+      ]
+    ],
+    "start": {
+      "x": 0,
+      "y": 6,
+      "phase": 0
+    },
+    "goal": {
+      "x": 0,
+      "y": 0,
+      "phase": 1
+    },
+    "bridges": [
+      {
+        "x": 6,
+        "y": 1
+      },
+      {
+        "x": 3,
+        "y": 2
+      }
+    ],
+    "shards": [
+      {
+        "x": 6,
+        "y": 6,
+        "phase": 0
+      },
+      {
+        "x": 6,
+        "y": 5,
+        "phase": 0
+      }
+    ],
+    "initialRot": 1,
+    "condition": "dual_world",
+    "lesson": "Collect every diamond before reaching the exit."
+  },
+  {
+    "id": "p11",
+    "name": "Entanglement",
+    "size": 7,
+    "layers": [
+      [
+        "..###..",
+        ".#.###.",
+        ".###...",
+        ".#####.",
+        ".#.###.",
+        "####.#.",
+        ".....##"
+      ],
+      [
+        "#..#..#",
+        "##.####",
+        "##....#",
+        "#######",
+        ".....##",
+        "####.#.",
+        "######."
+      ]
+    ],
+    "start": {
+      "x": 0,
+      "y": 6,
+      "phase": 0
+    },
+    "goal": {
+      "x": 6,
+      "y": 6,
+      "phase": 1
+    },
+    "bridges": [
+      {
+        "x": 2,
+        "y": 4
+      },
+      {
+        "x": 2,
+        "y": 1
+      },
+      {
+        "x": 5,
+        "y": 2
+      }
+    ],
+    "shards": [
+      {
+        "x": 4,
+        "y": 0,
+        "phase": 1
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "phase": 1
+      }
+    ],
+    "initialRot": 4,
+    "condition": "dual_world",
+    "lesson": "Collect every diamond before reaching the exit."
+  },
+  {
+    "id": "p12",
+    "name": "The last crossing",
+    "size": 7,
+    "layers": [
+      [
+        "##.##.#",
+        ".#.####",
+        "...##..",
+        "######.",
+        "....##.",
+        ".#####.",
+        ".#####."
+      ],
+      [
+        ".#.....",
+        ".###.##",
+        ".###..#",
+        "#######",
+        "###..##",
+        "####.##",
+        "##....."
+      ]
+    ],
+    "start": {
+      "x": 0,
+      "y": 6,
+      "phase": 0
+    },
+    "goal": {
+      "x": 0,
+      "y": 0,
+      "phase": 1
+    },
+    "bridges": [
+      {
+        "x": 0,
+        "y": 2
+      },
+      {
+        "x": 5,
+        "y": 0
+      },
+      {
+        "x": 2,
+        "y": 0
+      }
+    ],
+    "shards": [
+      {
+        "x": 6,
+        "y": 0,
+        "phase": 1
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "phase": 1
+      }
+    ],
+    "initialRot": 4,
+    "condition": "dual_world",
+    "lesson": "Collect every diamond before reaching the exit."
+  }
+];
+if(typeof module!=="undefined" && module.exports) module.exports=LEVELS;
+
+
+</script>
+
+<script id="generator-script">
+/* Versioned, deterministic single-maze generator. Each high level is one
+ * connected labyrinth, not a sequence of repeated small chambers. The tree
+ * backbone keeps every objective reachable; added edges create real cycles.
+ */
+const Generator=(()=>{
+  'use strict';
+  const VERSION=2,MAX_LEVEL=999999999;
+  const themes=['Origins','Crossroads','Labyrinth','Citadel','Rift','Abyss','Megastructure'];
+  const names=['The branching hour','Beyond the horizon','A thousand crossings','The lost citadel','The other side','The wandering city','Deep architecture','The long way home','A world within','Uncharted light','The impossible garden','Infinite passage'];
+  function hash(value){let h=2166136261;for(const c of String(value)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+  function random(seed){let a=seed>>>0;return ()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296;};}
+  function profile(number){
+    if(!Number.isSafeInteger(number)||number<1||number>MAX_LEVEL)throw Error('Level must be between 1 and 999,999,999.');
+    const tier=Math.floor((number-1)/10)+1,step=(number-1)%10;
+    let size=number<=10?7:number<=20?15:number<=30?21:number<=40?27:number<=50?33:number<=60?39:number<=80?45:number<=100?53:number<=200?61:number<=500?71:number<=1000?81:number<=5000?91:101;
+    const nodes=((size+1)/2)**2;
+    return {number,tier,step,size,bridges:Math.min(6,Math.max(1,tier)),shards:Math.min(5,Math.max(1,tier-1)),tokens:Math.min(3,Math.max(1,Math.floor(tier/2))),loops:Math.max(3,Math.floor(nodes*Math.min(.19,.07+tier*.012))),portals:number>=21?Math.min(3,Math.floor(tier/2)):0,ice:number>=16?Math.min(48,Math.floor(nodes*.04)):0,checkpoints:Math.min(8,Math.max(1,Math.floor(size/12))),chambers:1,name:themes[Math.min(tier-1,6)]};
+  }
+  const shuffled=(list,rng)=>{const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+  function generate(number,seed='PHASESHIFT',chamber=1){
+    const p=profile(number);if(chamber!==1)throw Error('This version uses one continuous maze per level.');
+    if(typeof seed!=='string'||!seed.length||seed.length>64)throw Error('Seed must contain 1 to 64 characters.');
+    const rng=random(hash(`${VERSION}/${seed}/${number}`)),n=p.size,m=(n+1)/2,grid=Array.from({length:n},()=>Array(n).fill('#'));
+    const start={x:0,y:n-1,phase:0},stack=[[0,m-1]],seen=new Set([`0,${m-1}`]),edges=[],nodes=[];
+    const dirs=[[0,-1],[1,0],[0,1],[-1,0]];
+    grid[start.y][start.x]='.';
+    while(stack.length){
+      const [x,y]=stack[stack.length-1],opts=shuffled(dirs,rng).filter(([dx,dy])=>x+dx>=0&&y+dy>=0&&x+dx<m&&y+dy<m&&!seen.has(`${x+dx},${y+dy}`));
+      if(!opts.length){stack.pop();continue;}
+      const [dx,dy]=opts[0],nx=x+dx,ny=y+dy;
+      grid[2*y+dy][2*x+dx]='.';grid[2*ny][2*nx]='.';edges.push({x:2*x+dx,y:2*y+dy,vertical:!!dy});seen.add(`${nx},${ny}`);stack.push([nx,ny]);
+    }
+    for(let y=0;y<n;y+=2)for(let x=0;x<n;x+=2)nodes.push({x,y});
+    const degree=c=>dirs.filter(([dx,dy])=>grid[c.y+dy]?.[c.x+dx]==='.').length;
+    const shortcuts=[];
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++)if((x%2)!==(y%2)&&grid[y][x]==='#'){
+      const vertical=y%2===1;shortcuts.push({x,y,vertical});
+    }
+    // Keep most dead ends while connecting junctions into alternate routes.
+    const candidates=shuffled(shortcuts,rng).sort((a,b)=>{
+      const score=e=>{const dx=e.vertical?0:1,dy=e.vertical?1:0;return (degree({x:e.x-dx,y:e.y-dy})===1?1:0)+(degree({x:e.x+dx,y:e.y+dy})===1?1:0);};return score(a)-score(b);
+    });
+    const loops=candidates.slice(0,p.loops);for(const e of loops){grid[e.y][e.x]='.';edges.push(e);}
+    const distance=from=>{
+      const out=new Int32Array(n*n);out.fill(-1);const q=new Int32Array(n*n),first=from.y*n+from.x;out[first]=0;q[0]=first;let tail=1;
+      for(let head=0;head<tail;head++){const pos=q[head],x=pos%n,y=Math.floor(pos/n);for(const [dx,dy]of dirs){const nx=x+dx,ny=y+dy,k=ny*n+nx;if(nx>=0&&ny>=0&&nx<n&&ny<n&&grid[ny][nx]==='.'&&out[k]<0){out[k]=out[pos]+1;q[tail++]=k;}}}return out;
+    };
+    const ds=distance(start),ranked=[...nodes].sort((a,b)=>ds[b.y*n+b.x]-ds[a.y*n+a.x]),goal={...ranked[0],phase:1};
+    const layers=[0,1].map(()=>Array.from({length:n},()=>Array(n).fill('#')));
+    for(const c of nodes)layers[0][c.y][c.x]=layers[1][c.y][c.x]='.';
+    for(const e of edges){
+      const patch=(Math.floor(e.x/6)+Math.floor(e.y/8))%2,phase=rng()<.78?patch:1-patch;
+      layers[phase][e.y][e.x]='.';if(rng()<.20)layers[1-phase][e.y][e.x]='.';
+    }
+    const occupied=new Set([`${start.x},${start.y}`,`${goal.x},${goal.y}`]),claim=c=>occupied.add(`${c.x},${c.y}`),free=c=>!occupied.has(`${c.x},${c.y}`);
+    const anchors=[ds,distance(goal)];
+    function farPoint(pool=nodes){let best=null,bestScore=-1;for(const c of pool){if(!free(c))continue;let nearest=Infinity;for(const a of anchors)nearest=Math.min(nearest,a[c.y*n+c.x]);const score=nearest+rng()*.2;if(score>bestScore){best=c;bestScore=score;}}if(best){claim(best);anchors.push(distance(best));}return best;}
+    const tokens=[],shards=[];
+    for(let i=0;i<p.tokens;i++){const c=farPoint();if(c)tokens.push({...c,phase:i%2,color:i});}
+    for(let i=0;i<p.shards;i++){const c=farPoint();if(c)shards.push({...c,phase:i%2});}
+    const checkpoints=[{x:start.x,y:start.y}];
+    for(let i=0;i<p.checkpoints;i++){const c=farPoint();if(c)checkpoints.push({...c});}
+    const portals=[];
+    for(let i=0;i<p.portals;i++){
+      const leaves=shuffled(nodes.filter(c=>free(c)&&degree(c)===1),rng);if(leaves.length<2)break;
+      const a=leaves[0];claim(a);const b=leaves.slice(1).sort((u,v)=>(Math.abs(v.x-a.x)+Math.abs(v.y-a.y))-(Math.abs(u.x-a.x)+Math.abs(u.y-a.y)))[0];claim(b);portals.push({a:{...a},b:{...b},label:String.fromCharCode(65+i)});
+    }
+    const bridges=[];let initialRot=0;
+    const junctions=nodes.filter(c=>free(c)&&degree(c)>=3),bridgePool=shuffled([...junctions,...edges.filter(free)],rng);
+    for(const c of bridgePool){if(bridges.length>=p.bridges)break;if(!free(c))continue;claim(c);bridges.push({x:c.x,y:c.y});layers[0][c.y][c.x]=layers[1][c.y][c.x]='.';if(rng()<.5)initialRot|=1<<(bridges.length-1);}
+    // Gates occupy ONLY extra cycle edges, never the tree backbone. All keys
+    // remain reachable even before any gate opens. The exit requires all keys.
+    const gates=[];
+    for(const e of shuffled(loops,rng)){if(gates.length>=p.tokens*3)break;if(!free(e))continue;claim(e);gates.push({x:e.x,y:e.y,mask:1<<(gates.length%tokens.length),vertical:e.vertical});layers[0][e.y][e.x]=layers[1][e.y][e.x]='.';}
+    const ice=[];
+    for(const e of shuffled(edges,rng)){if(ice.length>=p.ice)break;if(!free(e))continue;const dx=e.vertical?0:1,dy=e.vertical?1:0;if(bridges.some(b=>(b.x===e.x-dx&&b.y===e.y-dy)||(b.x===e.x+dx&&b.y===e.y+dy)))continue;claim(e);ice.push({x:e.x,y:e.y});layers[0][e.y][e.x]=layers[1][e.y][e.x]='.';}
+    let wallCount=0;
+    for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++)if(grid[y][x]==='#'&&rng()<.65){layers[0][y][x]=layers[1][y][x]='W';wallCount++;}
+    const deadEnds=nodes.filter(c=>degree(c)===1).length,junctionCount=nodes.filter(c=>degree(c)>=3).length;
+    const level={id:`g${VERSION}-${hash(seed).toString(36)}-${number}`,name:names[Math.floor(rng()*names.length)],size:n,layers:layers.map(a=>a.map(r=>r.join(''))),start,goal,bridges,shards,tokens,gates,portals,ice,checkpoints,initialRot,condition:'dual_world',lesson:'',generated:true,massive:true,hazards:true,seed,number,chamber:1,difficulty:p,generatorVersion:VERSION,loopCount:loops.length,deadEnds,junctionCount,wallCount};
+    const solution=Engine.solve(level);if(!solution.actions)throw Error('Generated maze failed route verification.');
+    let state=Engine.initial(level);for(const action of solution.actions){const result=Engine.transition(level,state,action);if(!result.ok)throw Error('Generated route failed replay.');state=result.state;}
+    if(!Engine.goal(level,state))throw Error('Generated route did not reach the exit.');
+    level.par=solution.actions.length;level.parIsExact=false;
+    level.structural={tiles:edges.length+nodes.length,requiredActions:null,referenceActions:level.par,solutionShifts:solution.actions.filter(a=>a==='shift').length,loops:loops.length,deadEnds,junctionCount,wallCount};
+    return level;
+  }
+  return {VERSION,MAX_LEVEL,hash,profile,generate};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=Generator;
+
+</script>
+
+<script id="renderer-script">
+
+/* Canvas artwork is drawn procedurally; no image downloads or external fonts. */
+class BoardRenderer {
+  constructor(canvas) {
+    this.canvas=canvas;this.ctx=canvas.getContext('2d');this.width=0;this.height=0;
+    this.model=null;this.cell=70;this.ratio=.54;this.cx=0;this.cy=0;this.dpr=1;
+    this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(canvas);
+    this.resize();
+  }
+  resize() {
+    const rect=this.canvas.getBoundingClientRect();
+    this.width=Math.max(1,rect.width);this.height=Math.max(1,rect.height);
+    this.dpr=Math.min(window.devicePixelRatio||1,2);
+    const bw=Math.round(this.width*this.dpr),bh=Math.round(this.height*this.dpr);
+    if(this.canvas.width===bw&&this.canvas.height===bh)return;
+    this.canvas.width=bw;this.canvas.height=bh;
+    this.ctx.setTransform(this.dpr,0,0,this.dpr,0,0);
+  }
+  mix(a,b,t) { if(t<=0)return a;if(t>=1)return b;
+    const parse=s=>s.match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16));
+    const A=parse(a),B=parse(b);return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')})`;
+  }
+  project(x,y) {return {x:this.cx+(x-y)*this.cell/2,y:this.cy+(x+y-(this.model.level.size-1))*this.cell*this.ratio/2};}
+  poly(points,fill,stroke=null,width=1) {
+    const c=this.ctx;c.beginPath();points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();
+    if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}
+  }
+  ellipse(x,y,rx,ry,fill,stroke=null,width=1) {
+    const c=this.ctx;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+    if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}
+  }
+  fitCell(){return Math.max(1,Math.min(88,(this.width-56)/(this.model.level.size+1),(this.height-150)/(this.model.level.size*this.ratio+1)));}
+  unproject(clientX,clientY){
+    const r=this.canvas.getBoundingClientRect(),a=(clientX-r.left-this.cx)/(this.cell/2),b=(clientY-r.top-this.cy)/(this.cell*this.ratio/2)+(this.model.level.size-1);
+    return {x:(a+b)/2,y:(b-a)/2};
+  }
+  visible(x,y){const p=this.project(x,y),m=this.cell*1.5+20;return p.x>-m&&p.x<this.width+m&&p.y>-m&&p.y<this.height+m;}
+  draw(model,time){
+    this.model=model;this.dark=!!model.dark;const c=this.ctx,w=this.width,h=this.height,l=model.level;
+    if(!l||w<80||h<80)return;
+    const a=model.animation,t=model.reduced?0:time*.001;let px=model.state.x,py=model.state.y,hop=0,opacity=1;
+    if(a&&(a.type==='move'||a.type==='fall')){
+      if(a.trail?.length){const path=[a.from,...a.trail],f=a.progress*(path.length-1),i=Math.min(path.length-2,Math.floor(f)),u=f-i;px=path[i].x+(path[i+1].x-path[i].x)*u;py=path[i].y+(path[i+1].y-path[i].y)*u;}
+      else{px=a.from.x+(a.to.x-a.from.x)*a.progress;py=a.from.y+(a.to.y-a.from.y)*a.progress;}
+      hop=a.slid?0:Math.sin(a.progress*Math.PI)*this.cell*.10;
+      if(a.type==='fall'){hop=-Math.pow(a.progress,2)*125;opacity=1-a.progress;}
+    }
+    if(a?.type==='portal'){
+      if(a.progress<.45){const u=a.progress/.45;px=a.from.x+(a.portal.from.x-a.from.x)*u;py=a.from.y+(a.portal.from.y-a.from.y)*u;opacity=1-u;}
+      else{px=a.to.x;py=a.to.y;opacity=(a.progress-.45)/.55;}
+    }
+    const camera=model.camera||{mode:model.zoom>1?'follow':'fit'},middle=(l.size-1)/2;
+    const target={cell:this.fitCell()*(model.zoom||1),x:camera.mode==='fit'?middle:camera.mode==='free'?camera.x:px,y:camera.mode==='fit'?middle:camera.mode==='free'?camera.y:py};
+    if(!this.view||this.view.level!==l.id)this.view={...target,level:l.id};
+    const dt=Math.max(16,Math.min(200,time-(this.lastFrameTime||time-16)));this.lastFrameTime=time;const ease=model.reduced?1:1-Math.exp(-dt/70);
+    for(const k of ['x','y','cell']){this.view[k]+=(target[k]-this.view[k])*ease;if(Math.abs(target[k]-this.view[k])<.003)this.view[k]=target[k];}
+    this.cell=this.view.cell;this.cx=w/2-(this.view.x-this.view.y)*this.cell/2;this.cy=h*.49-(this.view.x+this.view.y-(l.size-1))*this.cell*this.ratio/2;
+    const phase=a?.type==='shift'?a.from.phase+(a.to.phase-a.from.phase)*a.progress:model.state.phase;
+    c.clearRect(0,0,w,h);
+    const bg=c.createLinearGradient(0,0,w,h);bg.addColorStop(0,this.dark?this.mix('#142332','#211c33',phase):this.mix('#eaeaf0','#e6e2ef',phase));bg.addColorStop(1,this.dark?this.mix('#101c2b','#17182a',phase):this.mix('#dddfe9','#dcd4ed',phase));c.fillStyle=bg;c.fillRect(0,0,w,h);
+    const halo=c.createRadialGradient(w*.55,h*.38,0,w*.55,h*.38,w*.6);halo.addColorStop(0,this.dark?'#afb9ff0a':'#ffffff55');halo.addColorStop(1,'#ffffff00');c.fillStyle=halo;c.fillRect(0,0,w,h);
+    if(!this.cells||this.cellsSource!==l){
+      this.cells=[];for(let y=0;y<l.size;y++)for(let x=0;x<l.size;x++)if(Engine.has(l,x,y,0)||Engine.has(l,x,y,1)||l.layers[0][y][x]==='W')this.cells.push({x,y,wall:l.layers[0][y][x]==='W'});
+      this.cells.sort((a,b)=>a.x+a.y-b.x-b.y||a.x-b.x);this.cellsLevel=l.id;this.cellsSource=l;this.terrainCache=new Map();
+    }
+    const drawTerrain=p=>{
+      const key=[l.id,this.dark,model.ghost,p,w,h,this.dpr,this.cell.toFixed(2),this.cx.toFixed(2),this.cy.toFixed(2)].join('/');
+      let image=this.terrainCache.get(key);
+      if(!image){
+        image=document.createElement('canvas');image.width=this.canvas.width;image.height=this.canvas.height;
+        const original=this.ctx;this.ctx=image.getContext('2d');this.ctx.setTransform(this.dpr,0,0,this.dpr,0,0);
+        for(const tile of this.cells){if(!this.visible(tile.x,tile.y))continue;
+          if(tile.wall){this.drawWall(tile.x,tile.y,p);continue;}
+          const present=Engine.has(l,tile.x,tile.y,p);if(!present&&model.ghost===false)continue;
+          if(this.cell<12)this.drawSmallTile(tile.x,tile.y,present,p);
+          else this.drawTile(tile.x,tile.y,present?1:0,p,0);
+          if(this.cell>21&&present&&Engine.has(l,tile.x,tile.y,1-p)&&Engine.bridgeAt(l,tile.x,tile.y)<0){const v=this.project(tile.x,tile.y);this.ellipse(v.x,v.y,this.cell*.10,this.cell*.10*this.ratio,null,this.dark?'#e4f5e277':'#5e7b6977',.8);}
+        }
+        for(const ice of l.ice||[])if(this.visible(ice.x,ice.y))this.drawIce(ice);
+        this.ctx=original;
+        if(this.terrainCache.size>3)this.terrainCache.delete(this.terrainCache.keys().next().value);
+        this.terrainCache.set(key,image);
+      }
+      c.drawImage(image,0,0,w,h);
+    };
+    if(a?.type==='shift'){c.save();drawTerrain(a.from.phase);c.globalAlpha=a.progress;drawTerrain(a.to.phase);c.restore();}else drawTerrain(model.state.phase);
+    if(model.showTrail!==false){c.save();c.fillStyle=this.dark?'#ecf7b858':'#778e5066';for(const point of (model.trail||[]).slice(-220)){if(point.phase!==model.state.phase||!this.visible(point.x,point.y))continue;const v=this.project(point.x,point.y);this.ellipse(v.x,v.y,Math.max(1,this.cell*.055),Math.max(.7,this.cell*.04),c.fillStyle);}c.restore();}
+    l.bridges.forEach((b,i)=>{if(this.visible(b.x,b.y))this.drawBridge(i,t);});
+    for(const gate of l.gates||[])if(this.visible(gate.x,gate.y))this.drawGate(gate);
+    (l.checkpoints||[]).forEach((k,i)=>{if(this.visible(k.x,k.y))this.drawCheckpoint(k,i,t);});
+    for(const portal of l.portals||[])for(const end of [portal.a,portal.b])if(this.visible(end.x,end.y))this.drawPortal(end,portal.label,t);
+    (l.tokens||[]).forEach((k,i)=>{if(!(model.state.tokens&(1<<i))&&this.visible(k.x,k.y))this.drawKey(k,i,t);});
+    l.shards.forEach((k,i)=>{if(!(model.state.keys&(1<<i))&&this.visible(k.x,k.y))this.drawShard(k,i,t,phase);});
+    if(this.visible(l.goal.x,l.goal.y))this.drawExit(l.goal,t,phase,model.won);
+    if(model.hint){const v=this.project(model.hint.x,model.hint.y);c.save();c.setLineDash([4,4]);this.ellipse(v.x,v.y,Math.max(8,this.cell*.35),Math.max(5,this.cell*.20),null,'#f3d082',2);c.restore();}
+    const point=this.project(px,py);
+    if(a?.type==='shift'){c.save();c.globalAlpha=(1-a.progress)*.5;this.ellipse(point.x,point.y,this.cell*(.3+a.progress*1.8),this.cell*(.3+a.progress*1.8)*this.ratio,null,'#ffffff',2);c.restore();}
+    c.save();c.globalAlpha=opacity;
+    this.ellipse(point.x,point.y,Math.max(7,this.cell*.26),Math.max(4,this.cell*.15),null,this.dark?'#e2f5caaa':'#637f61aa',1.2);
+    this.drawPlayer(px,py,hop,t,model.facing);c.restore();
+    if(!this.visible(px,py)&&camera.mode==='free'){
+      const dx=point.x-w/2,dy=point.y-h/2,scale=Math.min((w/2-28)/Math.max(1,Math.abs(dx)),(h/2-85)/Math.max(1,Math.abs(dy))),x=w/2+dx*scale,y=h/2+dy*scale;
+      c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));this.poly([[8,0],[-5,-5],[-5,5]],'#e1f2ca');c.restore();
+    }
+    if(model.ai.active&&this.cell>18){
+      let v=point;if(a?.type==='rotate')v=this.project(l.bridges[a.bridge].x,l.bridges[a.bridge].y);
+      c.save();c.translate(v.x+this.cell*.24,v.y-this.cell*.36);const scale=Math.max(.55,Math.min(1.3,this.cell/65));c.scale(scale,scale);this.poly([[0,0],[0,19],[5,14],[9,22],[13,20],[9,12],[17,11]],'#fffef8','#646454',1.1);c.restore();
+    }
+    this.drawMinimap(model,time);
+  }
+  drawSmallTile(x,y,present,phase){
+    const p=this.project(x,y),w=this.cell*.47,h=w*this.ratio;
+    this.poly([[p.x,p.y-h],[p.x+w,p.y],[p.x,p.y+h],[p.x-w,p.y]],present?(this.dark?(phase?'#a296bd':'#86ae9f'):(phase?'#b1a3c8':'#9bbba9')):(this.dark?'#5a536a55':'#c2b9d155'));
+  }
+  drawWall(x,y,phase){
+    const p=this.project(x,y),w=this.cell*.46,h=w*this.ratio,d=this.cell*.23;
+    const top=this.dark?(phase?'#393047':'#31424a'):(phase?'#a9a1b6':'#b0b9b5');
+    if(this.cell<8){this.poly([[p.x,p.y-h],[p.x+w,p.y],[p.x,p.y+h],[p.x-w,p.y]],top);return;}
+    this.poly([[p.x-w,p.y-d],[p.x,p.y+h-d],[p.x,p.y+h+this.cell*.15],[p.x-w,p.y+this.cell*.15]],this.dark?'#1b2d35':'#8c9f97');
+    this.poly([[p.x,p.y+h-d],[p.x+w,p.y-d],[p.x+w,p.y+this.cell*.15],[p.x,p.y+h+this.cell*.15]],this.dark?'#273640':'#9baaa4');
+    this.poly([[p.x,p.y-h-d],[p.x+w,p.y-d],[p.x,p.y+h-d],[p.x-w,p.y-d]],top,this.dark?'#54616b55':'#e3e5df55',.5);
+  }
+  drawIce(k){const p=this.project(k.x,k.y),w=this.cell*.43,h=w*this.ratio;this.poly([[p.x,p.y-h],[p.x+w,p.y],[p.x,p.y+h],[p.x-w,p.y]],this.dark?'#83d9eecc':'#c9f0f3','#e0fcff88',.7);if(this.cell>20){const c=this.ctx;c.save();c.strokeStyle='#ffffffaa';c.lineWidth=1;for(const d of [-.15,.1]){c.beginPath();c.moveTo(p.x-this.cell*.22,p.y+this.cell*d*this.ratio);c.lineTo(p.x+this.cell*.19,p.y-this.cell*.1+this.cell*d*this.ratio);c.stroke();}c.restore();}}
+  keyColor(i){return (this.dark?['#f0c271','#75d8e0','#ec9cbf']:['#996016','#176f79','#914467'])[i%3];}
+  drawKey(k,index,time){
+    const p=this.project(k.x,k.y),c=this.ctx,s=Math.max(.18,this.cell/70),y=p.y-15*s+(this.model.reduced?0:Math.sin(time*2+index)*1.5);
+    c.save();c.globalAlpha=k.phase===this.model.state.phase?1:.25;c.strokeStyle=this.keyColor(index);c.lineWidth=Math.max(1,3*s);c.lineCap='round';this.ellipse(p.x-5*s,y-3*s,5*s,5*s,null,c.strokeStyle,Math.max(1,3*s));c.beginPath();c.moveTo(p.x,y);c.lineTo(p.x+11*s,y+9*s);c.lineTo(p.x+8*s,y+12*s);c.moveTo(p.x+6*s,y+5*s);c.lineTo(p.x+3*s,y+8*s);c.stroke();if(this.cell>26){c.font=`${Math.max(9,11*s)}px Arial`;c.fillStyle=this.keyColor(index);c.fillText(String(index+1),p.x+13*s,y-2*s);}c.restore();
+  }
+  drawGate(g){
+    const p=this.project(g.x,g.y),c=this.ctx,s=this.cell/70,index=Math.round(Math.log2(g.mask)),open=(this.model.state.tokens&g.mask)===g.mask,color=this.keyColor(index);
+    if(this.cell<15){if(!open)this.ellipse(p.x,p.y,Math.max(1.5,this.cell*.25),Math.max(1,this.cell*.14),color);return;}
+    c.save();c.strokeStyle=color;c.lineWidth=Math.max(1,3*s);c.lineCap='round';c.globalAlpha=open?.35:1;
+    for(const dx of [-18,18]){c.beginPath();c.moveTo(p.x+dx*s,p.y);c.lineTo(p.x+dx*s,p.y-30*s);c.stroke();}
+    if(!open){for(const dx of [-9,0,9]){c.beginPath();c.moveTo(p.x+dx*s,p.y-3*s);c.lineTo(p.x+dx*s,p.y-27*s);c.stroke();}c.beginPath();c.moveTo(p.x-18*s,p.y-28*s);c.lineTo(p.x+18*s,p.y-28*s);c.stroke();c.font=`${Math.max(8,10*s)}px Arial`;c.textAlign='center';c.fillStyle=color;c.fillText(String(index+1),p.x,p.y-37*s);}
+    c.restore();
+  }
+  drawPortal(k,label,time){
+    const p=this.project(k.x,k.y),s=Math.max(.13,this.cell/70),c=this.ctx,color=['#78d7ef','#d5a0fa','#f5b79f'][label.charCodeAt(0)-65];
+    c.save();this.ellipse(p.x,p.y,22*s,12*s,color+'33',color,Math.max(1,2*s));this.ellipse(p.x,p.y-10*s,14*s,18*s,null,color,Math.max(1,2.4*s));
+    if(this.cell>20){c.fillStyle=color;c.font=`${Math.max(9,12*s)}px Arial`;c.textAlign='center';c.fillText(label,p.x,p.y-8*s);}
+    c.restore();
+  }
+  drawCheckpoint(k,index,time){
+    const p=this.project(k.x,k.y),c=this.ctx,s=Math.max(.14,this.cell/70),active=this.model.checkpoint?.index===index,color=active?'#b8f3cf':'#80bbaa';
+    this.ellipse(p.x,p.y,19*s,10*s,color+'33',color,Math.max(1,1.2*s));
+    if(this.cell>17){c.save();c.strokeStyle=color;c.lineWidth=2*s;c.beginPath();c.moveTo(p.x,p.y-2*s);c.lineTo(p.x,p.y-35*s);c.stroke();this.poly([[p.x,p.y-35*s],[p.x+15*s,p.y-29*s],[p.x,p.y-23*s]],color);c.restore();}
+    else this.ellipse(p.x,p.y,2,2,color);
+  }
+  drawMinimap(model,time){
+    const canvas=document.getElementById('minimap');if(!canvas||canvas.hidden||canvas.parentElement.hidden)return;
+    if(this.lastMiniTime&&time-this.lastMiniTime<90&&!model.reduced)return;this.lastMiniTime=time;
+    const c=canvas.getContext('2d'),n=model.level.size,w=canvas.width,h=canvas.height,pad=7,cell=Math.min((w-2*pad)/n,(h-2*pad)/n),ox=(w-n*cell)/2,oy=(h-n*cell)/2;
+    c.clearRect(0,0,w,h);c.fillStyle=model.dark?'#152331':'#e6eae7';c.fillRect(0,0,w,h);
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){if(Engine.has(model.level,x,y,model.state.phase)){c.fillStyle=model.dark?'#8daea0':'#5e8b77';c.fillRect(ox+x*cell,oy+y*cell,Math.max(1,cell*.9),Math.max(1,cell*.9));}else if(model.ghost&&Engine.has(model.level,x,y,1-model.state.phase)){c.fillStyle=model.dark?'#574e6e':'#b7accb';c.fillRect(ox+x*cell,oy+y*cell,Math.max(1,cell*.8),Math.max(1,cell*.8));}}
+    const mark=(k,color,r)=>{c.fillStyle=color;c.beginPath();c.arc(ox+(k.x+.5)*cell,oy+(k.y+.5)*cell,r,0,Math.PI*2);c.fill();};
+    mark(model.level.goal,'#e8b864',3);for(const k of model.level.checkpoints||[])mark(k,'#72c99e',1.5);
+    mark(model.state,'#ffffff',3);c.strokeStyle='#263c32';c.lineWidth=1;c.stroke();
+    if(model.zoom>1){const vw=this.width/this.cell,vh=this.height/(this.cell*this.ratio),extentX=(vw+vh)/2,extentY=extentX;c.strokeStyle=model.dark?'#edf8d299':'#233e3688';c.lineWidth=1;c.strokeRect(ox+(this.view.x-extentX/2)*cell,oy+(this.view.y-extentY/2)*cell,extentX*cell,extentY*cell);}
+    this.miniGeometry={cell,ox,oy};
+  }
+
+  drawTile(x,y,presence,phase,time) {
+    const c=this.ctx,v=this.project(x,y),tw=this.cell*.94,th=tw*this.ratio;
+    if(presence<.995) {
+      c.save();c.globalAlpha=(1-presence)*.75;c.setLineDash([3,4]);
+      this.poly([[v.x,v.y-th/2],[v.x+tw/2,v.y],[v.x,v.y+th/2],[v.x-tw/2,v.y]],this.dark?'#bcaee50b':'#fcfbff16',this.dark?'#827899':'#a496b5',.8);c.restore();
+      if(presence<.015)return;
+    }
+    c.save();c.globalAlpha=presence;v.y+=(1-presence)*18;
+    const depth=this.cell*(.32+((x*7+y*11)%5)*.045);
+    const top=this.dark?this.mix('#80a99a','#a096bf',phase):this.mix('#d3e2d6','#cec6e4',phase),left=this.dark?this.mix('#426b63','#645781',phase):this.mix('#a7beb0','#aa9ac5',phase),right=this.dark?this.mix('#618778','#7e6a9c',phase):this.mix('#bed1c3','#bcadd7',phase);
+    const side=c.createLinearGradient(v.x,v.y,v.x,v.y+depth);side.addColorStop(0,left);side.addColorStop(1,this.dark?this.mix('#2d504d','#443d62',phase):this.mix('#8fa99a','#9483b1',phase));
+    this.poly([[v.x-tw/2,v.y],[v.x,v.y+th/2],[v.x,v.y+th/2+depth],[v.x-tw/2,v.y+depth]],side);
+    const side2=c.createLinearGradient(v.x,v.y,v.x,v.y+depth);side2.addColorStop(0,right);side2.addColorStop(1,this.dark?this.mix('#426a60','#685882',phase):this.mix('#a5bcac','#a595c0',phase));
+    this.poly([[v.x,v.y+th/2],[v.x+tw/2,v.y],[v.x+tw/2,v.y+depth],[v.x,v.y+th/2+depth]],side2);
+    this.poly([[v.x,v.y-th/2],[v.x+tw/2,v.y],[v.x,v.y+th/2],[v.x-tw/2,v.y]],top,this.dark?'#d8e9e844':'#f8faf488',Math.min(.6,this.cell/80));
+    c.strokeStyle='#ffffff20';c.lineWidth=.7;c.beginPath();c.moveTo(v.x-tw/2+3,v.y+depth*.55);c.lineTo(v.x-2,v.y+th/2+depth*.55);c.stroke();
+    if((x+y)%3===0){c.fillStyle='#ffffff15';c.fillRect(v.x+3,v.y+th/2+5,2,Math.max(1,depth-9));}
+    c.restore();
+  }
+  drawBridge(index,time) {
+    const m=this.model,b=m.level.bridges[index],p=this.project(b.x,b.y),c=this.ctx,s=this.cell;
+    if(s<16){this.ellipse(p.x,p.y,Math.max(1.4,s*.2),Math.max(1,s*.13),'#ead3a0');return;}
+    let angle=((m.state.rot>>index)&1)*Math.PI/2;
+    const a=m.animation;
+    if(a&&a.type==='rotate'&&a.bridge===index){angle=((a.from.rot>>index)&1)*Math.PI/2+a.progress*(a.rotationDirection||1)*Math.PI/2;}
+    const selected=m.selectedBridge===index;
+    this.ellipse(p.x,p.y,s*.34,s*.34*this.ratio,'#e9e4d8',selected?'#8c815e':'#b8ac8d',selected?1.7:1);
+    const dx=Math.cos(angle),dy=Math.sin(angle);
+    const vector=(t,z=0)=>[p.x+(dx-dy)*s*.33*t,p.y+(dx+dy)*s*.33*t*this.ratio-z];
+    const start=vector(-1),end=vector(1);
+    c.save();c.lineCap='round';c.strokeStyle='#a38b59';c.lineWidth=Math.max(3,s*.085);c.beginPath();c.moveTo(...start);c.lineTo(...end);c.stroke();
+    c.strokeStyle='#f8f1d8';c.lineWidth=Math.max(1,s*.027);c.beginPath();c.moveTo(start[0],start[1]-1);c.lineTo(end[0],end[1]-1);c.stroke();c.restore();
+    const r=Math.max(7,s*.1);this.ellipse(p.x,p.y-1,r,r,'#444b3d','#e4ddc8',1);
+    c.save();c.fillStyle='#f7f5e9';c.font=`${Math.max(8,s*.13)}px "Segoe UI",Arial,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(index+1),p.x,p.y-1);c.restore();
+  }
+  drawShard(k,index,time,phase) {
+    const c=this.ctx,p=this.project(k.x,k.y),s=this.cell/70;
+    if(this.cell<15){c.save();c.globalAlpha=k.phase===this.model.state.phase?1:.35;this.ellipse(p.x,p.y,Math.max(1.7,this.cell*.22),Math.max(1.3,this.cell*.18),'#ffdc88');c.restore();return;}
+    const opacity=k.phase===this.model.state.phase?1:.22;
+    c.save();c.globalAlpha=opacity;this.ellipse(p.x,p.y,7*s,3*s,'#716a7022');
+    const y=p.y-19*s+Math.sin(time*1.9+index)*2;
+    const glow=c.createRadialGradient(p.x,y,0,p.x,y,18*s);glow.addColorStop(0,'#ffe1a54d');glow.addColorStop(1,'#ffe1a500');c.fillStyle=glow;c.fillRect(p.x-20*s,y-20*s,40*s,40*s);
+    this.poly([[p.x,y-10*s],[p.x+6*s,y],[p.x,y+9*s],[p.x-6*s,y]],'#c6a665','#ffedc2',.8);
+    this.poly([[p.x,y-10*s],[p.x,y+9*s],[p.x-6*s,y]],'#e9d39a');c.restore();
+  }
+  drawExit(goal,time,phase,won) {
+    const c=this.ctx,p=this.project(goal.x,goal.y),s=this.cell/70;
+    if(this.cell<15){this.ellipse(p.x,p.y,4,4,null,'#f6cf79',1.7);return;}
+    c.save();c.globalAlpha=goal.phase===this.model.state.phase?1:.42;
+    this.ellipse(p.x,p.y,18*s,9*s,'#efe9cfaa','#b4a679',1);
+    const gradient=c.createRadialGradient(p.x,p.y-20*s,0,p.x,p.y-20*s,36*s);gradient.addColorStop(0,'#fff7c978');gradient.addColorStop(1,'#fff7c900');c.fillStyle=gradient;c.fillRect(p.x-40*s,p.y-60*s,80*s,80*s);
+    c.strokeStyle='#a8996e';c.lineWidth=5*s;c.lineCap='round';c.beginPath();c.moveTo(p.x-12*s,p.y-2*s);c.lineTo(p.x-12*s,p.y-28*s);c.bezierCurveTo(p.x-12*s,p.y-45*s,p.x+12*s,p.y-45*s,p.x+12*s,p.y-28*s);c.lineTo(p.x+12*s,p.y-2*s);c.stroke();
+    c.strokeStyle='#f8efcf';c.lineWidth=1.5*s;c.beginPath();c.moveTo(p.x-13*s,p.y-4*s);c.lineTo(p.x-13*s,p.y-28*s);c.bezierCurveTo(p.x-13*s,p.y-44*s,p.x+10*s,p.y-44*s,p.x+10*s,p.y-28*s);c.stroke();
+    const allKeys=this.model.state.keys===(1<<this.model.level.shards.length)-1&&(this.model.state.tokens||0)===(1<<(this.model.level.tokens||[]).length)-1;
+    if(!allKeys){c.fillStyle='#8d7d58';c.fillRect(p.x-4*s,p.y-20*s,8*s,7*s);this.ellipse(p.x,p.y-20*s,2.8*s,4*s,null,'#8d7d58',1.4*s);}
+    c.fillStyle=this.dark?'#ead7a6':'#857b64';c.font=`${Math.max(7,8*s)}px "Segoe UI",Arial,sans-serif`;c.textAlign='center';c.fillText('EXIT',p.x,p.y-52*s);c.restore();
+  }
+  drawPlayer(x,y,hop,time,facing) {
+    const c=this.ctx,p=this.project(x,y),s=Math.max(.48,this.cell/70);
+    this.ellipse(p.x,p.y,10*s,5*s,'#53594b27');
+    const base=p.y-hop-2*s;
+    c.save();c.translate(p.x,base);
+    c.shadowColor='#59644f20';c.shadowBlur=9*s;c.shadowOffsetY=3*s;
+    const body=c.createLinearGradient(-7*s,0,8*s,0);body.addColorStop(0,'#fafaf1');body.addColorStop(.55,'#ffffff');body.addColorStop(1,'#d9ddcc');
+    c.fillStyle=body;c.beginPath();c.roundRect(-7*s,-21*s,14*s,21*s,[6*s,6*s,4*s,4*s]);c.fill();c.shadowBlur=0;c.shadowOffsetY=0;
+    this.ellipse(0,-23*s,7.2*s,7.2*s,'#fffef6','#e3e5d8',.5);
+    const vec=Engine.DIRECTIONS[facing]||[1,0];const sx=(vec[0]-vec[1])*2.3*s;
+    c.fillStyle='#78816b';c.beginPath();c.roundRect(sx-2.7*s,-24*s,5.4*s,2*s,1*s);c.fill();
+    c.fillStyle='#c9ad6c';c.fillRect(-6*s,-15*s,12*s,2.5*s);
+    this.ellipse(0,-34*s,9*s,3.7*s,null,'#fafaf1cc',1.1*s);
+    c.restore();
+  }
+  hitTest(clientX,clientY) {
+    if(!this.model?.level)return null;
+    const p=this.unproject(clientX,clientY),x=Math.round(p.x),y=Math.round(p.y);
+    return x>=0&&y>=0&&x<this.model.level.size&&y<this.model.level.size?{x,y}:null;
+  }
+}
+
+</script>
+
+<script id="app-script">
+
+/*
+ * PhaseShift / Week 09
+ * Adapted from the course starter's SETTINGS -> startGame -> endTurn ->
+ * updateHud -> saveCsv pattern. Self-paced spatial decisions replace go/no-go.
+ * AI uses exact BFS on study boards and bounded-memory waypoint search on large mazes. No cloud service.
+ */
+(() => {
+'use strict';
+const SETTINGS={version:'3.0.0',storageKey:'phaseshift-week09-v1',moveMs:230,shiftMs:520,rotateMs:390,solverGapMs:230,studyLevels:[3,5,7]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>globalThis.crypto?.randomUUID?.()||`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,10)}`;
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const round=n=>Math.round(n*100)/100;
+const mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;
+const COLUMNS=['schema_version','session_id','mode','prediction','prediction_utc','session_started_utc','order_index','pair_id','trial_id','level_id','level_name','condition','event_index','event','action','source','input_type','valid','reason','x_before','y_before','phase_before','rot_before','keys_before','x_after','y_after','phase_after','rot_after','keys_after','decision_ms','elapsed_active_ms','actions','moves','shifts','rotations','invalid_actions','undos','hints','assisted','completed','optimal_actions','reduced_motion','sound_enabled','timestamp_utc','play_kind','seed','generator_version','campaign_level','chamber','tier','theme','zoom','tokens_before','tokens_after','falls','respawns','checkpoint_index','reference_actions','route_is_exact','map_size'];
+let stored={};
+try{stored=JSON.parse(localStorage.getItem(SETTINGS.storageKey)||'{}')||{};}catch(_){stored={};}
+const db={rows:Array.isArray(stored.rows)?stored.rows:[],sessions:Array.isArray(stored.sessions)?stored.sessions:[],best:stored.best&&typeof stored.best==='object'?stored.best:{},prefs:stored.prefs&&typeof stored.prefs==='object'?stored.prefs:{}};
+for(const s of db.sessions)if(s.status==='in_progress')s.status='interrupted';
+let importingSave=false;
+let storageAvailable=true,storageWarned=false,saveTimer=null,toastTimer=null,modalPaused=false,modalAfterClose=null;
+let audio=null,generation=0,solverToken=0,lastHud=-1,modalActiveSession=null;
+const st={level:null,index:0,state:null,mode:'practice',study:null,trialId:'',practiceSession:uid(),practiceStarted:new Date().toISOString(),started:false,startedAt:0,paused:false,pauseAt:0,pausedTotal:0,won:false,wonAt:0,readyAt:0,busy:false,animation:null,history:[],stats:{},assisted:false,selectedBridge:0,hint:null,facing:'right',sound:!!db.prefs.sound,reduced:db.prefs.reduced??matchMedia('(prefers-reduced-motion: reduce)').matches,ai:{active:false,paused:false,plan:[],index:0,speed:1,visited:0}};
+db.progress=stored.progress&&typeof stored.progress==='object'?stored.progress:{};
+for(const key of ['cleared','daily'])if(!db.progress[key]||typeof db.progress[key]!=='object'||Array.isArray(db.progress[key]))db.progress[key]={};
+if(!Number.isSafeInteger(db.progress.lastLevel)||db.progress.lastLevel<1||db.progress.lastLevel>Generator.MAX_LEVEL)db.progress.lastLevel=1;
+if(!stored.progress){
+  for(let i=0;i<10;i++){const old=db.best[LEVELS[i].id];if(old&&Number.isFinite(old.actions)&&old.actions>0){const par=Engine.solve(LEVELS[i]).actions.length;db.progress.cleared[String(i+1)]={level:i+1,stars:old.actions<=par?3:old.actions<=Math.ceil(par*1.35)?2:1,actions:old.actions,par,time_ms:old.time_ms||0,date:'legacy'};db.progress.lastLevel=Math.max(db.progress.lastLevel,Math.min(11,i+2));}}
+}
+db.resume=stored.resume||null;
+db.nextEvent=Number.isSafeInteger(stored.nextEvent)?stored.nextEvent:db.rows.length;
+Object.assign(st,{kind:'campaign',seed:'PHASESHIFT',room:1,roomResults:[],loading:false,dark:true,ghost:db.prefs.ghost!==false,zoom:[1,1.6,2.2].includes(db.prefs.zoom)?db.prefs.zoom:1});
+Object.assign(st,{camera:{mode:'fit',x:0,y:0},zoom:1,checkpoint:null,trail:[],showTrail:db.prefs.trail!==false,justRespawned:false});
+const renderer=new BoardRenderer($('board'));
+
+function persist(immediate=false){
+  if(importingSave)return;
+  captureSave();clearTimeout(saveTimer);
+  const write=()=>{try{localStorage.setItem(SETTINGS.storageKey,JSON.stringify(db));storageAvailable=true;}catch(_){storageAvailable=false;if(!storageWarned){storageWarned=true;toast('Local storage is unavailable. Export your save before closing.');document.querySelector('.offline-indicator').textContent='Export to save';}}};
+  if(immediate)write();else saveTimer=setTimeout(write,150);
+}
+function toast(text){$('toast').textContent=text;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),3100);}
+function sound(type){
+  if(!st.sound)return;
+  try{
+    audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();
+    const notes=type==='win'?[392,494,587,784]:type==='shard'?[659,880]:type==='shift'?[330,440]:type==='rotate'?[294,392]:type==='blocked'?[156]:[392];
+    notes.forEach((freq,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.095;o.type='sine';o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(type==='blocked'?.025:.035,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.21);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.23);});
+  }catch(_){/* Audio is optional; gameplay and recording never depend on it. */}
+}
+function elapsed(at=performance.now()){
+  if(!st.started)return 0;const end=st.won?st.wonAt:at;
+  return Math.max(0,end-st.startedAt-st.pausedTotal-(st.paused&&!st.won?at-st.pauseAt:0));
+}
+function formatTime(ms){const s=Math.floor(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;}
+function currentSession(){return st.mode==='study'?st.study: {id:st.practiceSession,prediction:'',prediction_utc:'',started_utc:st.practiceStarted};}
+function record(event,extra={}){
+  if(!st.level)return;
+  const session=currentSession(),before=extra.before||st.state,after=extra.after||st.state;
+  const row={schema_version:1,session_id:session.id,mode:st.mode,prediction:session.prediction||'',prediction_utc:session.prediction_utc||'',session_started_utc:session.started_utc||'',order_index:st.mode==='study'?st.study.index+1:st.index+1,pair_id:st.level.pair_id||'',trial_id:st.trialId,level_id:st.level.id,level_name:st.level.name,condition:st.level.condition||'dual_world',event_index:++db.nextEvent,event,action:extra.action||'',source:extra.source||'human',input_type:extra.input||'interface',valid:extra.valid??1,reason:extra.reason||'',x_before:before.x,y_before:before.y,phase_before:before.phase,rot_before:before.rot,keys_before:before.keys,x_after:after.x,y_after:after.y,phase_after:after.phase,rot_after:after.rot,keys_after:after.keys,decision_ms:extra.decision??'',elapsed_active_ms:round(elapsed()),actions:st.stats.actions||0,moves:st.stats.moves||0,shifts:st.stats.shifts||0,rotations:st.stats.rotations||0,invalid_actions:st.stats.invalid||0,undos:st.stats.undos||0,hints:st.stats.hints||0,assisted:st.assisted?1:0,completed:event==='trial_complete'?1:0,optimal_actions:st.level.parIsExact===false?'':(st.optimal??''),reduced_motion:st.reduced?1:0,sound_enabled:st.sound?1:0,timestamp_utc:new Date().toISOString(),play_kind:st.mode==='study'?'study':st.kind,seed:st.mode==='study'?'':st.seed,generator_version:st.level.generatorVersion||0,campaign_level:st.mode==='study'?'':st.index+1,chamber:st.mode==='study'?'':st.room,tier:st.level.difficulty?.tier||'',theme:st.dark?'dark':'light',zoom:st.zoom,tokens_before:before.tokens||0,tokens_after:after.tokens||0,falls:st.stats.falls||0,respawns:st.stats.respawns||0,checkpoint_index:st.checkpoint?.index??'',reference_actions:st.optimal??'',route_is_exact:st.level.parIsExact===false?0:1,map_size:st.level.size};
+  db.rows.push(row);if(db.rows.length>4000){let kept=0;db.rows=db.rows.reverse().filter(r=>r.mode==='study'||++kept<=2000).reverse();}persist();return row;
+}
+function ensureClock(){
+  if(st.started)return;st.started=true;st.startedAt=performance.now();st.readyAt=st.startedAt;record('trial_start');
+}
+function finishAnimation(cancel=false){
+  if(st.animation){const fn=st.animation.resolve;st.animation=null;fn(!cancel);}
+}
+function animate(type,from,to,duration,extras={}){
+  return new Promise(resolve=>{st.animation={type,from:Engine.copy(from),to:Engine.copy(to),start:performance.now(),duration:st.reduced?35:duration,progress:0,resolve,...extras};});
+}
+function loadLevel(level,index=0){
+  generation++;solverToken++;finishAnimation(true);
+  st.ai={active:false,paused:false,plan:[],index:0,speed:Number($('solverSpeed').value),visited:0};
+  st.level=JSON.parse(JSON.stringify(level));st.index=index;st.state=Engine.initial(st.level);st.trialId=uid();
+  st.started=false;st.startedAt=0;st.paused=false;st.pauseAt=0;st.pausedTotal=0;st.won=false;st.wonAt=0;st.readyAt=performance.now();st.busy=false;st.history=[];st.stats={actions:0,moves:0,shifts:0,rotations:0,invalid:0,undos:0,hints:0,falls:0,respawns:0,portals:0,slides:0};st.assisted=false;st.selectedBridge=0;st.hint=null;st.facing='right';
+  st.checkpoint={index:0,state:Engine.copy(st.state)};st.trail=[{...st.state}];st.justRespawned=false;
+  st.camera={mode:st.mode==='study'||st.level.size<21?'fit':'follow',x:st.state.x,y:st.state.y};renderer.model=st;
+  st.zoom=st.camera.mode==='fit'?1:Math.max(1,Math.min(48,58/renderer.fitCell()));
+  st.optimal=st.level.par??Engine.solve(st.level).actions?.length??null;
+  $('winOverlay').hidden=true;$('pauseOverlay').hidden=true;$('solverStrip').hidden=true;
+  $('sceneTip').textContent=st.level.lesson;$('watermark').textContent=String(st.mode==='study'?st.study.index+1:st.index+1).padStart(2,'0');
+  $('levelTitle').textContent=st.level.name;
+  updateHud();updateProgress();
+}
+function abandonPractice(reason){if(st.mode==='practice'&&st.started&&!st.won)record('trial_abandon',{reason});}
+function selectLevel(index){return goLevel(index+1);}
+function updateProgress(){
+  $('chapterProgress').innerHTML='';
+  const study=st.mode==='study',count=study?6:10,start=study?0:Math.floor(st.index/10)*10,current=study?st.study.index:st.index;
+  for(let j=0;j<count;j++){
+    const i=start+j,b=document.createElement('button');b.title=study?`Recorded puzzle ${j+1}`:`Level ${i+1}`;b.setAttribute('aria-label',b.title);
+    if(i===current)b.classList.add('current');if(study?j<current:db.progress.cleared[String(i+1)])b.classList.add('completed');
+    b.disabled=study;b.onclick=()=>selectLevel(i);$('chapterProgress').appendChild(b);
+  }
+}
+function updateHud(){
+  if(!st.level)return;
+  const single=st.level.condition==='single_world',phase=st.state.phase;
+  $('worldName').textContent=single?'ONE WORLD':phase?'AFTERGLOW':'DAYLIGHT';$('worldBadge').classList.toggle('dusk',phase===1);
+  $('modeBadge').textContent=st.mode==='study'?`RECORDING ${st.study.index+1} / 6`:st.assisted?'ASSISTED FREE PLAY':'FREE PLAY';$('modeBadge').classList.toggle('recording',st.mode==='study');
+  $('chapterNumber').textContent=st.mode==='study'?`RECORDED PUZZLE ${st.study.index+1} / 6`:`CHAPTER ${String(st.index+1).padStart(2,'0')} / 12`;
+  $('actionsValue').textContent=st.stats.actions;$('shiftsValue').textContent=st.stats.shifts;$('timeValue').textContent=formatTime(elapsed());
+  $('shiftLabel').textContent=single?'One world - no shifting':phase?'Shift to Daylight':'Shift to Afterglow';$('shiftBtn').classList.toggle('day',phase===1);
+  const blocked=st.busy||st.paused||st.won||st.ai.active;
+  $('shiftBtn').disabled=blocked||single;$('mobileShiftBtn').disabled=blocked||single;$('mobileShiftBtn').hidden=single;$('mobileShiftBtn').textContent=phase?'◇ Daylight':'◇ Afterglow';document.querySelector('.scene-card').classList.toggle('solving',st.ai.active);
+  document.querySelectorAll('[data-move]').forEach(b=>b.disabled=blocked);
+  $('bridgeControls').hidden=!st.level.bridges.length;$('selectedBridge').textContent=st.selectedBridge+1;
+  $('rotateLeft').disabled=$('rotateRight').disabled=blocked||!st.level.bridges.length;
+  $('undoBtn').disabled=blocked||!st.history.length||st.mode==='study';$('restartBtn').disabled=st.busy||st.mode==='study';$('hintBtn').disabled=blocked||st.mode==='study';$('aiBtn').disabled=blocked||st.mode==='study';
+  $('aiNote').textContent=st.mode==='study'?'AI and hints are off while recording your performance.':'Watch the route unfold, one move at a time.';
+  $('shardsRow').hidden=!st.level.shards.length;$('legendShard').hidden=!st.level.shards.length;
+  $('shardsValue').textContent=st.level.shards.map((_,i)=>st.state.keys&(1<<i)?'◆':'◇').join(' ');
+  $('studyCardTitle').textContent=st.mode==='study'?'Your recorded run is in progress.':'Put your guess to the test.';
+  $('studyCardNote').textContent=st.mode==='study'?'No AI, hints, or undo. Your timer pauses with the tab.':'Six puzzles. Your moves. Your data.';
+  $('recordBtn').setAttribute('aria-label',st.mode==='study'?'End this recorded run':'Start a recorded run');$('recordBtn').title=st.mode==='study'?'End this recorded run':'Start a recorded run';$('recordBtn').textContent=st.mode==='study'?'×':'→';
+  $('levelsBtn').disabled=st.mode==='study';$('pauseBtn').disabled=st.won;$('solverPause').textContent=st.paused?'Resume':'Pause';
+  $('motionBtn').disabled=st.mode==='study';$('motionBtn').setAttribute('aria-pressed',String(st.reduced));$('motionBtn').textContent=st.reduced?'Motion reduced':'Reduce motion';document.body.classList.toggle('reduce-motion',st.reduced);
+  $('soundBtn').setAttribute('aria-pressed',String(st.sound));$('soundBtn').title=st.sound?'Sound on':'Sound off';$('soundBtn').setAttribute('aria-label',st.sound?'Turn sound off':'Turn sound on');
+  $('soundBtn').innerHTML=st.sound?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Zm4 3a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Zm5 4 5 6m0-6-5 6"/></svg>';
+  enhancedHud();
+}
+async function perform(action,source='human',input='keyboard',rotationDirection=1){
+  if(st.loading||st.busy||st.paused||st.won||$('modal').open)return false;
+  if(source==='human'&&st.ai.active){toast('Stop the AI demonstration to take control.');return false;}
+  if(source==='ai'&&st.mode==='study')return false;
+  ensureClock();const gen=generation,now=performance.now(),before=Engine.copy(st.state);
+  const decision=Math.max(0,now-st.readyAt),result=Engine.transition(st.level,before,action);
+  st.hint=null;
+  if(!result.ok&&result.fall&&st.mode!=='study'){await fallOff(before,result,action,source,input,decision);return false;}
+  if(!result.ok){st.stats.invalid++;record('action',{action,source,input,valid:0,reason:result.reason,before,after:before,decision:round(decision)});st.readyAt=now;toast(result.reason);sound('blocked');updateHud();return false;}
+  if(st.mode==='practice')st.history.push({...before,_checkpoint:JSON.parse(JSON.stringify(st.checkpoint)),_trailLength:st.trail.length});
+  st.state=result.state;st.stats.actions++;let type='move',duration=SETTINGS.moveMs;
+  if(action==='shift'){type='shift';duration=SETTINGS.shiftMs;st.stats.shifts++;}
+  else if(action.startsWith('rotate:')){type='rotate';duration=SETTINGS.rotateMs;st.stats.rotations++;st.selectedBridge=Number(action.split(':')[1]);}
+  else {st.stats.moves++;st.facing=action;}
+  if(result.teleported){type='portal';duration=650;st.stats.portals++;}
+  else if(result.slid){duration=Math.max(280,180*(result.trail?.length||1));st.stats.slides++;}
+  if(st.mode==='practice')st.trail.push({...st.state});
+  if(st.trail.length>300)st.trail.splice(0,st.trail.length-300);
+  st.busy=true;
+  record('action',{action,source,input,before,after:st.state,decision:round(decision)});
+  sound(st.state.keys!==before.keys?'shard':type);
+  $('liveStatus').textContent=`${describeAction(action)}. ${st.state.phase?'Afterglow':'Daylight'}, column ${st.state.x+1}, row ${st.state.y+1}.`;
+  updateHud();
+  const didFinish=await animate(type,before,st.state,source==='ai'?duration/st.ai.speed:duration,{bridge:st.selectedBridge,rotationDirection,trail:result.trail,slid:result.slid,portal:result.teleported});
+  if(gen!==generation||!didFinish)return false;
+  st.busy=false;st.readyAt=performance.now();activateCheckpoint();persist();
+  if(result.won)completeTrial(source);
+  else if(st.state.x===st.level.goal.x&&st.state.y===st.level.goal.y&&st.state.phase===st.level.goal.phase&&!Engine.goal(st.level,st.state))toast('Collect every key and fragment to unlock the exit.');
+  updateHud();return true;
+}
+function activateCheckpoint(){
+  if(st.mode==='study')return;
+  const i=Engine.compiled(st.level).checkpoint[st.state.y*st.level.size+st.state.x];
+  if(i<0)return;
+  const changed=st.checkpoint?.index!==i;
+  st.checkpoint={index:i,state:Engine.copy(st.state)};
+  if(changed){record('checkpoint',{reason:`checkpoint_${i+1}`});toast(`Checkpoint ${i+1} saved.`);sound('shard');}
+}
+async function fallOff(before,result,action,source,input,decision){
+  if(st.mode==='study')return;
+  const gen=generation;st.busy=true;st.stats.falls++;st.stats.invalid++;st.stats.actions++;st.stats.moves++;st.facing=action;
+  record('fall',{action,source,input,valid:0,reason:result.reason,before,after:before,decision:round(decision)});
+  sound('blocked');updateHud();
+  const done=await animate('fall',before,result.fallTo||before,650);
+  if(!done||gen!==generation)return;
+  st.state=Engine.copy(st.checkpoint?.state||Engine.initial(st.level));st.history=[];st.trail=[{...st.state}];st.stats.respawns++;st.hint=null;st.justRespawned=true;
+  st.busy=false;st.readyAt=performance.now();
+  record('respawn',{before,after:st.state,reason:'fall_checkpoint'});toast(`Fell. Returned to ${st.checkpoint?.index?'checkpoint '+(st.checkpoint.index+1):'the start'}.`);persist(true);updateHud();
+}
+async function returnToCheckpoint(){
+  if(st.mode==='study'||st.busy||st.paused||st.won||st.loading||st.ai.active)return;
+  ensureClock();const before=Engine.copy(st.state),gen=generation;st.stats.actions++;st.stats.respawns++;st.history=[];st.trail=[];st.busy=true;
+  st.state=Engine.copy(st.checkpoint?.state||Engine.initial(st.level));record('respawn',{before,after:st.state,reason:'manual_checkpoint'});updateHud();
+  await animate('portal',before,st.state,460,{portal:{from:before,to:st.state}});
+  if(gen!==generation)return;st.busy=false;st.readyAt=performance.now();persist(true);updateHud();
+}
+function describeAction(action){if(action==='shift')return 'Switch worlds';if(action.startsWith('rotate:'))return `Turn bridge ${Number(action.split(':')[1])+1}`;return `Move ${action}`;}
+function completeTrial(source){
+  if(st.won)return;
+  st.won=true;st.wonAt=performance.now();record('trial_complete',{source,input:source==='ai'?'solver':'interface'});sound('win');
+  if(st.mode==='practice'&&!st.assisted){const old=db.best[st.level.id],best={actions:st.stats.actions,time_ms:round(elapsed())};if(!old||best.actions<old.actions||(best.actions===old.actions&&best.time_ms<old.time_ms))db.best[st.level.id]=best;}
+  if(st.mode==='study'&&st.study.index===5){st.study.status='complete';st.study.finished_utc=new Date().toISOString();persist(true);}
+  completeCampaign();persist(true);
+  const gen=generation;setTimeout(()=>{if(gen===generation&&st.won)showWin();},st.reduced?20:420);
+}
+function pauseGame(reason='manual',showOverlay=true){
+  if(st.paused||st.won)return false;
+  st.paused=true;st.pauseAt=performance.now();st.ai.paused=st.ai.active;
+  if(st.started)record('pause',{reason,input:'interface',source:st.ai.active?'ai':'human'});
+  if(showOverlay)$('pauseOverlay').hidden=false;
+  updateHud();return true;
+}
+function resumeGame(){
+  if(!st.paused)return;
+  const dt=performance.now()-st.pauseAt;if(st.started)st.pausedTotal+=dt;st.readyAt+=dt;
+  if(st.animation)st.animation.start+=dt;
+  st.paused=false;st.pauseAt=0;st.ai.paused=false;$('pauseOverlay').hidden=true;
+  if(st.started)record('resume',{source:st.ai.active?'ai':'human'});
+  updateHud();
+}
+function stopAI(){
+  solverToken++;const wasActive=st.ai.active;st.ai.active=false;st.ai.paused=false;$('solverStrip').hidden=true;
+  if(st.paused&&!$('modal').open)resumeGame();
+  if(wasActive){record('ai_stop',{source:'ai',input:'solver'});toast('Your turn. This attempt remains assisted.');}updateHud();
+}
+async function runAI(){
+  if(st.mode==='study'||st.busy||st.paused||st.won||st.ai.active)return;
+  if(matchMedia('(max-width:650px)').matches)$('board').scrollIntoView({behavior:st.reduced?'instant':'smooth',block:'center'});
+  ensureClock();st.assisted=true;st.ai.active=true;st.ai.index=0;st.ai.plan=[];st.ai.speed=Number($('solverSpeed').value);const token=++solverToken;
+  $('solverStrip').hidden=false;$('solverTitle').textContent='Finding a route';$('solverAction').textContent='Searching legal moves';$('solverCount').textContent='';$('solverProgress').style.width='0%';updateHud();
+  await sleep(70);
+  if(token!==solverToken)return;
+  const solution=Engine.solve(st.level,st.state);st.ai.visited=solution.visited;
+  if(solution.actions===null){st.ai.active=false;$('solverStrip').hidden=true;toast('No route from this state. Undo a move or restart.');updateHud();return;}
+  st.ai.plan=solution.actions;record('ai_start',{source:'ai',input:'solver',reason:`${solution.optimal===false?'Verified route':'Shortest route'}: ${solution.actions.length} actions; ${solution.visited} states explored`});
+  $('solverTitle').textContent='AI solve';
+  for(let i=0;i<solution.actions.length;i++){
+    while(st.paused&&token===solverToken)await sleep(80);
+    if(token!==solverToken||!st.ai.active||st.won)break;
+    const action=solution.actions[i];$('solverAction').textContent=describeAction(action);$('solverCount').textContent=`${i+1} / ${solution.actions.length}`;st.ai.index=i;
+    const moved=await perform(action,'ai','solver');
+    if(token!==solverToken)return;
+    if(!moved){st.ai.active=false;toast('The demonstration stopped before making an invalid move.');break;}
+    $('solverProgress').style.width=`${100*(i+1)/solution.actions.length}%`;st.ai.index=i+1;
+    await sleep((st.reduced?35:SETTINGS.solverGapMs)/st.ai.speed);
+  }
+  if(token===solverToken){st.ai.active=false;$('solverStrip').hidden=true;updateHud();}
+}
+async function undo(){
+  if(st.mode==='study'||st.busy||st.paused||st.won||st.ai.active||!st.history.length)return;
+  const before=Engine.copy(st.state),after=st.history.pop(),gen=generation;st.state=Engine.copy(after);if(after._checkpoint)st.checkpoint=after._checkpoint;st.trail=st.trail.slice(0,after._trailLength??st.trail.length);st.stats.undos++;st.stats.actions++;st.hint=null;st.busy=true;record('undo',{before,after,action:'undo'});updateHud();
+  const type=before.phase!==after.phase?'shift':(before.x!==after.x||before.y!==after.y)?'move':'undo';
+  await animate(type,before,after,220);if(gen!==generation)return;st.busy=false;st.readyAt=performance.now();persist();updateHud();
+}
+function hint(){
+  if(st.mode==='study'||st.busy||st.paused||st.won||st.ai.active)return;
+  ensureClock();st.assisted=true;st.stats.hints++;
+  const route=Engine.solve(st.level,st.state).actions;if(!route?.length){toast('No hint is available from this position.');return;}
+  const action=route[0],next=Engine.transition(st.level,st.state,action).state;
+  st.hint=action.startsWith('rotate:')?st.level.bridges[Number(action.split(':')[1])]:{x:next.x,y:next.y};
+  record('hint',{action,input:'hint'});toast(`Next step: ${describeAction(action).toLowerCase()}. This attempt is now assisted practice.`);updateHud();
+}
+function restart(){
+  if(st.mode==='study'||st.busy||st.loading)return;
+  abandonPractice('restart');const results=st.roomResults.filter(r=>r.room<st.room);
+  goLevel(st.index+1,{kind:st.kind,seed:st.seed,room:st.room,roomResults:results});
+}
+function openModal(html,eyebrow='PHASESHIFT'){
+  if(!$('modal').open){modalPaused=pauseGame('dialog',false);$('modalContent').innerHTML=html;$('modalEyebrow').textContent=eyebrow;$('modal').showModal();}
+  else {$('modalContent').innerHTML=html;$('modalEyebrow').textContent=eyebrow;}
+}
+function closeModal(){if($('modal').open)$('modal').close();}
+$('modal').addEventListener('close',()=>{const was=modalPaused;modalPaused=false;if(was&&!document.hidden)resumeGame();else if(st.paused&&!st.won)$('pauseOverlay').hidden=false;if(modalAfterClose){const fn=modalAfterClose;modalAfterClose=null;fn();}});
+function help(){
+  const items=[['Move','Arrows / WASD, D-pad, or tap an adjacent tile. Walking into a gap or misaligned bridge causes a fall.'],['Camera','Drag to pan. Wheel or pinch to zoom. F follows you; M shows the full maze. Tap the minimap to scout.'],['Two worlds','Space changes worlds on a ring. Dotted tiles are in the other world.'],['Bridges','Select 1-6, then Q / E. Turn from anywhere; align the bridge before crossing.'],['Keys & gates','Numbered keys open matching gates. The exit needs every key and fragment.'],['Portals & ice','Matching lettered portals are linked. Ice keeps you sliding straight until the next normal tile.'],['Checkpoints','Flags save your position and inventory. Falling restores that snapshot. R returns there; Shift+R restarts the level.'],['AI & stars','AI routes on large mazes are verified, not guaranteed shortest. Three stars: beat the reference without falls or assistance. Study boards keep exact shortest routes.']];
+  openModal(`<h2 id="modalTitle">Controls & mechanics</h2><div class="help-grid">${items.map(([title,copy])=>`<div class="help-step"><h3>${title}</h3><p>${copy}</p></div>`).join('')}</div><div class="modal-actions"><button class="button primary" id="helpDone">Play</button></div>`,'FIELD GUIDE');$('helpDone').onclick=closeModal;
+}
+function chapters(page=Math.floor(st.index/10)){
+  if(st.mode==='study')return;
+  if(typeof page!=='number')page=Math.floor(st.index/10);
+  const start=page*10+1,p=Generator.profile(Math.min(start,Generator.MAX_LEVEL));
+  openModal(`<h2 id="modalTitle">Choose a level</h2><div class="level-toolbar"><button id="prevTier" aria-label="Previous ten levels" ${page===0?'disabled':''}>←</button><strong>Tier ${p.tier} · ${p.name}</strong><button id="nextTier" aria-label="Next ten levels" ${start+10>Generator.MAX_LEVEL?'disabled':''}>→</button></div><div class="chapter-grid">${Array.from({length:10},(_,j)=>start+j).filter(n=>n<=Generator.MAX_LEVEL).map(n=>{const best=db.progress.cleared[String(n)];return `<button class="chapter-tile ${n===st.index+1?'current':''}" data-level="${n}"><strong>${n}</strong><span>${n<=10?'Origins':`${Generator.profile(n).size} × ${Generator.profile(n).size}`}</span><small>${best?'★'.repeat(best.stars)+'☆'.repeat(3-best.stars):'· · ·'}</small></button>`;}).join('')}</div><form id="jumpForm" class="jump-row"><label class="sr-only" for="jumpLevel">Go to level</label><input id="jumpLevel" class="field" type="number" min="1" max="${Generator.MAX_LEVEL}" inputmode="numeric" placeholder="Go to level…" required><button class="button" type="submit">Go</button></form><div class="mode-options"><button class="button" id="continueCampaign">Continue campaign</button><button class="button" id="menuDaily">Daily puzzle ↗</button><button class="button" id="menuProgress">Progress</button></div><div class="code-section"><label class="field-label" for="puzzleCodeInput">Play a puzzle code</label><form id="codeForm" class="jump-row"><input id="puzzleCodeInput" class="field" placeholder="PS2/21/1/PHASESHIFT" autocomplete="off" required><button class="button" type="submit">Play</button></form><p id="codeError" class="minor" role="alert"></p></div>`,'ENDLESS CAMPAIGN');
+  const leave=fn=>{modalAfterClose=fn;closeModal();};
+  $('prevTier').onclick=()=>chapters(page-1);$('nextTier').onclick=()=>chapters(page+1);
+  document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>leave(()=>goLevel(Number(b.dataset.level))));
+  $('jumpForm').onsubmit=e=>{e.preventDefault();const n=Number($('jumpLevel').value);try{Generator.profile(n);leave(()=>goLevel(n));}catch(error){toast(error.message);}};
+  $('menuDaily').onclick=()=>leave(daily);$('menuProgress').onclick=showProgress;
+  $('continueCampaign').onclick=()=>leave(()=>goLevel(db.progress.lastLevel||1,{room:db.progress.lastRoom||1}));
+  $('codeForm').onsubmit=e=>{e.preventDefault();try{const code=parseCode($('puzzleCodeInput').value);leave(()=>goLevel(code.number,{...code,kind:'code'}));}catch(error){$('codeError').textContent=error.message;}};
+}
+function shuffle(list){
+  const out=[...list];for(let i=out.length-1;i>0;i--){let x;try{const buf=new Uint32Array(1);crypto.getRandomValues(buf);x=buf[0]/4294967296;}catch(_){x=Math.random();}const j=Math.floor(x*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;
+}
+function studySetup(){
+  if(st.mode==='study'){endStudyPrompt();return;}
+  openModal(`<h2 id="modalTitle">Week 9 run</h2><p>Play three layouts in two versions: one world, and two switchable worlds. The six puzzles appear in a shuffled order. Your moves and active completion times are saved only in this browser.</p><div class="study-specs"><span><strong>6</strong> puzzles</span><span><strong>2</strong> conditions</span><span><strong>0</strong> AI assistance</span></div><label class="prediction-label" for="predictionInput">Your prediction, before you play</label><textarea id="predictionInput" maxlength="1200">I will take longer, on average, to complete the two-world puzzles than the single-world versions.</textarea><p class="minor">Edit this suggested prediction into your own words and put it in README.md before your final run. Saving it here timestamps it and downloads a copy. No hints, AI, undo, or restarts are available during recording. Use only your own data.</p><div class="modal-actions"><button class="button primary" id="startStudyBtn">Save prediction & prepare run →</button><button class="button" id="cancelStudyBtn">Keep exploring</button></div>`,'RECORD A RUN');
+  $('cancelStudyBtn').onclick=closeModal;
+  $('startStudyBtn').onclick=()=>{
+    const prediction=$('predictionInput').value.trim();if(prediction.length<10){toast('Write a meaningful prediction before starting.');$('predictionInput').focus();return;}
+    modalAfterClose=()=>startStudy(prediction);closeModal();
+  };
+}
+function startStudy(prediction){
+  captureSave();
+  abandonPractice('recorded_run_started');
+  const timestamp=new Date().toISOString();
+  const trials=shuffle(SETTINGS.studyLevels.flatMap((index,p)=>[{index,pair:`pair_${p+1}`,condition:'single_world'},{index,pair:`pair_${p+1}`,condition:'dual_world'}]));
+  const session={id:uid(),prediction,prediction_utc:timestamp,started_utc:timestamp,status:'in_progress',index:0,trials};
+  st.mode='study';st.study=session;db.sessions.push(session);persist(true);
+  download('prediction-week09.md',`# Week 9 prediction\n\nSaved before the recorded run: ${timestamp}\nSession: ${session.id}\n\n${prediction}\n\nCopy this prediction into section 3 of README.md before your final run.\n`,'text/markdown');
+  prepareStudyTrial();
+}
+function prepareStudyTrial(){
+  const item=st.study.trials[st.study.index];let level=JSON.parse(JSON.stringify(LEVELS[item.index]));
+  if(item.condition==='single_world')level=Engine.singleWorld(level);
+  level.pair_id=item.pair;level.condition=item.condition;level.lesson=item.condition==='single_world'?'One world. Rotate bridges and collect every fragment.':'Switch worlds, turn bridges, and collect every fragment.';
+  loadLevel(level,item.index);
+  openModal(`<span class="ready-tag">PUZZLE ${st.study.index+1} OF 6 · ${item.condition==='single_world'?'ONE WORLD':'TWO WORLDS'}</span><h2 id="modalTitle">${esc(level.name)}</h2><p>${item.condition==='single_world'?'All paths are in one world. No switching is needed.':'Paths are split across Daylight and Afterglow. Switch on the hollow-ring tiles.'} ${level.bridges.length?`There ${level.bridges.length===1?'is one rotating bridge':`are ${level.bridges.length} rotating bridges`}.`:''} ${level.shards.length?`Collect ${level.shards.length===1?'the fragment':`all ${level.shards.length} fragments`} before entering the exit.`:''}</p><p class="minor">The timer starts when you press Begin puzzle. Pausing, opening a dialog, or hiding the browser tab pauses the timer. Movement animations remain part of completion time.</p><div class="modal-actions"><button class="button primary" id="beginTrialBtn">Begin puzzle →</button></div>`,'YOUR RECORDED RUN');
+  $('closeModal').hidden=true;$('modal').dataset.locked='true';
+  $('beginTrialBtn').onclick=()=>{$('closeModal').hidden=false;delete $('modal').dataset.locked;modalAfterClose=()=>{ensureClock();st.readyAt=performance.now();$('board').focus({preventScroll:true});updateHud();};closeModal();};
+}
+function endStudyPrompt(){
+  openModal(`<h2 id="modalTitle">End this run?</h2><p>Completed puzzles will remain available for export. The current unfinished puzzle will be marked incomplete, not treated as a result.</p><div class="modal-actions"><button class="button" id="continueStudy">Continue the run</button><button class="button danger" id="endStudy">End & return to free play</button></div>`,'RECORDED RUN');
+  $('continueStudy').onclick=closeModal;
+  $('endStudy').onclick=()=>{modalAfterClose=()=>{if(st.started&&!st.won)record('trial_abandon',{reason:'recorded_run_ended'});st.study.status=st.study.status==='complete'?'complete':'abandoned';persist(true);returnPractice();};closeModal();};
+}
+function next(){
+  if(!st.won)return;
+  if(st.mode==='study'){
+    if(st.study.index===5){showData(st.study.id);return;}
+    st.study.index++;persist();prepareStudyTrial();return;
+  }
+  if(st.room<(st.level.difficulty?.chambers||1)){goLevel(st.index+1,{kind:st.kind,seed:st.seed,room:st.room+1,roomResults:st.roomResults});return;}
+  if(st.kind==='daily'){goLevel(db.progress.lastLevel||1);return;}
+  if(st.index+1>=Generator.MAX_LEVEL){toast('Choose another seed for a new campaign.');chapters();return;}
+  goLevel(st.index+2,{kind:st.kind,seed:st.seed});
+}
+function studyRows(id){return db.rows.filter(r=>r.mode==='study'&&r.session_id===id);}
+function completedRows(id){return studyRows(id).filter(r=>r.event==='trial_complete'&&r.completed===1&&r.source==='human'&&r.assisted===0);}
+function summary(id){
+  const completed=completedRows(id),group={};
+  for(const condition of ['single_world','dual_world']){const rows=completed.filter(r=>r.condition===condition);group[condition]={n:rows.length,time:mean(rows.map(r=>r.elapsed_active_ms/1000)),actions:mean(rows.map(r=>r.actions)),invalid:rows.reduce((a,r)=>a+r.invalid_actions,0)};}
+  return {completed,group};
+}
+function reportText(id){
+  const s=db.sessions.find(s=>s.id===id),{completed,group}=summary(id),one=group.single_world,two=group.dual_world;
+  let text=`# PhaseShift: recorded results\n\nSession: ${id}\nPrediction saved: ${s.prediction_utc}\nPrediction: ${s.prediction}\n\nCompleted human-only puzzles: ${completed.length}/6\n\n| Condition | Completed puzzles | Mean active completion time (s) | Mean actions | Invalid actions |\n|---|---:|---:|---:|---:|\n`;
+  for(const [label,g]of [['Single world',one],['Two worlds',two]])text+=`| ${label} | ${g.n} | ${g.time===null?'not available':g.time.toFixed(2)} | ${g.actions===null?'not available':g.actions.toFixed(2)} | ${g.invalid} |\n`;
+  if(one.n&&two.n){const difference=two.time-one.time;text+=`\nTwo-world minus single-world mean: ${difference.toFixed(2)} seconds.\n`;if(one.n===3&&two.n===3)text+=`The two-world puzzles were ${difference>0?'slower':difference<0?'faster':'equal in mean time'} in this run. This is a descriptive result for one person, not a causal finding.\n`;else text+='The run is incomplete; do not treat this comparison as the planned six-puzzle result.\n';}
+  text+='\nLimitation: one person played repeated layouts. Practice, puzzle order, and the extra switching actions can change completion time. Completion time includes animation and is not a pure measure of cognitive switch cost.\n\nAI, hint, undo, and restart controls were disabled in the recorded run. Active time excludes pause/dialog/hidden-tab time. Automated software tests are not participant data.\n';
+  return text;
+}
+function showData(preferred=null){
+  const latest=preferred||db.sessions.at(-1)?.id;
+  modalActiveSession=latest;
+  const s=db.sessions.find(x=>x.id===latest),result=s?summary(s.id):null;
+  const one=result?.group.single_world,two=result?.group.dual_world;
+  const val=x=>x===null?'—':x.toFixed(2);
+  const rows=result?`<table class="data-table"><thead><tr><th>Condition</th><th>Puzzles</th><th>Mean time</th><th>Mean actions</th></tr></thead><tbody><tr><td>Single world</td><td>${one.n} / 3</td><td>${val(one.time)} s</td><td>${val(one.actions)}</td></tr><tr><td>Two worlds</td><td>${two.n} / 3</td><td>${val(two.time)} s</td><td>${val(two.actions)}</td></tr></tbody></table>`:'';
+  const callout=result&&one.n&&two.n?`<div class="data-callout">Two-world − single-world mean: <strong>${two.time-one.time>=0?'+':''}${(two.time-one.time).toFixed(2)} seconds</strong>.<br>${result.completed.length===6?'Six puzzles completed. This is a descriptive result, not a causal estimate.':'Partial run: finish all six before interpreting your prediction.'}</div>`:'';
+  openModal(`<h2 id="modalTitle">Recorded data</h2>${s?`<p>Prediction saved before the run: <strong>${esc(s.prediction)}</strong></p><label class="sr-only" for="sessionSelect">Recorded session</label><select class="session-select" id="sessionSelect">${db.sessions.map((x,i)=>`<option value="${esc(x.id)}" ${x.id===latest?'selected':''}>Run ${i+1} · ${esc(x.started_utc.slice(0,16).replace('T',' '))} UTC · ${esc(x.status)}</option>`).join('')}</select>${rows}${callout}<div class="modal-actions"><button class="button primary" id="saveCsvBtn">Save my data (CSV) ↓</button><button class="button" id="saveReportBtn">Save results note ↓</button></div><p class="minor" style="margin-top:17px">Only completed, unassisted human trials enter the means. The CSV retains incomplete trials and pause events for transparency. All numbers come from the exported event rows.</p>`:'<p>No recorded run yet. Free play is separate, so hints and AI demonstrations cannot become your assignment results.</p><div class="modal-actions"><button class="button primary" id="startFromData">Record a run →</button></div>'}<p class="minor">${storageAvailable?'Saved on this browser; the CSV is your permanent copy.':'Browser storage is unavailable: export now, before closing this page.'} Nothing is uploaded.</p><button class="text-button" id="exportPractice">Export practice / AI log separately</button>${st.mode==='study'&&st.study.status==='complete'?'<button class="text-button" id="returnFree">Return to free play</button>':''}`,'YOUR DATA');
+  if(s){$('sessionSelect').onchange=e=>showData(e.target.value);$('saveCsvBtn').onclick=()=>saveCsv(s.id);$('saveReportBtn').onclick=()=>download('results-week09.md',reportText(s.id),'text/markdown');}
+  else $('startFromData').onclick=()=>{modalAfterClose=studySetup;closeModal();};
+  $('exportPractice').onclick=()=>{const rows=db.rows.filter(r=>r.mode==='practice');if(!rows.length){toast('Play something first. There is no practice data yet.');return;}download('game-practice-NOT-STUDY.csv',toCsv(rows),'text/csv');};
+  if($('returnFree'))$('returnFree').onclick=()=>{modalAfterClose=()=>{returnPractice();};closeModal();};
+}
+function csvCell(value){
+  let text=value===null||value===undefined?'':String(value);
+  // Guard user-entered text against spreadsheet formula injection.
+  if(typeof value==='string'&&/^[\s]*[=+@-]/.test(text))text="'"+text;
+  return /[",\r\n]/.test(text)?`"${text.replace(/"/g,'""')}"`:text;
+}
+function toCsv(rows){return COLUMNS.join(',')+'\r\n'+rows.map(row=>COLUMNS.map(c=>csvCell(row[c])).join(',')).join('\r\n')+'\r\n';}
+function download(filename,content,mime){
+  const blob=new Blob([content],{type:`${mime};charset=utf-8`}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+function saveCsv(id=modalActiveSession){const rows=studyRows(id);if(!rows.length){toast('There are no recorded actions to save yet.');return;}download('game-week09.csv',toCsv(rows),'text/csv');toast('CSV exported. Move it into your week09-game folder.');}
+
+// One frame loop runs both animation and rendering. Pauses freeze their shared clock.
+let lastRenderKey='';
+function frame(now){
+  if(st.level){
+    if(st.animation){const a=st.animation,t=st.paused?st.pauseAt:now;const raw=Math.min(1,Math.max(0,(t-a.start)/a.duration));a.progress=raw<.5?2*raw*raw:1-Math.pow(-2*raw+2,2)/2;if(raw>=1)finishAnimation();}
+    const renderKey=st.reduced?JSON.stringify([st.level.id,st.state,st.dark,st.zoom,st.camera,st.showTrail,st.ghost,st.selectedBridge,st.hint,st.ai.active,!!st.animation,renderer.width,renderer.height,renderer.dpr]):'';
+    if(!st.reduced||st.animation||renderKey!==lastRenderKey){renderer.draw(st,st.paused?st.pauseAt:now);lastRenderKey=renderKey;}
+    const seconds=Math.floor(elapsed()/1000);if(seconds!==lastHud){lastHud=seconds;$('timeValue').textContent=formatTime(elapsed());}
+  }
+  requestAnimationFrame(frame);
+}
+// Persistent campaign, deterministic daily puzzles, and local product settings.
+const levelCache=new Map();
+function campaignLevel(number,seed='PHASESHIFT',room=1){
+  const p=Generator.profile(number),key=`${number}/${seed}/${room}`;
+  if(levelCache.has(key))return JSON.parse(JSON.stringify(levelCache.get(key)));
+  let level;
+  if(number<=10&&seed==='PHASESHIFT'&&room===1){
+    level=JSON.parse(JSON.stringify(LEVELS[number-1]));
+    Object.assign(level,{number,seed,chamber:1,difficulty:p,generatorVersion:0,par:Engine.solve(level).actions.length,hazards:true,checkpoints:[{x:level.start.x,y:level.start.y}]});
+  }else level=Generator.generate(number,seed,room);
+  if(levelCache.size>=8)levelCache.delete(levelCache.keys().next().value);
+  levelCache.set(key,level);return JSON.parse(JSON.stringify(level));
+}
+function captureSave(){
+  if(st.mode!=='practice'||!st.level||st.loading)return;
+  db.resume={version:3,checkpoint:st.checkpoint,trail:st.trail.slice(-300),camera:st.camera,zoom:st.zoom,number:st.index+1,room:st.room,seed:st.seed,kind:st.kind,state:Engine.copy(st.state),stats:{...st.stats},history:st.history.slice(-300),elapsed:elapsed(),started:st.started,won:st.won,assisted:st.assisted,selectedBridge:st.selectedBridge,roomResults:st.roomResults,trialId:st.trialId,practiceSession:st.practiceSession,practiceStarted:st.practiceStarted};
+}
+function validState(level,s){return s&&['x','y','phase','rot','keys'].every(k=>Number.isInteger(s[k]))&&[0,1].includes(s.phase)&&Engine.has(level,s.x,s.y,s.phase)&&s.rot>=0&&s.rot<2**level.bridges.length&&s.keys>=0&&s.keys<2**level.shards.length&&Number.isInteger(s.tokens||0)&&(s.tokens||0)>=0&&(s.tokens||0)<2**(level.tokens||[]).length;}
+function restoreSaved(){
+  const r=db.resume;if(!r||![2,3].includes(r.version))return false;if(r.version===2&&r.number>10)return false;
+  try{
+    const level=campaignLevel(r.number,r.seed,r.room);
+    if(!validState(level,r.state)||!Engine.solve(level,r.state).actions)return false;
+    st.kind=['campaign','daily','code'].includes(r.kind)?r.kind:'campaign';st.seed=r.seed;st.room=r.room;st.roomResults=Array.isArray(r.roomResults)?r.roomResults:[];
+    loadLevel(level,r.number-1);st.state=Engine.copy(r.state);
+    if(r.version===3){
+      if(r.checkpoint&&validState(level,r.checkpoint.state))st.checkpoint=r.checkpoint;
+      st.trail=Array.isArray(r.trail)?r.trail.filter(v=>validState(level,v)).slice(-300):[];
+      if(r.camera&&['fit','follow','free'].includes(r.camera.mode)&&Number.isFinite(r.camera.x)&&Number.isFinite(r.camera.y))st.camera=r.camera;
+      if(Number.isFinite(r.zoom))st.zoom=Math.min(48,Math.max(1,r.zoom));
+    }
+    for(const k of Object.keys(st.stats))st.stats[k]=Number.isFinite(r.stats?.[k])&&r.stats[k]>=0?r.stats[k]:0;
+    st.history=Array.isArray(r.history)?r.history.filter(s=>validState(level,s)).slice(-300):[];
+    st.assisted=!!r.assisted;st.selectedBridge=Math.min(level.bridges.length-1,Math.max(0,r.selectedBridge||0));
+    st.started=!!r.started;st.startedAt=performance.now()-Math.max(0,Number(r.elapsed)||0);st.readyAt=performance.now();
+    st.trialId=r.trialId||uid();st.practiceSession=r.practiceSession||uid();st.practiceStarted=r.practiceStarted||new Date().toISOString();
+    if(Engine.goal(level,st.state)){st.won=true;st.wonAt=performance.now();showWin();}
+    updateHud();updateProgress();return true;
+  }catch(_){return false;}
+}
+let selectionTicket=0;
+async function goLevel(number,options={}){
+  if(st.mode==='study')return;
+  const ticket=++selectionTicket;st.loading=true;$('loadingOverlay').hidden=false;stopAI();
+  const seed=options.seed||'PHASESHIFT',room=1,kind=options.kind||'campaign';
+  try{
+    Generator.profile(number);await new Promise(requestAnimationFrame);await sleep(15);
+    if(ticket!==selectionTicket)return;
+    const level=campaignLevel(number,seed,room);
+    abandonPractice('level_change');
+    st.kind=kind;st.seed=seed;st.room=room;st.roomResults=options.roomResults||[];
+    if(kind==='campaign'){db.progress.lastLevel=number;db.progress.lastRoom=room;}
+    loadLevel(level,number-1);st.loading=false;persist(true);$('board').focus({preventScroll:true});
+  }catch(error){toast(error.message||'This level could not be generated.');}
+  finally{if(ticket===selectionTicket){st.loading=false;$('loadingOverlay').hidden=true;updateHud();}}
+}
+function returnPractice(){st.mode='practice';st.study=null;if(!restoreSaved())goLevel(db.progress.lastLevel||1);}
+function daily(){const date=new Date().toISOString().slice(0,10);goLevel(21,{kind:'daily',seed:`DAILY-${date}`});}
+function puzzleCode(){return `PS2/${st.index+1}/${st.room}/${encodeURIComponent(st.seed)}`;}
+function parseCode(text){
+  const match=/^PS2\/(\d+)\/(\d+)\/(.+)$/.exec(text.trim());
+  if(!match)throw Error('Use a PS2 code from this version. PS1 mazes belong to the previous generator.');
+  const number=Number(match[1]),room=Number(match[2]),seed=decodeURIComponent(match[3]),p=Generator.profile(number);
+  if(!seed||seed.length>64||!Number.isInteger(room)||room<1||room>p.chambers)throw Error('Invalid seed or chamber.');
+  return {number,room,seed};
+}
+function sharePuzzle(){
+  openModal(`<h2 id="modalTitle">Puzzle code</h2><p>Same code. Same starting puzzle.</p><label class="field-label" for="shareCode">Level ${st.index+1} · ${st.level.size}×${st.level.size}</label><input id="shareCode" class="field" readonly value="${esc(puzzleCode())}"><div class="modal-actions"><button id="copyCode" class="button primary">Copy code</button><button id="saveCode" class="button">Save code</button></div>`,'PLAY TOGETHER');
+  $('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(puzzleCode());toast('Puzzle code copied.');}catch(_){$('shareCode').select();toast('Press Ctrl+C or copy the selected code.');}};
+  $('saveCode').onclick=()=>download('phaseshift-code.txt',puzzleCode()+'\n','text/plain');
+}
+function applyTheme(){
+  const pref=db.prefs.theme||'dark';st.dark=pref==='dark'||(pref==='system'&&matchMedia('(prefers-color-scheme:dark)').matches);
+  document.documentElement.dataset.theme=st.dark?'dark':'light';document.querySelector('meta[name="theme-color"]').content=st.dark?'#10151d':'#f6f5f1';
+  $('themeBtn').innerHTML=st.dark?'&#9788;':'&#9790;';$('themeBtn').title=st.dark?'Light mode':'Dark mode';$('themeBtn').setAttribute('aria-label',$('themeBtn').title);$('themeBtn').setAttribute('aria-pressed',String(st.dark));
+}
+function showSettings(){
+  openModal(`<h2 id="modalTitle">Settings</h2><div class="settings-list">
+    <label>Appearance<select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option></select></label>
+    <label>Sound<button class="toggle" id="settingSound" aria-pressed="${st.sound}">${st.sound?'On':'Off'}</button></label>
+    <label>Reduced motion<button class="toggle" id="settingMotion" aria-pressed="${st.reduced}">${st.reduced?'On':'Off'}</button></label>
+    <label>Other-world preview<button class="toggle" id="settingGhost" aria-pressed="${st.ghost}">${st.ghost?'On':'Off'}</button></label>
+    <label>Footstep trail<button class="toggle" id="settingTrail" aria-pressed="${st.showTrail}">${st.showTrail?'On':'Off'}</button></label>
+    <label>AI speed<select id="settingSpeed"><option value="0.6">0.6×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+  </div><h3 class="section-heading">Your save</h3><p class="minor">Stored in this browser. Export a backup before moving the HTML file or clearing browser data.</p><div class="modal-actions"><button class="button" id="backupBtn">Export save</button><button class="button" id="importBtn">Import save</button><button class="button" id="settingsHelp">Controls</button><button class="button" id="settingsShare">Puzzle code</button><input type="file" accept=".json,application/json" id="importFile" hidden></div><p id="importError" role="alert" class="minor"></p>`,'PREFERENCES');
+  $('themeSelect').value=db.prefs.theme||'dark';$('settingSpeed').value=String(db.prefs.speed||1);
+  $('themeSelect').onchange=e=>{db.prefs.theme=e.target.value;applyTheme();persist();};
+  for(const [id,prop,pref]of [['settingSound','sound','sound'],['settingMotion','reduced','reduced'],['settingGhost','ghost','ghost'],['settingTrail','showTrail','trail']])$(id).onclick=()=>{st[prop]=!st[prop];db.prefs[pref]=st[prop];$(id).textContent=st[prop]?'On':'Off';$(id).setAttribute('aria-pressed',String(st[prop]));persist();updateHud();};
+  $('settingSpeed').onchange=e=>{$('solverSpeed').value=e.target.value;st.ai.speed=Number(e.target.value);db.prefs.speed=st.ai.speed;persist();};
+  $('backupBtn').onclick=()=>{captureSave();download('phaseshift-save.json',JSON.stringify({app:'phaseshift',version:3,db},null,2),'application/json');};
+  $('settingsHelp').onclick=help;$('settingsShare').onclick=sharePuzzle;
+  $('importBtn').onclick=()=>$('importFile').click();
+  $('importFile').onchange=async e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    try{
+      if(file.size>20000000)throw Error('Save file is too large.');
+      const backup=JSON.parse(await file.text()),b=backup.db;
+      if(backup.app!=='phaseshift'||![2,3].includes(backup.version)||!b||!Array.isArray(b.rows)||!Array.isArray(b.sessions)||!b.progress||typeof b.progress!=='object'||b.rows.length>200000||b.rows.some(r=>!r||typeof r!=='object')||b.sessions.some(r=>!r||typeof r.id!=='string'))throw Error('Not a valid PhaseShift Infinite save.');
+      for(const collection of [b.progress.cleared||{},b.progress.daily||{}]){
+        if(typeof collection!=='object'||Array.isArray(collection)||Object.values(collection).some(v=>!v||!Number.isInteger(v.stars)||v.stars<1||v.stars>3||!Number.isSafeInteger(v.level)||v.level<1||v.level>Generator.MAX_LEVEL||!Number.isFinite(v.actions)||v.actions<0))throw Error('Invalid progress records.');
+      }
+      if(b.progress.lastLevel!=null&&(!Number.isSafeInteger(b.progress.lastLevel)||b.progress.lastLevel<1||b.progress.lastLevel>Generator.MAX_LEVEL))throw Error('Invalid saved level.');
+      if(b.sessions.some(v=>typeof v.started_utc!=='string'||typeof v.prediction!=='string'||typeof v.status!=='string'))throw Error('Invalid recorded sessions.');
+      if(b.resume&&backup.version===3){const l=campaignLevel(b.resume.number,b.resume.seed,1);if(!validState(l,b.resume.state))throw Error('The saved puzzle state is invalid.');}else if(b.resume&&b.resume.number>10)b.resume=null;
+      openModal(`<h2 id="modalTitle">Replace local save?</h2><p>This replaces this browser's progress and recorded data with the selected backup.</p><div class="modal-actions"><button class="button" id="cancelImport">Cancel</button><button class="button primary" id="confirmImport">Replace & reload</button></div>`,'IMPORT SAVE');
+      $('cancelImport').onclick=showSettings;
+      $('confirmImport').textContent='Replace save';
+      $('confirmImport').onclick=()=>{modalAfterClose=()=>{
+        stopAI();generation++;finishAnimation(true);clearTimeout(saveTimer);st.loading=true;
+        db.rows=b.rows;db.sessions=b.sessions;db.best=b.best&&typeof b.best==='object'?b.best:{};
+        db.prefs=b.prefs&&typeof b.prefs==='object'?b.prefs:{};db.progress=b.progress;
+        for(const key of ['cleared','daily'])if(!db.progress[key]||typeof db.progress[key]!=='object')db.progress[key]={};
+        db.nextEvent=Number.isSafeInteger(b.nextEvent)?b.nextEvent:b.rows.length;db.resume=b.resume||null;
+        st.mode='practice';st.study=null;st.sound=!!db.prefs.sound;st.reduced=db.prefs.reduced??matchMedia('(prefers-reduced-motion:reduce)').matches;st.ghost=db.prefs.ghost!==false;st.zoom=[1,1.6,2.2].includes(db.prefs.zoom)?db.prefs.zoom:1;
+        $('solverSpeed').value=String([.6,1,2,4,8].includes(db.prefs.speed)?db.prefs.speed:1);
+        if(!restoreSaved()){st.kind='campaign';st.seed='PHASESHIFT';st.room=1;st.roomResults=[];loadLevel(campaignLevel(db.progress.lastLevel||1),(db.progress.lastLevel||1)-1);}
+        st.loading=false;applyTheme();updateHud();persist(true);toast('Save imported.');
+      };closeModal();};
+    }catch(error){$('importError').textContent=error.message;}
+  };
+}
+function rating(actions,par,assisted,falls=0){return assisted?0:actions<=par&&falls===0?3:actions<=Math.ceil(par*1.35)?2:1;}
+function showProgress(){
+  const clears=Object.values(db.progress.cleared),stars=clears.reduce((sum,v)=>sum+(v.stars||0),0),perfect=clears.filter(v=>v.stars===3).length;
+  const entries=[['First crossing',clears.length>=1,'Clear a level without assistance'],['Perfect path',perfect>=1,'Earn three stars on a route'],['Beyond the tutorial',clears.some(v=>v.level>=11),'Clear a generated level'],['Labyrinth keeper',clears.some(v=>v.level>=21),'Clear a tier 3 level'],['Ten crossings',clears.length>=10,'Clear ten different levels'],['Daily ritual',Object.keys(db.progress.daily).length>=1,'Clear a daily puzzle']];
+  openModal(`<h2 id="modalTitle">Your progress</h2><div class="stat-trio"><div><strong>${clears.length}</strong><span>Levels cleared</span></div><div><strong>${stars}</strong><span>Stars</span></div><div><strong>${perfect}</strong><span>Three-star clears</span></div></div><div class="achievements">${entries.map(([name,done,detail])=>`<div class="achievement ${done?'earned':''}"><span aria-hidden="true">${done?'&#10022;':'&#9671;'}</span><div><strong>${name}</strong><small>${detail}</small></div><span class="sr-only">${done?'Unlocked':'Locked'}</span></div>`).join('')}</div><p class="minor">AI and hint-assisted clears do not earn stars.</p>`,'PERSONAL BESTS');
+}
+function showWin(){
+  const more=st.mode!=='study'&&st.room<(st.level.difficulty?.chambers||1),results=st.roomResults||[];
+  const assisted=st.assisted||results.some(r=>r.assisted),actions=results.reduce((sum,r)=>sum+r.actions,0)||st.stats.actions,par=results.reduce((sum,r)=>sum+r.par,0)||st.optimal;
+  const stars=rating(actions,par,assisted,st.stats.falls);
+  $('winEyebrow').textContent=st.mode==='study'?'PUZZLE RECORDED':assisted?'ASSISTED':more?'CHAMBER CLEARED':'LEVEL CLEARED';
+  $('winTitle').textContent=st.mode==='study'?(st.study.index===5?'Run complete':'Puzzle complete'):st.kind==='daily'?'Daily complete':more?`Chamber ${st.room} complete`:'Path found';
+  $('winStats').textContent=`${st.stats.actions} actions · ${st.stats.shifts} shifts · ${(elapsed()/1000).toFixed(1)}s`;
+  $('winSymbol').innerHTML=st.mode==='study'?'&#10003;':assisted?'&#10022;':'&#9733;'.repeat(stars)+'<span class="empty-star">'+'&#9734;'.repeat(3-stars)+'</span>';
+  $('winNote').textContent=st.mode==='study'?'Saved. Export your CSV after all six puzzles.':assisted?'Assisted clear · no stars':`${st.level.parIsExact===false?'Reference route':'Shortest route'}: ${st.optimal} actions${more?' · More chambers ahead':''}`;
+  $('nextBtn').textContent=st.mode==='study'?(st.study.index===5?'View results':'Next puzzle'):more?'Next chamber':st.kind==='daily'?'Back to campaign':'Next level';
+  $('replayBtn').hidden=st.mode==='study';$('winOverlay').hidden=false;updateProgress();
+}
+function completeCampaign(){
+  if(st.mode==='study')return;
+  st.roomResults=st.roomResults.filter(r=>r.room!==st.room);
+  st.roomResults.push({room:st.room,actions:st.stats.actions,par:st.optimal,time:elapsed(),assisted:st.assisted});
+  const count=st.level.difficulty?.chambers||1;
+  if(st.room===count&&st.roomResults.length===count){
+    const assisted=st.roomResults.some(r=>r.assisted),actions=st.roomResults.reduce((sum,r)=>sum+r.actions,0),par=st.roomResults.reduce((sum,r)=>sum+r.par,0),time=st.roomResults.reduce((sum,r)=>sum+r.time,0);
+    if(!assisted){
+      const best={level:st.index+1,stars:rating(actions,par,false,st.stats.falls),actions,par,generatorVersion:st.level.generatorVersion||0,time_ms:time,date:new Date().toISOString()};
+      const collection=st.kind==='daily'?db.progress.daily:db.progress.cleared,key=st.kind==='daily'?st.seed:st.kind==='campaign'?String(st.index+1):puzzleCode();
+      const old=collection[key];if(!old||old.generatorVersion!==(st.level.generatorVersion||0)||best.stars>old.stars||(best.stars===old.stars&&best.actions<old.actions))collection[key]=best;
+    }
+    if(st.kind==='campaign')db.progress.highestReached=Math.max(db.progress.highestReached||1,Math.min(Generator.MAX_LEVEL,st.index+2));
+  }
+  persist(true);
+}
+function enhancedHud(){
+  if(!st.level)return;
+  const study=st.mode==='study',p=st.level.difficulty||Generator.profile(st.index+1);
+  $('chapterNumber').textContent=study?`STUDY ${st.study.index+1} / 6`:`LEVEL ${String(st.index+1).padStart(2,'0')}`;
+  $('modeBadge').textContent=study?'RECORDING':st.kind==='daily'?'DAILY · UTC':st.assisted?'ASSISTED':'ENDLESS';
+  $('tierName').textContent=study?(st.level.condition==='single_world'?'One world':'Two worlds'):`TIER ${p.tier} · ${p.name}`;
+  $('parValue').textContent=study?'':`${st.optimal} ${st.level.parIsExact===false?'route':'par'}`;$('parValue').title=st.level.parIsExact===false?'Reference AI route; not necessarily the shortest':'Exact shortest solution';
+  $('roomTag').hidden=study||!st.level.massive;$('roomTag').textContent=`${st.level.size} × ${st.level.size} · ${st.level.loopCount} loops`;
+  updateExplorationHud();
+  $('studyCardTitle').textContent=study?'Recording in progress':'Week 9 run';$('studyCardNote').textContent='';
+  $('aiNote').textContent=study?'Unavailable while recording':'';
+  $('shiftLabel').textContent=st.level.condition==='single_world'?'One world':st.state.phase?'Daylight':'Afterglow';
+  $('sceneTip').textContent=study?'':st.index<3?['Reach a ring. Press Space to shift.','The dotted path is in the other world.','Select a bridge. Press Q or E to turn.'][st.index]:'';
+  $('zoomBtn').textContent=st.zoom===1?'Map':`${st.zoom.toFixed(1)}×`;$('ghostBtn').setAttribute('aria-pressed',String(st.ghost));
+  $('ghostBtn').title=st.ghost?'Hide other-world paths':'Show other-world paths';
+  ['dailyBtn','settingsBtn','themeBtn','zoomBtn','zoomInBtn','zoomOutBtn','fitBtn','followBtn','mapToggleBtn','fullscreenBtn','ghostBtn','shareBtn'].forEach(id=>$(id).disabled=study||st.loading);
+  $('statsBtn').disabled=st.loading;
+  if(st.loading){$('aiBtn').disabled=true;$('shiftBtn').disabled=true;document.querySelectorAll('[data-move]').forEach(b=>b.disabled=true);}
+  $('bridgePicker').innerHTML=st.level.bridges.map((_,i)=>`<button class="bridge-pick ${i===st.selectedBridge?'selected':''}" data-bridge="${i}" aria-label="Select bridge ${i+1}" aria-pressed="${i===st.selectedBridge}">${i+1}</button>`).join('');
+  document.querySelectorAll('[data-bridge]').forEach(b=>{b.disabled=st.busy||st.paused||st.won||st.ai.active;b.onclick=()=>{st.selectedBridge=Number(b.dataset.bridge);updateHud();};});
+}
+
+$('aiBtn').onclick=runAI;$('undoBtn').onclick=undo;$('hintBtn').onclick=hint;$('restartBtn').onclick=restart;
+$('shiftBtn').onclick=()=>perform('shift','human','button');
+$('mobileShiftBtn').onclick=()=>perform('shift','human','touch_button');
+$('rotateLeft').onclick=()=>perform(`rotate:${st.selectedBridge}`,'human','button',-1);
+$('rotateRight').onclick=()=>perform(`rotate:${st.selectedBridge}`,'human','button',1);
+$('levelsBtn').onclick=chapters;$('helpBtn').onclick=help;$('dataBtn').onclick=()=>showData();$('recordBtn').onclick=studySetup;
+$('closeModal').onclick=closeModal;
+$('modal').addEventListener('cancel',e=>{if($('modal').dataset.locked)e.preventDefault();});
+$('pauseBtn').onclick=()=>st.paused?resumeGame():pauseGame();$('resumeBtn').onclick=()=>{resumeGame();$('board').focus({preventScroll:true});};
+$('solverPause').onclick=()=>st.paused?resumeGame():pauseGame('ai_control',false);$('solverStop').onclick=stopAI;
+$('solverSpeed').onchange=e=>st.ai.speed=Number(e.target.value);
+$('nextBtn').onclick=next;$('replayBtn').onclick=restart;
+$('soundBtn').onclick=()=>{st.sound=!st.sound;db.prefs.sound=st.sound;persist();updateHud();if(st.sound)sound('shard');};
+$('motionBtn').onclick=()=>{st.reduced=!st.reduced;db.prefs.reduced=st.reduced;persist();updateHud();};
+$('brand')?.addEventListener('click',e=>e.preventDefault());
+document.querySelector('.brand').addEventListener('click',e=>{e.preventDefault();if(st.mode==='study')toast('Your recorded run is in progress.');else chapters();});
+document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>perform(b.dataset.move,'human','button'));
+window.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const tag=document.activeElement?.tagName;if(['INPUT','TEXTAREA','SELECT'].includes(tag)||$('modal').open)return;
+  if(e.code==='Escape'){if(st.ai.active){stopAI();return;}st.paused?resumeGame():pauseGame();return;}
+  if(st.paused||st.won||st.loading)return;
+  if(tag==='BUTTON'&&e.code==='Space')return;
+  const keys={ArrowUp:'up',KeyW:'up',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',Space:'shift'};
+  if(keys[e.code]){e.preventDefault();if(e.repeat&&st.justRespawned)return;if(!e.repeat)st.justRespawned=false;perform(keys[e.code],'human','keyboard');}
+  else if(e.code==='KeyQ'||e.code==='KeyE'){e.preventDefault();if(st.level.bridges.length)perform(`rotate:${st.selectedBridge}`,'human','keyboard',e.code==='KeyQ'?-1:1);else toast('No bridges in this level.');}
+  else if(/^Digit[123456]$/.test(e.code)){const i=Number(e.code.slice(-1))-1;if(i<st.level.bridges.length){st.selectedBridge=i;updateHud();toast(`Bridge ${i+1} selected.`);}}
+  else if(e.code==='KeyZ'){e.preventDefault();undo();}
+  else if(e.code==='KeyR'){e.preventDefault();e.shiftKey?restart():returnToCheckpoint();}
+  else if(e.code==='KeyM'){e.preventDefault();fitMap();}
+  else if(e.code==='KeyF'){e.preventDefault();followPlayer();}
+  else if(e.code==='Equal'||e.code==='NumpadAdd'){e.preventDefault();changeZoom(1.35);}
+  else if(e.code==='Minus'||e.code==='NumpadSubtract'){e.preventDefault();changeZoom(1/1.35);}
+});
+function updateExplorationHud(){
+  const study=st.mode==='study',tokens=st.level.tokens||[];
+  $('keysRow').hidden=study||!tokens.length;
+  $('keysValue').innerHTML=tokens.map((k,i)=>`<span class="key-chip ${(st.state.tokens&(1<<i))?'collected':''}" style="--key:${renderer.keyColor(i)}" title="Key ${i+1}${(st.state.tokens&(1<<i))?' collected':''}">${i+1}</span>`).join('');
+  $('survivalRow').hidden=study;
+  $('fallCount').textContent=`${st.stats.falls||0} falls`;
+  $('checkpointLabel').textContent=st.checkpoint?.index?`Flag ${st.checkpoint.index+1}`:'Start';
+  $('respawnBtn').disabled=study||st.busy||st.paused||st.won||st.ai.active||st.loading;
+  $('fullscreenBridge').hidden=!st.level.bridges.length||study;
+  $('fsBridge').innerHTML=st.level.bridges.map((_,i)=>`<option value="${i}">Bridge ${i+1}</option>`).join('');$('fsBridge').value=String(st.selectedBridge);
+  for(const id of ['fsBridge','fsRotateL','fsRotateR'])$(id).disabled=st.busy||st.paused||st.won||st.ai.active||study;
+  $('followBtn').setAttribute('aria-pressed',String(st.camera.mode==='follow'));
+  $('fitBtn').setAttribute('aria-pressed',String(st.camera.mode==='fit'));
+  $('miniPanel').hidden=study||db.prefs.minimap===false||st.level.size<9;
+  $('mapToggleBtn').setAttribute('aria-pressed',String(!$('miniPanel').hidden));
+}
+function fitMap(){if(st.mode==='study'||st.loading)return;st.zoom=1;st.camera={mode:'fit',x:(st.level.size-1)/2,y:(st.level.size-1)/2};persist();updateHud();}
+function followPlayer(){if(st.mode==='study'||st.loading)return;st.zoom=Math.min(48,Math.max(1,58/renderer.fitCell()));st.camera={mode:'follow',x:st.state.x,y:st.state.y};persist();updateHud();}
+function changeZoom(factor,clientX=null,clientY=null){
+  if(st.mode==='study'||st.loading||$('modal').open)return;
+  const next=Math.max(1,Math.min(48,st.zoom*factor));
+  if(next<=1.005){fitMap();return;}
+  if(clientX!=null){
+    const anchor=renderer.unproject(clientX,clientY),rect=$('board').getBoundingClientRect(),cell=renderer.fitCell()*next;
+    const dx=(clientX-rect.left-renderer.width/2)/cell,dy=(clientY-rect.top-renderer.height*.49)/(cell*renderer.ratio);
+    st.camera={mode:'free',x:Math.max(-2,Math.min(st.level.size+1,anchor.x-dx-dy)),y:Math.max(-2,Math.min(st.level.size+1,anchor.y-dy+dx))};
+  }else if(st.camera.mode==='fit')st.camera={mode:'follow',x:st.state.x,y:st.state.y};
+  st.zoom=next;persist();updateHud();
+}
+$('fsBridge').onchange=e=>{st.selectedBridge=Number(e.target.value);updateHud();};$('fsRotateL').onclick=()=>perform(`rotate:${st.selectedBridge}`,'human','fullscreen',-1);$('fsRotateR').onclick=()=>perform(`rotate:${st.selectedBridge}`,'human','fullscreen',1);
+$('zoomInBtn').onclick=()=>changeZoom(1.35);$('zoomOutBtn').onclick=()=>changeZoom(1/1.35);
+$('fitBtn').onclick=fitMap;$('followBtn').onclick=followPlayer;$('respawnBtn').onclick=returnToCheckpoint;
+$('mapToggleBtn').onclick=()=>{db.prefs.minimap=db.prefs.minimap===false;persist();updateHud();};
+$('fullscreenBtn').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.querySelector('.scene-card').requestFullscreen)await document.querySelector('.scene-card').requestFullscreen();else toast('Fullscreen is unavailable in this browser.');}catch(_){toast('Fullscreen is unavailable in this browser.');}};
+$('minimap').addEventListener('pointerdown',e=>{
+  if(st.mode==='study'||!renderer.miniGeometry)return;e.preventDefault();
+  const r=e.currentTarget.getBoundingClientRect(),g=renderer.miniGeometry;
+  const x=((e.clientX-r.left)*e.currentTarget.width/r.width-g.ox)/g.cell-.5,y=((e.clientY-r.top)*e.currentTarget.height/r.height-g.oy)/g.cell-.5;
+  st.camera={mode:'free',x:Math.max(0,Math.min(st.level.size-1,x)),y:Math.max(0,Math.min(st.level.size-1,y))};
+  if(st.zoom<2)st.zoom=Math.min(48,Math.max(2,48/renderer.fitCell()));persist();updateHud();
+});
+const pointers=new Map();let drag=null,pinch=null,gestureMoved=false;
+$('board').addEventListener('wheel',e=>{if(st.mode==='study')return;e.preventDefault();changeZoom(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.003),e.clientX,e.clientY);},{passive:false});
+$('board').addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0&&e.button!==1)return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.focus({preventScroll:true});
+  if(pointers.size===1){gestureMoved=false;drag={x:e.clientX,y:e.clientY,focusX:renderer.view.x,focusY:renderer.view.y};}
+  if(pointers.size===2){const [a,b]=[...pointers.values()];pinch={distance:Math.hypot(a.x-b.x,a.y-b.y),zoom:st.zoom};gestureMoved=true;}
+});
+$('board').addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId)||st.mode==='study'||st.loading)return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===2&&pinch){const [a,b]=[...pointers.values()],wanted=pinch.zoom*Math.hypot(a.x-b.x,a.y-b.y)/Math.max(1,pinch.distance);changeZoom(wanted/st.zoom,(a.x+b.x)/2,(a.y+b.y)/2);return;}
+  if(!drag||pinch)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.hypot(dx,dy)<6&&!gestureMoved)return;gestureMoved=true;
+  const gx=dx/renderer.cell+dy/(renderer.cell*renderer.ratio),gy=dy/(renderer.cell*renderer.ratio)-dx/renderer.cell;
+  st.camera={mode:'free',x:Math.max(-2,Math.min(st.level.size+1,drag.focusX-gx)),y:Math.max(-2,Math.min(st.level.size+1,drag.focusY-gy))};updateHud();
+});
+$('board').addEventListener('pointerup',e=>{
+  if(!pointers.has(e.pointerId))return;pointers.delete(e.pointerId);
+  const wasPinch=!!pinch;if(!pointers.size)pinch=null;
+  if(wasPinch||gestureMoved){if(!pointers.size){drag=null;persist();}return;}
+  if(st.mode==='study'&&drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>22){const gx=dx/renderer.cell+dy/(renderer.cell*renderer.ratio),gy=dy/(renderer.cell*renderer.ratio)-dx/renderer.cell;perform(Math.abs(gx)>Math.abs(gy)?(gx>0?'right':'left'):(gy>0?'down':'up'),'human','swipe');drag=null;return;}}
+  drag=null;const cell=renderer.hitTest(e.clientX,e.clientY);if(!cell)return;
+  const bridge=Engine.bridgeAt(st.level,cell.x,cell.y);
+  // Tap an adjacent bridge to enter it. Non-adjacent bridges can be selected.
+  const dx=cell.x-st.state.x,dy=cell.y-st.state.y;
+  if(Math.abs(dx)+Math.abs(dy)===1){st.justRespawned=false;perform(dx===1?'right':dx===-1?'left':dy===1?'down':'up','human','tap');}
+  else if(bridge>=0){st.selectedBridge=bridge;updateHud();}
+  else if(dx===0&&dy===0)perform('shift','human','tap');
+});
+$('board').addEventListener('pointercancel',()=>{pointers.clear();drag=null;pinch=null;gestureMoved=false;});
+
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(st.started&&!st.won)pauseGame('hidden_tab',true);persist(true);}});
+window.addEventListener('pagehide',()=>persist(true));
+// Read-only inspection/export surface for reproducible tests and debugging.
+window.PhaseShift={version:SETTINGS.version,engine:Engine,levels:LEVELS,generator:Generator,get snapshot(){return JSON.parse(JSON.stringify({level:st.level,index:st.index,kind:st.kind,room:st.room,seed:st.seed,dark:st.dark,zoom:st.zoom,camera:st.camera,checkpoint:st.checkpoint,trail:st.trail,ghost:st.ghost,loading:st.loading,state:st.state,mode:st.mode,trialId:st.trialId,started:st.started,paused:st.paused,won:st.won,busy:st.busy,stats:st.stats,assisted:st.assisted,ai:{active:st.ai.active,paused:st.ai.paused,index:st.ai.index,plan:st.ai.plan},elapsed_ms:elapsed(),study:st.study}));},get rows(){return JSON.parse(JSON.stringify(db.rows));},get progress(){return JSON.parse(JSON.stringify(db.progress));},get sessions(){return JSON.parse(JSON.stringify(db.sessions));},summary,toCsv,get projection(){return {cell:renderer.cell,ratio:renderer.ratio,cx:renderer.cx,cy:renderer.cy};}};
+$('themeBtn').onclick=()=>{db.prefs.theme=st.dark?'light':'dark';applyTheme();persist();};
+$('settingsBtn').onclick=showSettings;$('statsBtn').onclick=showProgress;
+$('dailyBtn').onclick=daily;$('shareBtn').onclick=sharePuzzle;
+$('zoomBtn').onclick=()=>st.zoom>1?fitMap():followPlayer();
+$('ghostBtn').onclick=()=>{st.ghost=!st.ghost;db.prefs.ghost=st.ghost;persist();updateHud();};
+$('solverSpeed').value=String([.6,1,2,4,8].includes(db.prefs.speed)?db.prefs.speed:1);
+$('solverSpeed').onchange=e=>{st.ai.speed=Number(e.target.value);db.prefs.speed=st.ai.speed;persist();};
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(db.prefs.theme==='system')applyTheme();});
+applyTheme();
+if(!restoreSaved()){st.kind='campaign';st.seed='PHASESHIFT';st.room=1;loadLevel(campaignLevel(db.progress.lastLevel||1), (db.progress.lastLevel||1)-1);}
+requestAnimationFrame(frame);
+})();
+
+
+</script>
+</body>
+</html>

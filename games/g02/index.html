@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My game · Week 9</title>
+<style>
+  /* ---------- LOOK ----------
+     Change colours and fonts here. */
+  
+:root {
+  --background: #ffe4ef;
+  --text: #8b3a62;
+  --accent: #ff91bc;
+}
+  body {
+    margin: 0;
+    min-height: 100vh;    
+background-color: #ffe4ef;
+background-image: url("bakerybackground.jpeg");
+background-size: cover;
+background-position: center;
+background-repeat: no-repeat;
+background-attachment: fixed;
+
+    color: var(--text);
+    font-family: system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  h1 { margin: 20px 0 4px; }
+  #hud {
+    display: flex;
+    gap: 24px;
+    font-size: 1.2rem;
+    margin: 8px 0 12px;
+  }
+  
+#stage {
+  width: min(90vw, 520px);
+  height: 340px;
+  border-radius: 24px;
+  border: 4px solid #ffb6d2;
+  background: rgba(255, 248, 251, 0.94);
+  box-shadow: 0 8px 24px rgba(214, 93, 145, 0.18);
+  display: grid;
+  place-items: center;
+  font-size: 120px;
+  user-select: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+  #stage.good-flash { background: rgba(110, 231, 183, 0.25); }
+  #stage.bad-flash  { background: rgba(251, 113, 133, 0.30); }
+  #message { min-height: 1.6em; margin: 12px 0; font-size: 1.1rem; }
+  button {
+    font: inherit;
+    padding: 10px 18px;
+    margin: 4px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--accent);
+    color: #1c1915;
+    cursor: pointer;
+  }
+  button.quiet { background: rgba(255, 255, 255, 0.15); color: var(--text); }
+
+/* Pink Bakery text styling */
+h1 {
+  background: rgba(255, 248, 251, 0.88);
+  padding: 12px 28px;
+  border-radius: 25px;
+  text-align: center;
+}
+
+#rules {
+  background: rgba(255, 248, 251, 0.90);
+  padding: 12px 20px;
+  border-radius: 18px;
+  text-align: center;
+  max-width: 800px;
+}
+
+#hud {
+  background: rgba(255, 248, 251, 0.90);
+  padding: 12px 24px;
+  border-radius: 20px;
+}
+
+#message {
+  background: rgba(255, 248, 251, 0.90);
+  padding: 10px 20px;
+  border-radius: 15px;
+  text-align: center;
+}
+
+</style>
+</head>
+<body>
+
+<h1 id="title"></h1>
+<p id="rules"></p>
+
+<div id="hud">
+  <span>Score: <b id="score">0</b></span>
+  <span>Lives: <b id="lives"></b></span>
+  <span>Level: <b id="level">1</b></span>
+</div>
+
+<div id="stage"></div>
+<div id="message">Press Start. Then press SPACE (or tap the box).</div>
+
+<div>
+  <button id="startBtn">Start</button>
+  <button id="saveBtn" class="quiet">Save my data (CSV)</button>
+</div>
+
+<script>
+// =====================================================================
+//  SETTINGS: start by changing things here.
+//  Save the file, then reload the page to see your change.
+// =====================================================================
+
+const SETTINGS = {
+  title: "🧁 Pink Bakery: Sweet Treat Rush 🎀",
+  rules: "Press SPACE or tap for 🧁 🍩 🍪 and 🍓. Do NOT press for 🥦 or 🌶️. Catch a strawberry for 50 bonus points!",
+
+  goThings: ["🧁", "🍩", "🍪"],
+  stopThings: ["🥦", "🌶️"],
+
+  stopChance: 0.25,
+  bonusChance: 0.10,
+
+  lives: 3,
+  maxLives: 5,
+  turnsPerLevel: 10,
+
+  startTime: 1000,
+  speedUp: 0.85,
+  fastestTime: 300,
+
+  waitMin: 500,
+  waitMax: 1200,
+
+  pointsForCatch: 10,
+  pointsForStop: 5,
+  pointsForBonus: 50,
+
+  sound: true,
+};
+
+// =====================================================================
+//  The game itself. You can change this too, once the settings feel easy.
+// =====================================================================
+const stage = document.getElementById("stage");
+const message = document.getElementById("message");
+document.getElementById("title").textContent = SETTINGS.title;
+document.getElementById("rules").textContent = SETTINGS.rules;
+document.getElementById("lives").textContent = SETTINGS.lives;
+
+let data = [];          // one row per turn. This is what gets saved.
+let playing = false;
+let turn = 0;
+let score = 0;
+let lives = SETTINGS.lives;
+let level = 1;
+let current = null;     // the thing on screen right now
+let shownAt = 0;        // when it appeared (ms)
+let timer = null;
+
+function pick(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function timeOnScreen() {
+  const t = SETTINGS.startTime * Math.pow(SETTINGS.speedUp, level - 1);
+  return Math.max(SETTINGS.fastestTime, Math.round(t));
+}
+
+// A short beep. Higher = good, lower = bad.
+let audio = null;
+function beep(good) {
+  if (!SETTINGS.sound) return;
+  audio = audio || new AudioContext();
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+  osc.frequency.value = good ? 880 : 180;
+  gain.gain.value = 0.08;
+  osc.connect(gain).connect(audio.destination);
+  osc.start();
+  osc.stop(audio.currentTime + 0.12);
+}
+
+function flash(good) {
+  stage.classList.add(good ? "good-flash" : "bad-flash");
+  setTimeout(() => stage.classList.remove("good-flash", "bad-flash"), 200);
+}
+
+function updateHud() {
+  document.getElementById("score").textContent = score;
+  document.getElementById("lives").textContent = lives;
+  document.getElementById("level").textContent = level;
+}
+
+function startGame() {
+clearTimeout(timer);
+current = null;
+stage.classList.remove("good-flash", "bad-flash");
+  data = [];
+  turn = 0;
+  score = 0;
+  lives = SETTINGS.lives;
+  level = 1;
+  playing = true;
+  updateHud();
+  message.textContent = "Get ready...";
+  nextTurn();
+}
+
+function nextTurn() {
+  if (!playing) return;
+  stage.textContent = "";
+  current = null;
+  const wait = SETTINGS.waitMin + Math.random() * (SETTINGS.waitMax - SETTINGS.waitMin);
+  timer = setTimeout(showThing, wait);
+}
+
+
+function showThing() {
+  turn += 1;
+
+  const isStop = Math.random() < SETTINGS.stopChance;
+  const isBonus = !isStop &&
+    Math.random() < SETTINGS.bonusChance;
+
+  current = {
+    kind: isStop ? "stop" : isBonus ? "bonus" : "go",
+    thing: isStop
+      ? pick(SETTINGS.stopThings)
+      : isBonus
+        ? "🍓"
+        : pick(SETTINGS.goThings),
+    onScreen: timeOnScreen(),
+  };
+
+  stage.textContent = current.thing;
+  shownAt = performance.now();
+
+  timer = setTimeout(
+    () => endTurn(false),
+    current.onScreen
+  );
+}
+
+// pressed = true if the player pressed, false if time ran out.
+
+function endTurn(pressed) {
+  if (!playing || !current) return;
+
+  clearTimeout(timer);
+
+  const rt = pressed
+    ? Math.round(performance.now() - shownAt)
+    : "";
+
+  const correct = current.kind === "stop"
+    ? !pressed
+    : pressed;
+
+  if (correct) {
+    if (current.kind === "bonus") {
+      score += SETTINGS.pointsForBonus;
+      message.textContent =
+        `Sweet bonus! +50 points! ${rt} ms`;
+    } else if (current.kind === "go") {
+      score += SETTINGS.pointsForCatch;
+      message.textContent =
+        `Yummy! +10 points! ${rt} ms`;
+    } else {
+      score += SETTINGS.pointsForStop;
+      message.textContent =
+        "Great job! You avoided the veggie!";
+    }
+  } else {
+    lives -= 1;
+    message.textContent =
+      current.kind === "stop"
+        ? "Oops! That wasn't a sweet treat!"
+        : "Too slow! You missed the treat!";
+  }
+
+  beep(correct);
+  flash(correct);
+
+  // Save one row for each turn.
+  data.push({
+    turn: turn,
+    level: level,
+    kind: current.kind,
+    thing: current.thing,
+    on_screen_ms: current.onScreen,
+    pressed: pressed ? 1 : 0,
+    rt_ms: rt,
+    correct: correct ? 1 : 0,
+    score: score,
+    lives_remaining: lives
+  });
+
+  // Award one extra life after every 10 turns.
+  if (turn % SETTINGS.turnsPerLevel === 0 &&
+      lives > 0) {
+    level += 1;
+    lives = Math.min(
+      SETTINGS.maxLives,
+      lives + 1
+    );
+    message.textContent +=
+      ` Level ${level}! +1 life! 💗`;
+  }
+
+  updateHud();
+
+  if (lives <= 0) {
+    playing = false;
+    stage.textContent = "🎀";
+    message.textContent =
+      `Game over! Score: ${score}, ` +
+      `Level: ${level}, Turns: ${turn}. ` +
+      `Save your data!`;
+    return;
+  }
+
+  nextTurn();
+}
+
+function press() {
+  if (!playing) return;
+if (!current) {
+  message.textContent =
+    "No active treat! Your press may have been too early or too late.";
+  return;
+}
+  endTurn(true);
+}
+
+function saveCsv() {
+  if (!data.length) {
+    message.textContent = "Nothing to save yet. Play first.";
+    return;
+  }
+  const columns = Object.keys(data[0]);
+  const lines = [columns.join(",")].concat(data.map((row) => columns.map((c) => row[c]).join(",")));
+  const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "game-week09.csv";
+  a.click();
+}
+
+document.getElementById("startBtn").addEventListener("click", (e) => { e.target.blur(); startGame(); });
+document.getElementById("saveBtn").addEventListener("click", saveCsv);
+stage.addEventListener("pointerdown", press);
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space") {
+    e.preventDefault();
+
+    // Ignore repeated presses while SPACE is held.
+    if (e.repeat) return;
+
+    press();
+  }
+});
+</script>
+</body>
+</html>

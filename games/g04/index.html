@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Save the Wolf</title>
+<style>
+:root{--bg:#080b16;--fg:#eef2ff;--card:#11182a;--mut:#a7b0cc;--acc:#68e1ff;--ln:#293452;--yellow:#ffe45c}
+@media (prefers-color-scheme:light){:root{--bg:#080b16;--fg:#eef2ff;--card:#11182a;--mut:#a7b0cc;--acc:#68e1ff;--ln:#293452;--yellow:#ffe45c}}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% 0%,#172347 0%,var(--bg) 55%);color:var(--fg);font-family:"Courier New",monospace;padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px;letter-spacing:.02em}
+.wrap{width:100%;max-width:720px}
+h1{font-size:1.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);text-shadow:0 0 12px rgba(104,225,255,.55);margin:0 0 6px;text-align:center}
+.intro{background:rgba(17,24,42,.92);border:1px solid var(--ln);box-shadow:0 0 24px rgba(104,225,255,.12);border-radius:10px;padding:14px;margin-bottom:10px;text-align:center}
+.intro h2{font-size:1.1rem;color:var(--yellow);margin:0 0 6px}
+.intro p{margin:6px 0}
+.hud{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-size:1rem;align-items:center;margin-bottom:6px}
+.hud b{font-variant-numeric:tabular-nums}
+canvas{width:100%;height:auto;border-radius:10px;border:1px solid var(--ln);box-shadow:0 0 24px rgba(104,225,255,.18);display:block;touch-action:manipulation}
+.row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+button{font:inherit;font-weight:bold;padding:10px 16px;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--fg);cursor:pointer}
+button.main{background:var(--yellow);color:#211d05;border-color:var(--yellow);box-shadow:0 0 14px rgba(255,228,92,.35)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.mut{color:var(--mut);font-size:.9rem;text-align:center}
+.notice{min-height:2.5em;text-align:center;color:var(--acc);font-weight:bold;margin:8px 0}
+.tbl{overflow-x:auto;margin-top:8px;text-align:center}
+table{border-collapse:collapse;font-size:.85rem;width:100%}
+td,th{border-bottom:1px solid var(--ln);padding:4px 8px;text-align:left;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Save the Wolf</h1>
+  <section class="intro">
+    <h2>How to play</h2>
+    <p>You are a wolf trying to survive the dangers of the forest.</p>
+    <p><strong>🤠 Cowboy:</strong> jump with SPACE or ↑.</p>
+    <p><strong>🐑 Sheep:</strong> do not jump; jumping over one costs 5 points.</p>
+    <p><strong>🚁 Helicopter:</strong> duck with ↓.</p>
+    <p>You start with 3 lives. Each level brings a new challenge.</p>
+  </section>
+  <div class="hud"><span>Score <b id="sc">0</b></span><span>Lives <b id="lv">❤️❤️❤️</b></span><span>Level <b id="lvl">1</b></span><span>Best <b id="best">0</b></span></div>
+  <canvas id="c" width="720" height="300" aria-label="Wolf game"></canvas>
+  <div class="row">
+    <button class="main" id="go">Start</button>
+    <button id="bj">Jump (space)</button>
+    <button id="bd">Duck (↓)</button>
+    <button id="save">Save data (CSV)</button>
+  </div>
+  <p id="notice" class="notice" aria-live="polite"></p>
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=720,H=300,G=235,WX=100;
+const LV=[null,{a:2.2,b:3.4,k:['hunter']},{a:2.2,b:3.4,k:['hunter','sheep']},{a:1.6,b:2.5,k:['hunter','sheep']},{a:1.1,b:1.8,k:['hunter','sheep']},{a:1.1,b:1.8,k:['hunter','sheep','heli']}];
+const EM={hunter:'🤠',sheep:'🐑',heli:'🚁'},JUMP=650,DUCK=600,SPEED=380,PER=8;
+const RULES={2:'New rule: sheep appear. Do not jump over them.',3:'New rule: obstacles move faster.',4:'New rule: you earn an extra life.',5:'New rule: helicopters appear. Duck under them.'};
+let S,best=0,noticeTimer=null,audio=null;
+try{best=+localStorage.getItem('lobo-best')||0}catch(e){}
+document.getElementById('best').textContent=best;
+function reset(start){S={on:false,over:false,score:0,lives:3,level:start,n:0,en:[],next:0,jT:-1e9,dT:-1e9,lastSpawn:null,flash:'',fT:0,hitUntil:0,dead:false,log:[],t:0}}
+reset(1);
+const now=()=>performance.now();
+const rnd=l=>l.a+Math.random()*(l.b-l.a);
+function hud(){document.getElementById('sc').textContent=S.score;document.getElementById('lv').textContent='❤️'.repeat(Math.max(0,S.lives))||'—';document.getElementById('lvl').textContent=S.level;document.getElementById('best').textContent=best}
+function showNotice(text){clearTimeout(noticeTimer);document.getElementById('notice').textContent=text;noticeTimer=setTimeout(()=>{document.getElementById('notice').textContent=''},4000)}
+function tone(frequency,duration,type='sine',volume=.06){if(!audio)return;const osc=audio.createOscillator(),gain=audio.createGain();osc.type=type;osc.frequency.value=frequency;gain.gain.setValueAtTime(volume,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);osc.connect(gain).connect(audio.destination);osc.start();osc.stop(audio.currentTime+duration)}
+function playSound(kind){if(!audio)return;if(kind==='start'){tone(330,.12);setTimeout(()=>tone(520,.12),120);setTimeout(()=>tone(780,.2),240)}else if(kind==='jump'){tone(660,.1,'square');setTimeout(()=>tone(880,.12,'square'),70)}else if(kind==='eat'){tone(520,.1);setTimeout(()=>tone(740,.12),80)}else if(kind==='hurt'){tone(140,.18,'sawtooth');setTimeout(()=>tone(95,.22,'sawtooth'),100)}else if(kind==='dead'){tone(180,.2,'sawtooth');setTimeout(()=>tone(110,.45,'sawtooth'),180)}else if(kind==='level'){tone(520,.1);setTimeout(()=>tone(780,.18),100)}}
+function start(){reset(1);audio=audio||new AudioContext();audio.resume();playSound('start');S.on=true;S.t=now();S.next=now()+1200;document.getElementById('notice').textContent='';hud();document.getElementById('go').textContent='Restart'}
+function act(type){if(!S.on)return;const t=now();if(type==='jump'&&t-S.jT>JUMP+50&&t-S.dT>DUCK)S.jT=t;if(type==='duck'&&t-S.dT>DUCK+50&&t-S.jT>JUMP)S.dT=t;S.en.forEach(e=>{if(e.rt==null&&!e.done)e.rt=Math.round(t-e.t0)})}
+function height(t){const p=(t-S.jT)/JUMP;return p>=0&&p<=1?95*Math.sin(Math.PI*p):0}
+function ducking(t){return t-S.dT<DUCK}
+function spawn(t){const l=LV[Math.min(S.level,5)],k=l.k[Math.floor(Math.random()*l.k.length)],iv=S.lastSpawn?((t-S.lastSpawn)/1000):null;S.lastSpawn=t;S.en.push({k,x:W+40,t0:t,rt:null,done:false,iv});let f=Math.pow(0.92,Math.max(0,S.level-5));let wait=Math.max(rnd(l)*f,S.level>5?0.8:1.0);S.next=t+wait*1000}
+function resolve(e,t){
+ e.done=true;const h=height(t),du=ducking(t),jumping=h>35;let ok,action=jumping?'jumping':du?'ducking':'nothing',pts=0;
+ if(e.k==='hunter'){ok=jumping;if(ok){pts=10;playSound('jump')}else{S.lives--;S.hitUntil=t+500;playSound(S.lives<=0?'dead':'hurt')}}else if(e.k==='sheep'){ok=!jumping;if(ok){pts=10;e.eaten=true;playSound('eat')}else pts=-5}else{ok=du;if(ok)pts=10;else{S.lives--;S.hitUntil=t+500;playSound(S.lives<=0?'dead':'hurt')}}
+ S.score=Math.max(0,S.score+pts);S.flash=ok?(e.eaten?'Yum! +10':'+'+pts):(pts<0?'−5':'💥 −1 life');S.fT=t;
+ const row={level:S.level,enemy:e.k,action,rt_ms:e.rt==null?'':e.rt,interval_s:e.iv==null?'':e.iv.toFixed(2),correct:ok?1:0,score:S.score};
+ S.log.push(row);
+ S.n++;const nl=1+Math.floor(S.score/50);if(nl>S.level){S.level=nl;if(nl===4)S.lives++;if(RULES[nl])showNotice(RULES[nl]);playSound('level');S.flash='Level '+nl;S.fT=t}
+ if(S.lives<=0){S.on=false;S.over=true;S.dead=true;if(S.score>best){best=S.score;try{localStorage.setItem('lobo-best',best)}catch(er){}}}hud()
+}
+let last=now();
+function frame(){const t=now(),dt=(t-last)/1000;last=t;if(S.on){if(t>=S.next)spawn(t);S.en.forEach(e=>{e.x-=SPEED*dt;if(!e.done&&e.x<=WX+25)resolve(e,t)});S.en=S.en.filter(e=>e.x>-80&&!e.eaten)}draw(t);requestAnimationFrame(frame)}
+function draw(t){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0c1a2b');g.addColorStop(1,'#1d3a4a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ const moonAngle=t/2400;const moonX=620+Math.cos(moonAngle)*42,moonY=55+Math.sin(moonAngle)*18;ctx.font='34px serif';ctx.textAlign='center';ctx.fillText('🌕',moonX,moonY);
+ ctx.fillStyle='#10261f';ctx.fillRect(0,G,W,H-G);ctx.fillStyle='#2f5d46';ctx.fillRect(0,G,W,3);
+ for(let i=0;i<18;i++){const leafX=((i*53+t*.035)%W)-10,leafY=G+12+(i%3)*15+Math.sin(t/500+i)*4;ctx.font='16px serif';ctx.fillText(i%2?'🍂':'🌿',leafX,leafY)}
+ const h=height(t),du=ducking(t),hurt=t<S.hitUntil,dead=S.dead;ctx.save();ctx.translate(WX,G-h+(du?2:0));if(dead)ctx.rotate(-Math.PI/2);else if(hurt)ctx.translate(Math.sin(t/35)*5,0);ctx.font=(du?'40px':'58px')+' serif';ctx.fillText('🐺',0,0);ctx.restore();
+ S.en.forEach(e=>{ctx.font='54px serif';const y=e.k==='heli'?G-72:G;ctx.fillText(EM[e.k],e.x,y)});if(t-S.fT<700&&S.flash){ctx.font='bold 26px "Chalkboard SE","Comic Sans MS",sans-serif';ctx.fillStyle='#ffd166';ctx.fillText(S.flash,WX+90,G-120)}ctx.fillStyle='#e3ecf2';ctx.font='bold 22px "Chalkboard SE","Comic Sans MS",sans-serif';if(!S.on&&!S.over)ctx.fillText('Press Start',W/2,130);if(S.over){ctx.fillText('Game over · '+S.score+' points',W/2,120);ctx.font='16px sans-serif';ctx.fillText('Press Restart to play again',W/2,150)}}
+function csvCell(value){const text=String(value??'');return /[",\n]/.test(text)?`"${text.replace(/"/g,'""')}"`:text}
+function saveCsv(){if(!S.log.length){showNotice('Play a game before saving data.');return}const columns=['level','enemy','action','rt_ms','interval_s','correct','score'];const lines=[columns.join(',')].concat(S.log.map(row=>columns.map(column=>csvCell(row[column])).join(',')));const blob=new Blob([lines.join('\n')+'\n'],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='game-week09.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);showNotice('Data saved as game-week09.csv.')}
+document.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();act('jump')}else if(e.code==='ArrowDown'){e.preventDefault();act('duck')}});
+cv.addEventListener('pointerdown',()=>act('jump'));document.getElementById('bj').onclick=()=>act('jump');document.getElementById('bd').onclick=()=>act('duck');document.getElementById('go').onclick=start;document.getElementById('save').onclick=saveCsv;requestAnimationFrame(frame);
+</script>
+</body>
+</html>

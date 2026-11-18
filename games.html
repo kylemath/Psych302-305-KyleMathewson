@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Game Arcade · PSYCH 302 / 305</title>
+    <link rel="stylesheet" href="studio.css" />
+    <style>
+      .arcade-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+      .arcade-head h1 { margin: 4px 0 0; font-size: clamp(2rem, 4vw, 3rem); }
+      .arcade-head p { margin: 6px 0 0; color: var(--muted); max-width: 60ch; }
+      .arcade { display: grid; grid-template-columns: 300px 1fr; gap: 18px; align-items: start; }
+      .shelf {
+        display: grid; gap: 10px; max-height: calc(100vh - 140px); overflow-y: auto;
+        padding: 4px 8px 4px 2px; position: sticky; top: 16px;
+      }
+      .tile {
+        all: unset; cursor: pointer; display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center;
+        padding: 8px; border-radius: 14px; border: 1px solid var(--panel-border); background: var(--panel);
+        transition: transform .12s ease, border-color .12s ease, background .12s ease;
+      }
+      .tile:hover { transform: translateX(3px); border-color: var(--gold); }
+      .tile:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+      .tile[aria-current="true"] { border-color: var(--gold); background: var(--gold-soft); box-shadow: 0 0 0 1px var(--gold) inset; }
+      .tile img { width: 112px; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 9px; display: block; background: #000; }
+      .tile .num { font: 600 0.72rem/1 ui-monospace, Menlo, monospace; color: var(--gold); letter-spacing: .08em; }
+      .tile .name { display: block; margin-top: 4px; font-size: 0.98rem; line-height: 1.2; color: var(--ink); }
+      .stage { border-radius: 18px; border: 1px solid var(--panel-border); background: var(--panel); box-shadow: var(--shadow); overflow: hidden; }
+      .stage-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--panel-border); }
+      .stage-bar h2 { margin: 0; font-size: 1.3rem; }
+      .stage-bar .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+      .stage-bar button, .stage-bar a {
+        font: inherit; font-size: .9rem; cursor: pointer; text-decoration: none; color: var(--ink);
+        border: 1px solid var(--panel-border); background: rgba(255,255,255,.04); border-radius: 999px; padding: 6px 14px;
+      }
+      .stage-bar button:hover, .stage-bar a:hover { border-color: var(--gold); color: var(--gold); }
+      .stage iframe { display: block; width: 100%; height: min(78vh, 760px); border: 0; background: #fff; }
+      .hint { color: var(--muted); font-size: .88rem; padding: 10px 16px; border-top: 1px solid var(--panel-border); }
+      @media (max-width: 820px) {
+        .arcade { grid-template-columns: 1fr; }
+        .shelf { position: static; max-height: none; grid-auto-flow: column; grid-auto-columns: 200px; overflow-x: auto; overflow-y: hidden; }
+        .tile { grid-template-columns: 1fr; }
+        .tile img { width: 100%; }
+        .stage iframe { height: 70vh; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <nav class="topnav">
+        <a class="brand" href="index.html">
+          <small>University of Alberta · Fall 2026</small>
+          <strong>PSYCH 302 / 305</strong>
+        </a>
+        <div class="nav-links">
+          <a href="index.html">Overview</a>
+          <a href="schedule.html">Schedule</a>
+          <a href="workflow.html">Computing</a>
+          <a href="playground.html">Week 1</a>
+          <a href="labs.html">Labs</a>
+          <a href="games.html" aria-current="page">Arcade</a>
+        </div>
+      </nav>
+
+      <header class="arcade-head">
+        <div>
+          <div class="kicker">Week 9 · Make a game</div>
+          <h1>🕹️ The class arcade</h1>
+          <p>Games made by students in this class. Pick one on the left to play it on the right.
+            Click inside the game first so it can hear your keys.</p>
+        </div>
+        <a class="button secondary" href="game.html">How these were made</a>
+      </header>
+
+      <div class="arcade">
+        <div class="shelf" id="shelf" role="list" aria-label="Games"></div>
+        <section class="stage" aria-live="polite">
+          <div class="stage-bar">
+            <h2 id="nowTitle">…</h2>
+            <div class="tools">
+              <button type="button" id="restart">↻ Restart</button>
+              <button type="button" id="random">🎲 Random game</button>
+              <a id="newTab" href="#" target="_blank" rel="noopener">Open full screen ↗</a>
+            </div>
+          </div>
+          <iframe id="player" title="Game" allow="fullscreen; autoplay"></iframe>
+          <div class="hint">Most games use SPACE or a tap. The “Save my data” buttons still work: the CSV goes to your own downloads.</div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      // Each game is a copy of a student's week09-game/game.html, kept in games/gNN/.
+      const GAMES = [
+        { id: "g01", title: "Catch the Golden Apples" },
+        { id: "g02", title: "Pink Bakery: Sweet Treat Rush" },
+        { id: "g03", title: "Starcatcher" },
+        { id: "g04", title: "Save the Wolf" },
+        { id: "g05", title: "Catch the Stars" },
+        { id: "g06", title: "Banana Watch" },
+        { id: "g07", title: "Math Shootout" },
+        { id: "g08", title: "Fruit Grab" },
+        { id: "g09", title: "PhaseShift Labyrinth" },
+        { id: "g10", title: "Focus Quest" },
+        { id: "g11", title: "Banana vs. Coconut" },
+        { id: "g12", title: "Lucky Streak" },
+        { id: "g13", title: "Reflex Overload" },
+        { id: "g14", title: "Oilers: Goalie Showdown" },
+        { id: "g15", title: "GHOST//WIRE" },
+        { id: "g16", title: "Adventure Quest" },
+      ];
+
+      const shelf = document.getElementById("shelf");
+      const player = document.getElementById("player");
+      const nowTitle = document.getElementById("nowTitle");
+      const newTab = document.getElementById("newTab");
+      let current = null;
+
+      GAMES.forEach((g, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "tile";
+        b.setAttribute("role", "listitem");
+        b.dataset.id = g.id;
+        b.innerHTML =
+          '<img loading="lazy" alt="" src="games/thumbs/' + g.id + '.jpg">' +
+          '<span><span class="num">GAME ' + String(i + 1).padStart(2, "0") + '</span>' +
+          '<span class="name"></span></span>';
+        b.querySelector(".name").textContent = g.title;
+        b.addEventListener("click", () => play(g.id, true));
+        shelf.appendChild(b);
+      });
+
+      function play(id, focus) {
+        const g = GAMES.find((x) => x.id === id) || GAMES[0];
+        current = g;
+        const src = "games/" + g.id + "/index.html";
+        player.src = src;
+        newTab.href = src;
+        nowTitle.textContent = g.title;
+        document.querySelectorAll(".tile").forEach((t) =>
+          t.setAttribute("aria-current", t.dataset.id === g.id ? "true" : "false"));
+        history.replaceState(null, "", "#" + g.id);
+        if (focus) player.addEventListener("load", () => player.focus(), { once: true });
+      }
+
+      document.getElementById("restart").onclick = () => play(current.id, true);
+      document.getElementById("random").onclick = () => {
+        const others = GAMES.filter((g) => g !== current);
+        const g = others[Math.floor(Math.random() * others.length)];
+        play(g.id, true);
+        document.querySelector('.tile[data-id="' + g.id + '"]').scrollIntoView({ block: "nearest", inline: "nearest" });
+      };
+
+      play(location.hash.slice(1), false);
+    </script>
+  </body>
+</html>

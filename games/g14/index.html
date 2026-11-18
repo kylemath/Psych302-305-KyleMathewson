@@ -1,0 +1,771 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OILERS: Goalie Showdown</title>
+
+<style>
+:root {
+  --blue: #041e42;
+  --orange: #ff4c00;
+  --ice: #d9f4ff;
+}
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 16px;
+  min-height: 100vh;
+  background: linear-gradient(#092b58, #041e42);
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+h1 {
+  color: var(--orange);
+  font-size: clamp(26px, 5vw, 42px);
+  margin: 10px 0;
+  text-shadow: 2px 3px #00132b;
+}
+#rules {
+  max-width: 700px;
+  margin: 12px auto;
+  line-height: 1.5;
+}
+#hud {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 15px auto;
+}
+#hud span {
+  background: #123e75;
+  border: 2px solid #ff4c00;
+  border-radius: 10px;
+  padding: 10px 15px;
+  font-weight: bold;
+}
+#hud b { color: #ffad78; }
+
+#stage {
+  width: min(95vw, 760px);
+  height: 440px;
+  margin: auto;
+  position: relative;
+  overflow: hidden;
+  border: 6px solid var(--orange);
+  border-radius: 18px;
+  background: linear-gradient(
+    #061b3d 0%,
+    #163e76 25%,
+    #f8fbff 25%,
+    #f8fbff 32%,
+    #b9e5f7 32%,
+    #e9faff 100%
+  );
+  box-shadow: 0 15px 35px #0007;
+  user-select: none;
+}
+
+/* Cartoon crowd in the arena */
+.crowd {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 25%;
+  background:
+    radial-gradient(circle, #ff6b20 0 4px, transparent 5px)
+      0 0 / 29px 25px,
+    radial-gradient(circle, #ffffff 0 4px, transparent 5px)
+      12px 12px / 36px 27px,
+    radial-gradient(circle, #397dca 0 4px, transparent 5px)
+      5px 6px / 42px 30px,
+    linear-gradient(#06152d, #194d87);
+  border-bottom: 5px solid var(--orange);
+}
+.crowd::after {
+  content: "LET'S GO OILERS!  •  LET'S GO OILERS!";
+  position: absolute;
+  bottom: 5px;
+  left: 0;
+  width: 100%;
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: white;
+  text-shadow: 1px 2px #00132b;
+}
+.boards {
+  position: absolute;
+  top: 25%;
+  width: 100%;
+  height: 7%;
+  background: white;
+  color: var(--blue);
+  border-bottom: 4px solid #d93b3b;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  font-weight: bold;
+}
+.ice {
+  position: absolute;
+  top: 32%;
+  bottom: 0;
+  width: 100%;
+  background:
+    linear-gradient(90deg,
+      transparent 49.7%,
+      #e75c5c88 50%,
+      transparent 50.3%);
+}
+.crease {
+  position: absolute;
+  width: 38%;
+  height: 26%;
+  bottom: 11%;
+  left: 31%;
+  border: 4px solid #db4141;
+  border-radius: 50%;
+  background: #67bde744;
+}
+.net {
+  position: absolute;
+  bottom: 17%;
+  left: 29%;
+  width: 42%;
+  height: 33%;
+  border: 7px solid #d92d38;
+  border-radius: 12px 12px 3px 3px;
+  background:
+    repeating-linear-gradient(
+      0deg, transparent 0 17px, #88aec3 18px 19px),
+    repeating-linear-gradient(
+      90deg, #ffffffaa 0 18px, #88aec3 19px 20px);
+}
+
+/* Cartoon Levi */
+#levi {
+  position: absolute;
+  bottom: 9%;
+  left: 50%;
+  width: 170px;
+  height: 215px;
+  transform: translateX(-50%);
+  z-index: 3;
+  transition: transform .15s;
+  pointer-events: none;
+}
+#levi svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(2px 5px 3px #19426088);
+}
+#levi.left {
+  transform: translateX(calc(-50% - 65px)) rotate(-12deg);
+}
+#levi.right {
+  transform: translateX(calc(-50% + 65px)) rotate(12deg);
+}
+
+/* Moving hockey puck */
+#shot {
+  position: absolute;
+  top: 37%;
+  left: 50%;
+  width: 35px;
+  height: 23px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 35% 30%, #737b85, #11151c 65%);
+  border: 2px solid #080b12;
+  box-shadow: 2px 4px 3px #0005;
+  z-index: 5;
+  display: none;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+#shot.fake {
+  width: 90px;
+  height: 55px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--orange);
+  font-size: 23px;
+  font-weight: 900;
+  text-shadow: 2px 2px white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+#result {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-6deg);
+  z-index: 8;
+  font-size: 55px;
+  font-weight: 900;
+  text-shadow: 3px 4px var(--blue);
+  opacity: 0;
+  pointer-events: none;
+}
+#result.visible { opacity: 1; }
+#result.good { color: #24dca1; }
+#result.bad { color: var(--orange); }
+
+#stage.good-flash { outline: 5px solid #24dca1; }
+#stage.bad-flash { outline: 5px solid #ff4242; }
+
+#message {
+  min-height: 25px;
+  margin: 15px;
+  font-weight: bold;
+  font-size: 17px;
+}
+button {
+  background: var(--orange);
+  color: white;
+  padding: 13px 20px;
+  border: 0;
+  border-radius: 12px;
+  margin: 5px;
+  font-weight: bold;
+  font-size: 15px;
+  cursor: pointer;
+}
+button:hover { filter: brightness(1.15); }
+button.quiet { background: #295787; }
+.controls button {
+  background: #174e8b;
+  border: 2px solid #76a0c9;
+}
+.note {
+  color: #c8def4;
+  font-size: 13px;
+}
+@media(max-width: 500px) {
+  #stage { height: 360px; }
+  #levi { width: 125px; height: 165px; }
+  #result { font-size: 38px; }
+}
+</style>
+</head>
+
+<body>
+
+<h1 id="title">OILERS: Goalie Showdown 🏒</h1>
+
+<p id="rules">
+  Protect the Oilers net! Press A for LEFT shots,
+  D for RIGHT shots, and do nothing for FAKE shots.
+</p>
+
+<div id="hud">
+  <span>SAVES <b id="score">0</b></span>
+  <span>LIVES <b id="lives">3</b></span>
+  <span>LEVEL <b id="level">1</b></span>
+  <span>SHOTS <b id="turns">0</b></span>
+</div>
+
+<div id="stage">
+  <div class="crowd"></div>
+  <div class="boards">
+    <span>EDMONTON</span>
+    <span>OILERS</span>
+    <span>GO OILERS GO!</span>
+  </div>
+  <div class="ice"></div>
+  <div class="crease"></div>
+  <div class="net"></div>
+
+  <!-- Cartoon goalie facing the player -->
+  <div id="levi">
+    <svg viewBox="0 0 170 215"
+         xmlns="http://www.w3.org/2000/svg">
+
+      <!-- Goalie stick -->
+      <path d="M143 92 L151 178 Q153 188 139 190 L119 191"
+        fill="none" stroke="#795239"
+        stroke-width="8" stroke-linecap="round"/>
+
+      <!-- Goalie pads -->
+      <rect x="48" y="132" width="32" height="70"
+        rx="11" fill="white" stroke="#103a72"
+        stroke-width="5"/>
+      <rect x="90" y="132" width="32" height="70"
+        rx="11" fill="white" stroke="#103a72"
+        stroke-width="5"/>
+
+      <path d="M55 151 H73 M55 169 H73 M55 185 H73
+               M97 151 H115 M97 169 H115 M97 185 H115"
+        stroke="#ff4c00" stroke-width="5"/>
+
+      <!-- Skates -->
+      <ellipse cx="62" cy="202" rx="21" ry="8"
+        fill="#102d56"/>
+      <ellipse cx="109" cy="202" rx="21" ry="8"
+        fill="#102d56"/>
+
+      <!-- Orange goalie jersey -->
+      <path d="M54 80 Q85 65 116 80
+               L130 140 Q85 157 40 140 Z"
+        fill="#ff4c00" stroke="#072d61"
+        stroke-width="6"/>
+
+      <!-- Arms -->
+      <path d="M54 84 L31 99 L18 133
+               L38 140 L57 115
+               M116 84 L139 99 L153 132
+               L133 139 L113 115"
+        fill="#ff4c00" stroke="#072d61"
+        stroke-width="5"/>
+
+      <path d="M27 115 L45 123 M125 123 L144 114"
+        stroke="white" stroke-width="8"/>
+
+      <!-- Jersey lettering -->
+      <text x="85" y="117"
+        font-size="14" font-weight="bold"
+        fill="white" text-anchor="middle">LEVI</text>
+      <text x="85" y="137"
+        font-size="22" font-weight="bold"
+        fill="white" text-anchor="middle">1</text>
+
+      <!-- Goalie glove -->
+      <ellipse cx="19" cy="135" rx="18" ry="20"
+        fill="white" stroke="#0b3671"
+        stroke-width="5"/>
+
+      <!-- Blocker -->
+      <rect x="132" y="121" width="30" height="28"
+        rx="7" fill="white" stroke="#0b3671"
+        stroke-width="5"/>
+
+      <!-- Neck -->
+      <rect x="76" y="70" width="18" height="18"
+        rx="6" fill="#e7ae8a"/>
+
+      <!-- Face -->
+      <ellipse cx="85" cy="46" rx="31" ry="36"
+        fill="#f0c09b" stroke="#072d61"
+        stroke-width="5"/>
+
+      <!-- Blue goalie helmet -->
+      <path d="M54 44 Q50 8 85 7
+               Q119 7 116 44
+               L111 49 Q85 27 59 49 Z"
+        fill="#0c3978" stroke="#06204b"
+        stroke-width="4"/>
+
+      <!-- Face cage -->
+      <path d="M56 47 Q85 37 114 47
+               L111 68 Q85 83 59 68 Z"
+        fill="#f1f5fb66" stroke="white"
+        stroke-width="3"/>
+
+      <path d="M64 44 V73 M78 41 V78
+               M92 41 V78 M106 44 V73
+               M56 55 H114 M60 67 H110"
+        stroke="#163c71" stroke-width="2.5"/>
+
+      <!-- Eyes -->
+      <circle cx="76" cy="52" r="2.5"
+        fill="#12243d"/>
+      <circle cx="94" cy="52" r="2.5"
+        fill="#12243d"/>
+
+      <text x="85" y="29" font-size="11"
+        fill="#ff4c00" text-anchor="middle"
+        font-weight="bold">OILERS</text>
+    </svg>
+  </div>
+
+  <div id="shot"></div>
+  <div id="result"></div>
+</div>
+
+<div id="message">Press START to take the ice!</div>
+
+<div>
+  <button id="startBtn">START GAME</button>
+  <button id="saveBtn" class="quiet">
+    SAVE MY DATA (CSV)
+  </button>
+</div>
+
+<div class="controls">
+  <button id="leftBtn">← A : LEFT</button>
+  <button id="rightBtn">RIGHT : D →</button>
+</div>
+
+<p class="note">
+  Save left shots with A and right shots with D.
+  Ignore fake shots. Every 10 turns, the game
+  gets faster and you earn one extra life.
+</p>
+
+<script>
+// PSYCH 302/305 Week 9
+// Modified from the course starter game.
+
+const SETTINGS = {
+  title: "OILERS: Goalie Showdown 🏒",
+  stopChance: 0.30,
+  lives: 3,
+  turnsPerLevel: 10,
+  startTime: 1600,
+  speedUp: 0.86,
+  fastestTime: 550,
+  waitMin: 500,
+  waitMax: 1050,
+  pointsForSave: 10,
+  pointsForFake: 5,
+  sound: true
+};
+
+const stage = document.getElementById("stage");
+const shot = document.getElementById("shot");
+const levi = document.getElementById("levi");
+const message = document.getElementById("message");
+const result = document.getElementById("result");
+
+document.getElementById("title").textContent =
+  SETTINGS.title;
+
+let data = [];
+let playing = false;
+let turn = 0;
+let score = 0;
+let lives = SETTINGS.lives;
+let level = 1;
+let current = null;
+let shownAt = 0;
+let timer = null;
+let feedbackTimer = null;
+let audio = null;
+
+function timeOnScreen() {
+  return Math.max(
+    SETTINGS.fastestTime,
+    Math.round(
+      SETTINGS.startTime *
+      Math.pow(SETTINGS.speedUp, level - 1)
+    )
+  );
+}
+
+function beep(good) {
+  if (!SETTINGS.sound) return;
+
+  try {
+    audio = audio || new (
+      window.AudioContext || window.webkitAudioContext
+    )();
+
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+
+    osc.frequency.value = good ? 720 : 170;
+    gain.gain.value = 0.07;
+
+    osc.connect(gain);
+    gain.connect(audio.destination);
+
+    osc.start();
+    osc.stop(audio.currentTime + 0.14);
+  } catch (error) {
+    // The game still works if audio is unavailable.
+  }
+}
+
+function updateHud() {
+  document.getElementById("score").textContent = score;
+  document.getElementById("lives").textContent = lives;
+  document.getElementById("level").textContent = level;
+  document.getElementById("turns").textContent = turn;
+}
+
+function resetVisual() {
+  shot.style.display = "none";
+  shot.style.transition = "none";
+  shot.className = "";
+  shot.textContent = "";
+  levi.className = "";
+  result.className = "";
+  stage.classList.remove("good-flash", "bad-flash");
+}
+
+function startGame() {
+  clearTimeout(timer);
+  clearTimeout(feedbackTimer);
+
+  data = [];
+  turn = 0;
+  score = 0;
+  lives = SETTINGS.lives;
+  level = 1;
+  current = null;
+  playing = true;
+
+  resetVisual();
+  updateHud();
+
+  message.textContent = "Get ready, Levi!";
+  nextTurn();
+}
+
+function nextTurn() {
+  if (!playing) return;
+
+  current = null;
+  shot.style.display = "none";
+  shot.style.transition = "none";
+
+  const wait =
+    SETTINGS.waitMin +
+    Math.random() *
+    (SETTINGS.waitMax - SETTINGS.waitMin);
+
+  timer = setTimeout(showThing, wait);
+}
+
+function showThing() {
+  if (!playing) return;
+
+  turn++;
+
+  const fake = Math.random() < SETTINGS.stopChance;
+  const direction = fake
+    ? "fake"
+    : Math.random() < 0.5 ? "left" : "right";
+
+  current = {
+    kind: fake ? "stop" : "go",
+    direction: direction,
+    onScreen: timeOnScreen()
+  };
+
+  updateHud();
+
+  shot.style.transition = "none";
+  shot.style.display = "block";
+  shot.className = fake ? "fake" : "";
+  shot.textContent = fake ? "FAKE!" : "";
+
+  shot.style.left = "50%";
+  shot.style.top = "36%";
+  shot.style.transform =
+    "translate(-50%, -50%) scale(0.65)";
+
+  // Restart the animation from its initial position.
+  void shot.offsetWidth;
+
+  const duration = current.onScreen;
+
+  shot.style.transition =
+    `left ${duration}ms linear, ` +
+    `top ${duration}ms linear, ` +
+    `transform ${duration}ms linear`;
+
+  shot.style.left = fake
+    ? "50%"
+    : direction === "left" ? "30%" : "70%";
+
+  shot.style.top = "80%";
+  shot.style.transform =
+    "translate(-50%, -50%) scale(1.65)";
+
+  shownAt = performance.now();
+
+  timer = setTimeout(
+    () => endTurn(null),
+    current.onScreen
+  );
+}
+
+function endTurn(response) {
+  if (!playing || !current) return;
+
+  clearTimeout(timer);
+
+  const c = current;
+  current = null;
+
+  const rt = response
+    ? Math.round(performance.now() - shownAt)
+    : "";
+
+  const correct = c.kind === "stop"
+    ? response === null
+    : response === c.direction;
+
+  if (correct) {
+    score += c.kind === "stop"
+      ? SETTINGS.pointsForFake
+      : SETTINGS.pointsForSave;
+
+    message.textContent = c.kind === "stop"
+      ? "Great discipline! You ignored the fake."
+      : `WHAT A SAVE! ${rt} ms`;
+  } else {
+    lives--;
+
+    message.textContent = c.kind === "stop"
+      ? "You fell for the fake!"
+      : response === null
+        ? "GOAL! Too slow!"
+        : "GOAL! Wrong side!";
+  }
+
+  // Save data for the psychology experiment.
+  data.push({
+    turn: turn,
+    level: level,
+    kind: c.kind,
+    thing: c.kind === "stop" ? "FAKE" : "PUCK",
+    on_screen_ms: c.onScreen,
+    pressed: response ? 1 : 0,
+    rt_ms: rt,
+    correct: correct ? 1 : 0,
+    score: score,
+    shot_direction: c.direction,
+    response: response || "none",
+    lives_remaining: lives
+  });
+
+  shot.style.transition = "none";
+  shot.style.display = "none";
+
+  levi.className = response || "";
+
+  result.textContent = correct
+    ? c.kind === "stop" ? "NO BITE!" : "SAVE!"
+    : "GOAL!";
+
+  result.className =
+    "visible " + (correct ? "good" : "bad");
+
+  stage.classList.add(
+    correct ? "good-flash" : "bad-flash"
+  );
+
+  beep(correct);
+
+  // New gameplay feature: recover a life each level.
+  if (
+    turn % SETTINGS.turnsPerLevel === 0 &&
+    lives > 0
+  ) {
+    level++;
+    lives++;
+    message.textContent +=
+      ` Level ${level}! +1 life!`;
+  }
+
+  updateHud();
+
+  if (lives <= 0) {
+    playing = false;
+
+    message.textContent =
+      `Game over! Score ${score}, ` +
+      `level ${level}, ${turn} turns. ` +
+      `Save your data!`;
+
+    return;
+  }
+
+  feedbackTimer = setTimeout(() => {
+    levi.className = "";
+    result.className = "";
+
+    stage.classList.remove(
+      "good-flash",
+      "bad-flash"
+    );
+
+    nextTurn();
+  }, 420);
+}
+
+function respond(side) {
+  if (!playing) return;
+
+  if (!current) {
+    message.textContent = "Wait for the next shot!";
+    return;
+  }
+
+  endTurn(side);
+}
+
+function saveCsv() {
+  if (!data.length) {
+    message.textContent =
+      "Play at least one turn first.";
+    return;
+  }
+
+  const columns = Object.keys(data[0]);
+
+  const lines = [
+    columns.join(","),
+    ...data.map(row =>
+      columns.map(c => row[c]).join(",")
+    )
+  ];
+
+  const blob = new Blob(
+    [lines.join("\n") + "\n"],
+    { type: "text/csv" }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+
+  a.href = url;
+  a.download = "game-week09.csv";
+  a.click();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.getElementById("startBtn")
+  .addEventListener("click", e => {
+    e.currentTarget.blur();
+    startGame();
+  });
+
+document.getElementById("saveBtn")
+  .addEventListener("click", saveCsv);
+
+document.getElementById("leftBtn")
+  .addEventListener("click", () => respond("left"));
+
+document.getElementById("rightBtn")
+  .addEventListener("click", () => respond("right"));
+
+window.addEventListener("keydown", e => {
+  if (["KeyA", "KeyD", "ArrowLeft", "ArrowRight"]
+      .includes(e.code)) {
+
+    e.preventDefault();
+
+    if (e.repeat) return;
+
+    const side =
+      ["KeyA", "ArrowLeft"].includes(e.code)
+        ? "left"
+        : "right";
+
+    respond(side);
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<title>Focus Quest | Week 9</title>
+
+<style>
+:root {
+  --background: #171326;
+  --text: #f4efff;
+  --accent: #d6b45a;
+  --purple: #30244a;
+  --lavender: #bba5e8;
+  --green: #6ee7b7;
+  --red: #fb7185;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+}
+
+h1 {
+  margin: 20px 0 5px;
+  color: var(--accent);
+  font-size: 2.3rem;
+  letter-spacing: 1px;
+}
+
+#rules {
+  text-align: center;
+  color: var(--lavender);
+  margin: 5px 0 20px;
+}
+
+#hud {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 25px;
+  font-size: 1.1rem;
+  margin: 12px 0 20px;
+  padding: 14px 24px;
+  background: var(--purple);
+  border: 1px solid #55436f;
+  border-radius: 15px;
+}
+
+#hud b {
+  color: var(--accent);
+}
+
+#stage {
+  width: min(90vw, 520px);
+  height: 340px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #30244a, #211a35);
+  border: 2px solid #55436f;
+  display: grid;
+  place-items: center;
+  font-size: 115px;
+  user-select: none;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+}
+
+#stage.good-flash {
+  background: rgba(110, 231, 183, 0.3);
+  transform: scale(1.01);
+}
+
+#stage.bad-flash {
+  background: rgba(251, 113, 133, 0.3);
+}
+
+#message {
+  min-height: 2em;
+  margin: 18px 0;
+  font-size: 1.05rem;
+  text-align: center;
+  color: var(--lavender);
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: 12px 23px;
+  margin: 5px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--accent);
+  color: #211a35;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+button:hover {
+  opacity: 0.85;
+  transform: translateY(-2px);
+}
+
+button.quiet {
+  background: #403451;
+  color: var(--text);
+  border: 1px solid #75618e;
+}
+
+#instructions {
+  max-width: 520px;
+  text-align: center;
+  line-height: 1.6;
+  color: #c9bedc;
+  margin-top: 25px;
+  font-size: 0.9rem;
+}
+
+footer {
+  margin-top: 25px;
+  color: #8d7da8;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 480px) {
+  #stage {
+    height: 280px;
+    font-size: 90px;
+  }
+
+  #hud {
+    gap: 12px;
+    font-size: 0.95rem;
+    padding: 12px;
+  }
+
+  h1 {
+    font-size: 1.9rem;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<h1 id="title"></h1>
+
+<p id="rules"></p>
+
+<div id="hud">
+  <span>⭐ Score: <b id="score">0</b></span>
+  <span>❤️ Lives: <b id="lives">3</b></span>
+  <span>🏆 Level: <b id="level">1</b></span>
+</div>
+
+<div id="stage">🧠</div>
+
+<div id="message">
+  Press Start to begin your Focus Quest!
+</div>
+
+<div>
+  <button id="startBtn">Start Game</button>
+  <button id="saveBtn" class="quiet">Save My Data (CSV)</button>
+</div>
+
+<div id="instructions">
+  <strong>How to play:</strong><br>
+  🧠 Press SPACE or tap the screen when you see a brain.<br>
+  📱 Do NOT press when you see a phone.<br>
+  Earn points for correct responses. Avoid mistakes and
+  try to reach the highest level!
+</div>
+
+<footer>
+  PSYCH 302 / 305 · Week 9 Laboratory Project
+</footer>
+
+<script>
+
+// =====================================================
+// GAME SETTINGS
+// =====================================================
+
+const SETTINGS = {
+
+  title: "Focus Quest",
+
+  rules: "Press SPACE for a brain. Do NOT press for a phone.",
+
+  // Stimuli
+  goThings: ["🧠"],
+  stopThings: ["📱"],
+
+  // Game difficulty
+  stopChance: 0.35,
+  lives: 3,
+  turnsPerLevel: 10,
+
+  // Speed
+  startTime: 1000,
+  speedUp: 0.85,
+  fastestTime: 300,
+
+  // Waiting period
+  waitMin: 500,
+  waitMax: 1200,
+
+  // Points
+  pointsForCatch: 10,
+  pointsForStop: 5,
+
+  // Sound
+  sound: true
+};
+
+
+// =====================================================
+// SETUP
+// =====================================================
+
+const stage = document.getElementById("stage");
+const message = document.getElementById("message");
+
+document.getElementById("title").textContent = SETTINGS.title;
+document.getElementById("rules").textContent = SETTINGS.rules;
+document.getElementById("lives").textContent = SETTINGS.lives;
+
+let data = [];
+
+let playing = false;
+let turn = 0;
+let score = 0;
+let lives = SETTINGS.lives;
+let level = 1;
+
+let current = null;
+let shownAt = 0;
+let timer = null;
+
+let audio = null;
+
+
+// =====================================================
+// RANDOM STIMULUS
+// =====================================================
+
+function pick(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+
+// =====================================================
+// STIMULUS DISPLAY TIME
+// =====================================================
+
+function timeOnScreen() {
+
+  const time =
+    SETTINGS.startTime *
+    Math.pow(SETTINGS.speedUp, level - 1);
+
+  return Math.max(
+    SETTINGS.fastestTime,
+    Math.round(time)
+  );
+}
+
+
+// =====================================================
+// SOUND EFFECT
+// =====================================================
+
+function beep(good) {
+
+  if (!SETTINGS.sound) return;
+
+  try {
+
+    audio = audio || new AudioContext();
+
+    if (audio.state === "suspended") {
+      audio.resume();
+    }
+
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+
+    osc.frequency.value = good ? 880 : 180;
+    gain.gain.value = 0.08;
+
+    osc.connect(gain);
+    gain.connect(audio.destination);
+
+    osc.start();
+    osc.stop(audio.currentTime + 0.12);
+
+  } catch (error) {
+    console.log("Audio unavailable.");
+  }
+}
+
+
+// =====================================================
+// VISUAL FEEDBACK
+// =====================================================
+
+function flash(good) {
+
+  stage.classList.remove("good-flash", "bad-flash");
+
+  stage.classList.add(
+    good ? "good-flash" : "bad-flash"
+  );
+
+  setTimeout(() => {
+
+    stage.classList.remove(
+      "good-flash",
+      "bad-flash"
+    );
+
+  }, 200);
+}
+
+
+// =====================================================
+// UPDATE SCOREBOARD
+// =====================================================
+
+function updateHud() {
+
+  document.getElementById("score").textContent = score;
+  document.getElementById("lives").textContent = lives;
+  document.getElementById("level").textContent = level;
+
+}
+
+
+// =====================================================
+// START GAME
+// =====================================================
+
+function startGame() {
+
+  // Clear any previous game timer.
+  clearTimeout(timer);
+
+  data = [];
+
+  turn = 0;
+  score = 0;
+  lives = SETTINGS.lives;
+  level = 1;
+
+  current = null;
+  playing = true;
+
+  stage.textContent = "";
+  stage.classList.remove("good-flash", "bad-flash");
+
+  updateHud();
+
+  message.textContent = "Get ready! Focus carefully...";
+
+  nextTurn();
+}
+
+
+// =====================================================
+// NEXT TURN
+// =====================================================
+
+function nextTurn() {
+
+  if (!playing) return;
+
+  stage.textContent = "";
+  current = null;
+
+  const wait =
+    SETTINGS.waitMin +
+    Math.random() *
+    (SETTINGS.waitMax - SETTINGS.waitMin);
+
+  timer = setTimeout(showThing, wait);
+
+}
+
+
+// =====================================================
+// SHOW STIMULUS
+// =====================================================
+
+function showThing() {
+
+  if (!playing) return;
+
+  turn++;
+
+  const isStop = Math.random() < SETTINGS.stopChance;
+
+  current = {
+
+    kind: isStop ? "stop" : "go",
+
+    thing: isStop
+      ? pick(SETTINGS.stopThings)
+      : pick(SETTINGS.goThings),
+
+    onScreen: timeOnScreen()
+
+  };
+
+  stage.textContent = current.thing;
+
+  shownAt = performance.now();
+
+  timer = setTimeout(() => {
+
+    endTurn(false);
+
+  }, current.onScreen);
+
+}
+
+
+// =====================================================
+// END TURN AND RECORD DATA
+// =====================================================
+
+function endTurn(pressed) {
+
+  if (!playing || !current) return;
+
+  clearTimeout(timer);
+
+  const rt = pressed
+    ? Math.round(performance.now() - shownAt)
+    : "";
+
+  const correct =
+    (current.kind === "go") === pressed;
+
+  // Update score and lives.
+
+  if (correct) {
+
+    score += current.kind === "go"
+      ? SETTINGS.pointsForCatch
+      : SETTINGS.pointsForStop;
+
+    message.textContent =
+      current.kind === "go"
+        ? `Correct! Reaction time: ${rt} ms`
+        : "Excellent! You successfully withheld your response.";
+
+  } else {
+
+    lives--;
+
+    message.textContent =
+      current.kind === "go"
+        ? "Too slow! You missed the brain."
+        : "Oops! You pressed when you should have stopped.";
+
+  }
+
+  beep(correct);
+  flash(correct);
+
+
+  // Record every completed turn.
+
+  data.push({
+
+    turn: turn,
+
+    level: level,
+
+    kind: current.kind,
+
+    thing: current.thing,
+
+    on_screen_ms: current.onScreen,
+
+    pressed: pressed ? 1 : 0,
+
+    response_type: pressed
+      ? "pressed"
+      : "no_keypress",
+
+    rt_ms: rt,
+
+    correct: correct ? 1 : 0,
+
+    score: score
+
+  });
+
+
+  // Increase difficulty after every 10 turns.
+
+  if (turn % SETTINGS.turnsPerLevel === 0) {
+
+    level++;
+
+    message.textContent += ` Level ${level}!`;
+
+  }
+
+  updateHud();
+
+  current = null;
+
+
+  // Check game over.
+
+  if (lives <= 0) {
+
+    playing = false;
+
+    stage.textContent = "🏁";
+
+    message.textContent =
+      `Game over! Score: ${score}. ` +
+      `Level: ${level}. Turns: ${turn}. Save your data!`;
+
+    return;
+
+  }
+
+  nextTurn();
+
+}
+
+
+// =====================================================
+// PLAYER RESPONSE
+// =====================================================
+
+function press() {
+
+  if (!playing) return;
+
+  if (!current) {
+
+    message.textContent =
+      "Too early! Wait for the stimulus.";
+
+    return;
+
+  }
+
+  endTurn(true);
+
+}
+
+
+// =====================================================
+// SAVE DATA AS CSV
+// =====================================================
+
+function saveCsv() {
+
+  if (!data.length) {
+
+    message.textContent =
+      "Nothing to save yet. Play the game first.";
+
+    return;
+
+  }
+
+  const columns = Object.keys(data[0]);
+
+  const escapeCsv = (value) => {
+
+    const text = String(value);
+
+    return /[",\n]/.test(text)
+      ? `"${text.replace(/"/g, '""')}"`
+      : text;
+
+  };
+
+  const lines = [
+
+    columns.join(","),
+
+    ...data.map(row =>
+      columns.map(column =>
+        escapeCsv(row[column])
+      ).join(",")
+    )
+
+  ];
+
+  const csv = lines.join("\n") + "\n";
+
+  const blob = new Blob(
+    [csv],
+    { type: "text/csv;charset=utf-8;" }
+  );
+
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "game-week09.csv";
+
+  document.body.appendChild(link);
+
+  link.click();
+
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  message.textContent =
+    "Your data has been downloaded successfully!";
+
+}
+
+
+// =====================================================
+// BUTTON EVENTS
+// =====================================================
+
+document
+  .getElementById("startBtn")
+  .addEventListener("click", (event) => {
+
+    event.target.blur();
+
+    startGame();
+
+  });
+
+
+document
+  .getElementById("saveBtn")
+  .addEventListener("click", saveCsv);
+
+
+// =====================================================
+// MOUSE / TOUCH RESPONSE
+// =====================================================
+
+stage.addEventListener("pointerdown", press);
+
+
+// =====================================================
+// KEYBOARD RESPONSE
+// =====================================================
+
+window.addEventListener("keydown", (event) => {
+
+  if (event.code === "Space") {
+
+    event.preventDefault();
+
+    if (!event.repeat) {
+      press();
+    }
+
+  }
+
+});
+
+</script>
+
+</body>
+</html>
