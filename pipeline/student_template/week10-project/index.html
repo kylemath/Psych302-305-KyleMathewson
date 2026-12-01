@@ -3,315 +3,372 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Picture–Word Interference | PSYCH 302/305</title>
+  <title>Cognitive Interference Laboratory | PSYCH 302/305</title>
   <style>
-    :root {
-      color-scheme: light;
-      --ink: #202a35;
-      --muted: #687582;
-      --paper: #f5f6f2;
-      --card: #ffffff;
-      --blue: #315c75;
-      --blue-dark: #22465c;
-      --line: #dfe5e5;
-      --mint: #eaf3ef;
-      --coral: #bd654f;
-    }
+    :root{color-scheme:light;--ink:#202a35;--muted:#687582;--paper:#f5f6f2;--card:#fff;--blue:#315c75;--blue-dark:#22465c;--line:#dfe5e5;--mint:#eaf3ef;--coral:#bd654f;--green:#3b8765}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5}
+    .page{width:min(940px,calc(100% - 32px));margin:auto;padding:32px 0 48px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:34px}.course{color:var(--muted);font-size:.86rem;letter-spacing:.04em}.badge{border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--blue);font-size:.8rem;font-weight:650}
+    h1{margin:0;font-size:clamp(1.8rem,4vw,2.65rem);line-height:1.12;letter-spacing:-.04em}h2{margin:0 0 10px;font-size:1.25rem}h3{margin:20px 0 8px;font-size:1rem}p{margin:0 0 14px}.intro{max-width:700px;color:var(--muted);margin:12px 0 26px}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 14px 40px rgb(31 49 58 / 6%);padding:clamp(22px,5vw,38px)}.screen[hidden]{display:none}.instructions{color:#46535e}.key-row{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 26px}.key-hint{display:inline-flex;align-items:center;gap:9px;border-radius:12px;background:#f3f6f5;padding:9px 13px;font-size:.92rem}kbd{min-width:30px;border:1px solid #cbd5d6;border-bottom-width:3px;border-radius:7px;background:white;padding:2px 7px;text-align:center;font:700 .9rem ui-monospace,monospace}
+    button{border:0;border-radius:11px;background:var(--blue);color:white;padding:12px 19px;font:inherit;font-weight:700;cursor:pointer;transition:background .15s ease,transform .15s ease}button:hover{background:var(--blue-dark);transform:translateY(-1px)}button:focus-visible{outline:3px solid #92b9ca;outline-offset:3px}.button-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.secondary-button{background:#edf2f2;color:var(--blue-dark)}.secondary-button:hover{background:#dfe9e9}
+    .trial-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}.trial-count{color:var(--muted);font-size:.9rem}.timer{display:inline-block;margin-bottom:16px;padding:8px 12px;border-radius:10px;background:var(--mint);color:var(--blue-dark);font-variant-numeric:tabular-nums;font-weight:750}.stimulus{min-height:300px;display:grid;place-items:center;position:relative;overflow:hidden;border:1px solid #e7ece8;border-radius:16px;background:linear-gradient(145deg,#fbfcfa,#f1f6f2)}.animal{font-size:clamp(7rem,22vw,11rem);line-height:1;filter:drop-shadow(0 8px 9px rgb(36 54 60 / 10%))}.word{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);padding:7px 15px;border-radius:9px;background:white;box-shadow:0 4px 16px rgb(31 49 58 / 9%);font-size:clamp(1.25rem,4vw,1.7rem);font-weight:800;letter-spacing:.13em}.prompt{margin-top:17px;color:var(--muted);text-align:center;font-size:.94rem}.prompt strong{color:var(--ink)}
+    .flanker{font-size:clamp(2.2rem,8vw,4.5rem);font-weight:800;letter-spacing:.18em;white-space:nowrap}.summary-list{display:grid;gap:10px;margin:20px 0 24px}.summary-row{display:flex;justify-content:space-between;gap:16px;padding:12px 14px;border-radius:10px;background:#f5f7f5}.summary-row span:last-child{font-variant-numeric:tabular-nums;font-weight:750}.small-note{color:var(--muted);font-size:.86rem}.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:20px 0}.metric{padding:14px;border:1px solid var(--line);border-radius:12px;background:#fbfcfb}.metric-label{display:block;color:var(--muted);font-size:.82rem}.metric-value{display:block;margin-top:3px;font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums}.progress-track{height:12px;overflow:hidden;border-radius:999px;background:#e8eeeb}.progress-fill{height:100%;border-radius:inherit;background:var(--green);transition:width .2s ease}.progress-meta{display:flex;justify-content:space-between;gap:10px;margin:7px 0 14px;color:var(--muted);font-size:.86rem}.performance-label{font-weight:700;color:var(--blue-dark)}
+    .chart{display:grid;gap:12px;margin:16px 0 22px}.chart-row{display:grid;grid-template-columns:minmax(145px,190px) 1fr 74px;align-items:center;gap:10px;font-size:.9rem}.chart-label{color:#46535e}.chart-track{height:18px;border-radius:5px;background:#edf1ef;overflow:hidden}.chart-bar{height:100%;border-radius:5px;background:#5b8497;min-width:0}.chart-value{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}.table-wrap{overflow-x:auto}.csv-preview{border-collapse:collapse;width:100%;font-size:.85rem}.csv-preview th,.csv-preview td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}.csv-preview th{color:var(--muted);font-weight:650}footer{margin-top:20px;color:var(--muted);text-align:center;font-size:.82rem}
+    @media(max-width:520px){.page{width:min(100% - 22px,940px);padding-top:22px}header{align-items:flex-start;margin-bottom:25px}.badge{white-space:nowrap}.stimulus{min-height:260px}.chart-row{grid-template-columns:115px 1fr 62px;gap:7px;font-size:.8rem}.flanker{letter-spacing:.08em}}
 
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: var(--paper);
-      color: var(--ink);
-      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      line-height: 1.5;
-    }
-
-    .page {
-      width: min(900px, calc(100% - 32px));
-      margin: 0 auto;
-      padding: 32px 0 48px;
-    }
-
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 34px;
-    }
-
-    .course { color: var(--muted); font-size: .86rem; letter-spacing: .04em; }
-    .badge { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; color: var(--blue); font-size: .8rem; font-weight: 650; }
-    h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.65rem); line-height: 1.12; letter-spacing: -.04em; }
-    h2 { margin: 0 0 10px; font-size: 1.25rem; }
-    p { margin: 0 0 14px; }
-    .intro { max-width: 650px; color: var(--muted); margin: 12px 0 26px; }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      box-shadow: 0 14px 40px rgb(31 49 58 / 6%);
-      padding: clamp(22px, 5vw, 38px);
-    }
-
-    .screen[hidden] { display: none; }
-    .instructions { color: #46535e; }
-    .key-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 26px; }
-    .key-hint { display: inline-flex; align-items: center; gap: 9px; border-radius: 12px; background: #f3f6f5; padding: 9px 13px; font-size: .92rem; }
-    kbd { min-width: 30px; border: 1px solid #cbd5d6; border-bottom-width: 3px; border-radius: 7px; background: white; padding: 2px 7px; text-align: center; font: 700 .9rem ui-monospace, monospace; }
-
-    button {
-      border: 0;
-      border-radius: 11px;
-      background: var(--blue);
-      color: white;
-      padding: 12px 19px;
-      font: inherit;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background .15s ease, transform .15s ease;
-    }
-    button:hover { background: var(--blue-dark); transform: translateY(-1px); }
-    button:focus-visible { outline: 3px solid #92b9ca; outline-offset: 3px; }
-
-    .trial-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
-    .trial-count { color: var(--muted); font-size: .9rem; }
-    .timer { padding: 8px 12px; border-radius: 10px; background: var(--mint); color: var(--blue-dark); font-variant-numeric: tabular-nums; font-weight: 750; }
-    .stimulus {
-      min-height: 300px;
-      display: grid;
-      place-items: center;
-      position: relative;
-      overflow: hidden;
-      border: 1px solid #e7ece8;
-      border-radius: 16px;
-      background: linear-gradient(145deg, #fbfcfa, #f1f6f2);
-    }
-    .animal { font-size: clamp(7rem, 22vw, 11rem); line-height: 1; filter: drop-shadow(0 8px 9px rgb(36 54 60 / 10%)); }
-    .word {
-      position: absolute;
-      left: 50%;
-      bottom: 24px;
-      transform: translateX(-50%);
-      padding: 7px 15px;
-      border-radius: 9px;
-      background: white;
-      box-shadow: 0 4px 16px rgb(31 49 58 / 9%);
-      font-size: clamp(1.25rem, 4vw, 1.7rem);
-      font-weight: 800;
-      letter-spacing: .13em;
-    }
-    .prompt { margin-top: 17px; color: var(--muted); text-align: center; font-size: .94rem; }
-    .prompt strong { color: var(--ink); }
-
-    .feedback { margin-top: 20px; }
-    .feedback-box { border-radius: 13px; background: #f2f6f5; padding: 17px 19px; }
-    .feedback-box.correct { border-left: 4px solid #3b8765; }
-    .feedback-box.incorrect { border-left: 4px solid var(--coral); }
-    .feedback-title { margin-bottom: 3px; font-size: 1.08rem; font-weight: 800; }
-    .feedback-detail { color: var(--muted); font-size: .94rem; }
-    .feedback-actions { margin-top: 16px; }
-    .summary-list { display: grid; gap: 10px; margin: 20px 0 24px; }
-    .summary-row { display: flex; justify-content: space-between; gap: 16px; padding: 12px 14px; border-radius: 10px; background: #f5f7f5; }
-    .summary-row span:last-child { font-variant-numeric: tabular-nums; font-weight: 750; }
-    .small-note { color: var(--muted); font-size: .86rem; }
-    footer { margin-top: 20px; color: var(--muted); text-align: center; font-size: .82rem; }
-
-    @media (max-width: 520px) {
-      .page { width: min(100% - 22px, 900px); padding-top: 22px; }
-      header { align-items: flex-start; margin-bottom: 25px; }
-      .badge { white-space: nowrap; }
-      .stimulus { min-height: 260px; }
-    }
+    /* Trial-only presentation: the welcome and results cards retain their normal layout. */
+    body.trial-active{min-height:100vh;overflow:hidden;background:#f4f7f6}
+    body.trial-active .page{width:100vw;height:100vh;min-height:100vh;max-width:none;margin:0;padding:0}
+    body.trial-active header,body.trial-active main.page>h1,body.trial-active main.page>.intro{display:none}
+    body.trial-active #trial-screen{position:fixed;inset:0;width:100vw;height:100vh;min-height:100vh;margin:0;padding:clamp(20px,3vh,36px) clamp(24px,5vw,80px);border:0;border-radius:0;box-shadow:none;background:#f4f7f6;display:grid;grid-template-rows:auto 1fr auto;gap:12px;overflow:hidden}
+    body.trial-active #trial-screen[hidden]{display:none}
+    body.trial-active .trial-top{width:min(1400px,100%);margin:0 auto;display:grid;grid-template-columns:1fr auto auto;grid-template-areas:"title count timer" "progress progress progress";align-items:center;gap:8px 18px}
+    body.trial-active #trial-heading{grid-area:title;margin:0;font-size:clamp(1.1rem,2vw,1.45rem)}
+    body.trial-active .trial-count{grid-area:count;text-align:right;font-size:.95rem;font-variant-numeric:tabular-nums}
+    .trial-progress{grid-area:progress;height:7px;overflow:hidden;border-radius:999px;background:#e0e8e5}
+    .trial-progress-fill{height:100%;width:0;border-radius:inherit;background:#5b8497;transition:none}
+    body.trial-active .trial-stage{position:relative;width:min(1400px,100%);height:100%;min-height:0;margin:auto;display:grid;place-items:center}
+    body.trial-active .timer{position:static;grid-area:timer;justify-self:end;margin:0;background:#eaf3ef;color:#3d5966;font-size:.92rem;font-weight:650}
+    body.trial-active .stimulus{width:min(100%,1160px);height:100%;min-height:0;display:flex;align-items:center;justify-content:center;gap:clamp(28px,5vw,76px);overflow:visible;border:0;border-radius:0;background:transparent}
+    body.trial-active #stimulus.picture-word-stimulus{flex-direction:column;gap:clamp(16px,2.5vh,26px)}
+    body.trial-active #stimulus.picture-word-stimulus .word{order:-1}
+    body.trial-active .animal-photo{display:block;width:min(42vw,520px,56vh);height:auto;aspect-ratio:1;object-fit:cover;object-position:center;border-radius:16px;box-shadow:0 10px 30px rgb(31 49 58 / 8%);background:#e9e5e1}
+    body.trial-active .animal-photo[hidden]{display:none}
+    body.trial-active .word{position:static;left:auto;bottom:auto;transform:none;display:block;flex:none;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#263641;font-size:clamp(4rem,6vw,5rem);line-height:1;font-weight:750;letter-spacing:.08em}
+    body.trial-active .word[hidden]{display:none}
+    body.trial-active .prompt{width:min(1400px,100%);margin:0 auto;padding:12px 0 2px;text-align:center;color:#52636d;font-size:clamp(.95rem,1.5vw,1.08rem)}
+    body.trial-active .prompt strong{font-weight:700;color:#263641}
+    body.trial-active .flanker{display:flex;align-items:center;justify-content:center;gap:clamp(10px,2.1vw,30px);width:100%;font-size:clamp(6rem,11vw,10rem);line-height:1;font-weight:650;letter-spacing:0;color:#263641;font-variant-numeric:tabular-nums;white-space:nowrap}
+    body.trial-active .flanker[hidden]{display:none}
+    @media(max-width:900px){body.trial-active #trial-screen{padding:18px 24px}body.trial-active .animal-photo{width:min(44vw,440px,48vh)}body.trial-active .stimulus{gap:clamp(18px,4vw,44px)}body.trial-active .word{font-size:clamp(4rem,6vw,4.2rem)}}
+    @media(max-width:640px){body.trial-active{overflow:auto}body.trial-active #trial-screen{position:fixed;inset:0;height:100dvh;min-height:520px;padding:16px 16px 18px;grid-template-rows:auto 1fr auto;gap:8px}body.trial-active .trial-top{grid-template-columns:1fr auto;grid-template-areas:"title timer" "count count" "progress progress";gap:4px}body.trial-active .trial-count{text-align:left}body.trial-active .timer{font-size:.8rem;padding:6px 9px}body.trial-active .stimulus{flex-direction:column;gap:18px}body.trial-active .animal-photo{width:min(68vw,360px,38vh)}body.trial-active .word{font-size:clamp(2.6rem,12vw,4rem)}body.trial-active .flanker{font-size:clamp(3.2rem,13vw,6rem);gap:clamp(4px,2vw,12px)}body.trial-active .prompt{font-size:.9rem}}
   </style>
 </head>
 <body>
   <main class="page">
-    <header>
-      <div class="course">PSYCH 302 / 305 · INDIVIDUAL RESEARCH PROJECT</div>
-      <div class="badge">Prototype</div>
-    </header>
-
-    <h1>Picture–word interference</h1>
-    <p class="intro">A short demonstration of how a written animal name can agree or disagree with the picture you are identifying.</p>
+    <header><div class="course">PSYCH 302 / 305 · INDIVIDUAL RESEARCH PROJECT</div><div class="badge">Cognitive Interference Laboratory</div></header>
+    <h1>Cognitive Interference Laboratory</h1>
+    <p class="intro">Two brief tasks examine how conflicting information affects response speed and accuracy. Your responses stay in this browser page and can be downloaded as a CSV.</p>
 
     <section class="card screen" id="start-screen" aria-labelledby="start-title">
       <h2 id="start-title">Before you begin</h2>
       <div class="instructions">
-        <p>You will see an animal picture and an animal name at the same time. Identify the animal in the <strong>picture</strong> as quickly and accurately as you can. Ignore the written word.</p>
-        <p>This demonstration has two trials: one where the word matches the picture and one where it does not. The timer begins when each stimulus appears.</p>
+        <p>First, identify the animal shown in the picture and ignore the written word. Then, identify the direction of the middle arrow and ignore the surrounding arrows.</p>
+        <p>Each task begins with practice trials followed by 20 scored trials. Respond as quickly and accurately as you can. A trial ends after 5 seconds without a response. No correctness or point feedback is shown during the tasks.</p>
+        <p>Scores summarize correct scored responses only. Reaction time and accuracy are scientific measures and are reported separately from points.</p>
       </div>
-      <div class="key-row" aria-label="Response keys">
-        <span class="key-hint"><kbd>D</kbd> Dog</span>
-        <span class="key-hint"><kbd>C</kbd> Cat</span>
-      </div>
-      <button id="start-button" type="button">Start the two trials</button>
+      <div class="key-row" aria-label="Response keys"><span class="key-hint"><kbd>D</kbd> Dog</span><span class="key-hint"><kbd>C</kbd> Cat</span><span class="key-hint"><kbd>L</kbd> Left</span><span class="key-hint"><kbd>R</kbd> Right</span></div>
+      <button id="start-button" type="button">Begin practice</button>
     </section>
 
     <section class="card screen" id="trial-screen" aria-labelledby="trial-heading" hidden>
-      <div class="trial-top">
-        <h2 id="trial-heading">Identify the pictured animal</h2>
-        <div class="trial-count" id="trial-count">Trial 1 of 2</div>
-      </div>
-      <div class="timer" role="timer" aria-live="off">Time: <span id="timer-value">0</span> ms</div>
-      <div class="stimulus" aria-label="Animal picture and written animal name">
-        <div class="animal" id="animal-picture" aria-hidden="true">🐕</div>
-        <div class="word" id="animal-word">DOG</div>
-      </div>
-      <p class="prompt">Identify the <strong>picture</strong>: press <strong>D</strong> for Dog or <strong>C</strong> for Cat.</p>
+      <div class="trial-top"><h2 id="trial-heading">Identify the pictured animal</h2><div class="trial-count" id="trial-count"></div><div class="timer" role="timer" aria-live="off">Time: <span id="timer-value">0</span> ms</div><div class="trial-progress" role="progressbar" aria-label="Trials in this block" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="trial-progress-fill" id="trial-progress-fill"></div></div></div>
+      <div class="trial-stage">
+      <div class="stimulus" id="stimulus" aria-label="Task stimulus"><img class="animal-photo" id="animal-picture" alt="" decoding="async"><div class="word" id="animal-word"></div><div class="flanker" id="arrow-stimulus" hidden aria-hidden="true"></div></div></div>
+      <p class="prompt" id="response-prompt"></p>
     </section>
 
-    <section class="card screen" id="feedback-screen" aria-labelledby="feedback-heading" hidden>
-      <h2 id="feedback-heading">Trial result</h2>
-      <div class="feedback" id="feedback-content" aria-live="polite"></div>
-      <div class="feedback-actions"><button id="next-button" type="button">Continue</button></div>
+    <section class="card screen" id="transition-screen" aria-labelledby="transition-heading" hidden>
+      <h2 id="transition-heading"></h2><p id="transition-copy"></p><div class="key-row" id="transition-keys"></div><button id="transition-button" type="button">Continue</button>
+    </section>
+
+    <section class="card screen" id="task-summary-screen" aria-labelledby="task-summary-heading" hidden>
+      <h2 id="task-summary-heading"></h2><p class="small-note" id="task-summary-note"></p><div class="metric-grid" id="task-metrics"></div><div id="task-accuracy"></div><div class="summary-list" id="task-rt-list"></div><div class="button-row"><button id="task-next-button" type="button">Continue</button><button class="secondary-button" id="task-csv-button" type="button">Download trial CSV</button></div>
     </section>
 
     <section class="card screen" id="summary-screen" aria-labelledby="summary-heading" hidden>
-      <h2 id="summary-heading">Demonstration complete</h2>
-      <p>You finished both example trials. Here are your results:</p>
-      <div class="summary-list" id="summary-list"></div>
-      <p class="small-note">This prototype keeps results in this browser page only; it does not save or send your responses.</p>
-      <button id="restart-button" type="button">Run again</button>
+      <h2 id="summary-heading">Experiment complete</h2><p>Performance scores are based on correct scored responses. Reaction-time comparisons use correct scored trials only; accuracy and reaction time remain separate scientific measures.</p>
+      <div class="metric-grid" id="final-metrics"></div><div id="final-accuracy"></div><h3>Correct-trial reaction-time comparison</h3><div class="chart" id="rt-chart" role="img" aria-label="Average reaction times for correct trials in congruent and incongruent conditions"></div><p class="small-note" id="interference-note"></p>
+      <div class="button-row"><button id="csv-button" type="button">Download all trial data (CSV)</button><button class="secondary-button" id="restart-button" type="button">Run again</button></div>
+      <p class="small-note">The CSV includes each actual practice and scored trial. Practice rows are marked and excluded from the displayed experimental results.</p>
     </section>
-
-    <footer>Picture–word task · Two example trials · Results are not stored</footer>
+    <footer>Responses are held in this page only · Trial-level data are not uploaded</footer>
   </main>
 
   <script>
-    // Each trial pairs the pictured animal (the correct answer) with a word.
-    // The first is congruent; the second is incongruent.
-    const trials = [
-      { picture: "dog", word: "DOG", congruency: "Congruent" },
-      { picture: "cat", word: "DOG", congruency: "Incongruent" }
-    ];
+    (() => {
+      "use strict";
+      const TRIAL_TIMEOUT_MS = 5000;
+      const PRACTICE_TRIALS_PER_TASK = 4;
+      const SCORED_TRIALS_PER_TASK = 20;
+      const POINTS_PER_CORRECT = 10;
+      const tasks = [
+        { id: "picture_word", name: "Picture–word interference", kind: "picture", keys: ["d", "c"], prompt: "Identify the pictured animal: D for Dog or C for Cat." },
+        { id: "arrow_flanker", name: "Arrow flanker interference", kind: "flanker", keys: ["l", "r"], prompt: "Identify the direction of the middle arrow: L for Left or R for Right." }
+      ];
+      const animalInfo = { dog: { key: "d", label: "Dog" }, cat: { key: "c", label: "Cat" } };
+      const animalImagePaths = { dog: "dog-stimulus.png", cat: "cat-stimulus.png" };
+      const preloadedAnimalImages = Object.fromEntries(Object.entries(animalImagePaths).map(([animal, path]) => {
+        const image = new Image();
+        image.src = path;
+        return [animal, image];
+      }));
+      const screens = Object.fromEntries(["start-screen", "trial-screen", "transition-screen", "task-summary-screen", "summary-screen"].map(id => [id, document.getElementById(id)]));
+      const $ = id => document.getElementById(id);
+      let taskIndex = 0;
+      let phase = "practice";
+      let trials = [];
+      let currentTrialIndex = 0;
+      let trialStartTime = 0;
+      let timerInterval = null;
+      let timeoutHandle = null;
+      let acceptingResponse = false;
+      let awaitingNext = false;
+      let attemptId = 0;
+      let results = [];
 
-    const animalInfo = {
-      dog: { emoji: "🐕", key: "d", label: "Dog" },
-      cat: { emoji: "🐈", key: "c", label: "Cat" }
-    };
-
-    const startScreen = document.getElementById("start-screen");
-    const trialScreen = document.getElementById("trial-screen");
-    const feedbackScreen = document.getElementById("feedback-screen");
-    const summaryScreen = document.getElementById("summary-screen");
-    const timerValue = document.getElementById("timer-value");
-
-    let currentTrialIndex = 0;
-    let trialStartTime = 0;
-    let timerInterval = null;
-    let acceptingResponse = false;
-    const results = [];
-
-    // Show one screen at a time, so the response task stays clear.
-    function showScreen(screenToShow) {
-      [startScreen, trialScreen, feedbackScreen, summaryScreen].forEach((screen) => {
-        screen.hidden = screen !== screenToShow;
-      });
-    }
-
-    function startExperiment() {
-      currentTrialIndex = 0;
-      results.length = 0;
-      showTrial();
-    }
-
-    function showTrial() {
-      const trial = trials[currentTrialIndex];
-      const animal = animalInfo[trial.picture];
-
-      document.getElementById("trial-count").textContent = `Trial ${currentTrialIndex + 1} of ${trials.length}`;
-      document.getElementById("animal-picture").textContent = animal.emoji;
-      document.getElementById("animal-picture").setAttribute("aria-label", `${animal.label} picture`);
-      document.getElementById("animal-word").textContent = trial.word;
-      timerValue.textContent = "0";
-      showScreen(trialScreen);
-
-      // performance.now() uses a high-resolution clock for millisecond timing.
-      trialStartTime = performance.now();
-      acceptingResponse = true;
-      clearInterval(timerInterval);
-      timerInterval = setInterval(() => {
-        const elapsed = performance.now() - trialStartTime;
-        timerValue.textContent = String(Math.floor(elapsed));
-      }, 10);
-    }
-
-    function recordResponse(key) {
-      if (!acceptingResponse) return;
-
-      const responseTime = performance.now() - trialStartTime;
-      acceptingResponse = false;
-      clearInterval(timerInterval);
-
-      const trial = trials[currentTrialIndex];
-      const animal = animalInfo[trial.picture];
-      const correct = key === animal.key;
-      const result = {
-        congruency: trial.congruency,
-        picture: animal.label,
-        word: trial.word,
-        correct,
-        response: key.toUpperCase(),
-        reactionTime: Math.round(responseTime)
-      };
-      results.push(result);
-      showFeedback(result);
-    }
-
-    function showFeedback(result) {
-      const feedbackContent = document.getElementById("feedback-content");
-      const status = result.correct ? "Correct" : "Incorrect";
-      const responseLabel = result.response === "D" ? "Dog" : "Cat";
-      feedbackContent.innerHTML = `
-        <div class="feedback-box ${result.correct ? "correct" : "incorrect"}">
-          <div class="feedback-title">${status}</div>
-          <div class="feedback-detail">You chose ${responseLabel}. The picture was ${result.picture.toLowerCase()} and the word was ${result.word} (${result.congruency.toLowerCase()}).</div>
-          <div class="feedback-detail">Reaction time: <strong>${result.reactionTime} ms</strong></div>
-        </div>`;
-
-      const nextButton = document.getElementById("next-button");
-      nextButton.textContent = currentTrialIndex + 1 < trials.length ? "Next trial" : "See results";
-      showScreen(feedbackScreen);
-      nextButton.focus();
-    }
-
-    function continueExperiment() {
-      currentTrialIndex += 1;
-      if (currentTrialIndex < trials.length) {
+      function showScreen(screen) {
+        Object.values(screens).forEach(node => { node.hidden = node !== screen; });
+        document.body.classList.toggle("trial-active", screen === screens["trial-screen"]);
+      }
+      function shuffle(items) {
+        const shuffled = items.slice();
+        for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+        return shuffled;
+      }
+      function makeTrials(task, count, isPractice) {
+        if (task.kind === "picture") {
+          const pictureWordCells = [
+            { picture: "dog", word: "DOG", congruency: "Congruent" },
+            { picture: "dog", word: "CAT", congruency: "Incongruent" },
+            { picture: "cat", word: "CAT", congruency: "Congruent" },
+            { picture: "cat", word: "DOG", congruency: "Incongruent" }
+          ];
+          const trialsPerCell = count / pictureWordCells.length;
+          const pictureTrials = shuffle(pictureWordCells.flatMap(cell =>
+            Array.from({length: trialsPerCell}, () => ({...cell}))
+          ));
+          return pictureTrials.map(({picture, word, congruency}, index) => ({
+            taskId: task.id, taskName: task.name, phase: isPractice ? "practice" : "scored",
+            trialNumber: index + 1, congruency,
+            target: animalInfo[picture].label, stimulus: `${picture.toUpperCase()} picture / ${word}`,
+            word, picture, correctKey: animalInfo[picture].key
+          }));
+        }
+        const perCell = count / 4;
+        const conditions = [];
+        ["Congruent", "Incongruent"].forEach(congruency => [0, 1].forEach(targetIndex => {
+          for (let n = 0; n < perCell; n++) conditions.push({ congruency, targetIndex });
+        }));
+        return shuffle(conditions).map(({ congruency, targetIndex }, index) => {
+          const target = task.kind === "picture" ? ["dog", "cat"][targetIndex] : ["left", "right"][targetIndex];
+          const conflict = congruency === "Incongruent";
+          if (task.kind === "picture") {
+            const word = conflict ? (target === "dog" ? "CAT" : "DOG") : target.toUpperCase();
+            return { taskId: task.id, taskName: task.name, phase: isPractice ? "practice" : "scored", trialNumber: index + 1, congruency, target: target[0].toUpperCase() + target.slice(1), stimulus: `${target.toUpperCase()} picture / ${word}`, word, picture: target, correctKey: animalInfo[target].key };
+          }
+          const direction = target === "left" ? "←" : "→";
+          const other = target === "left" ? "→" : "←";
+          const arrows = conflict ? `${other}${other}${direction}${other}${other}` : `${direction}${direction}${direction}${direction}${direction}`;
+          return { taskId: task.id, taskName: task.name, phase: isPractice ? "practice" : "scored", trialNumber: index + 1, congruency, target: target[0].toUpperCase() + target.slice(1), stimulus: arrows, arrows, correctKey: target === "left" ? "l" : "r" };
+        });
+      }
+      function startExperiment() {
+        attemptId++;
+        const thisAttempt = attemptId;
+        clearTrialTimers();
+        taskIndex = 0; phase = "practice"; currentTrialIndex = 0; results = [];
+        const imagesReady = Object.values(preloadedAnimalImages).map(image => {
+          if (image.decode) return image.decode().catch(() => {});
+          if (image.complete) return Promise.resolve();
+          return new Promise(resolve => {
+            image.addEventListener("load", resolve, {once: true});
+            image.addEventListener("error", resolve, {once: true});
+          });
+        });
+        Promise.all(imagesReady).then(() => {
+          if (thisAttempt === attemptId) beginPhase();
+        });
+      }
+      function beginPhase() {
+        const task = tasks[taskIndex];
+        const count = phase === "practice" ? PRACTICE_TRIALS_PER_TASK : SCORED_TRIALS_PER_TASK;
+        trials = makeTrials(task, count, phase === "practice");
+        currentTrialIndex = 0;
         showTrial();
-      } else {
-        showSummary();
       }
-    }
-
-    function showSummary() {
-      const summaryList = document.getElementById("summary-list");
-      summaryList.innerHTML = results.map((result, index) => `
-        <div class="summary-row">
-          <span>Trial ${index + 1} · ${result.congruency} · ${result.picture} picture / ${result.word}</span>
-          <span>${result.reactionTime} ms${result.correct ? " · correct" : " · incorrect"}</span>
-        </div>`).join("");
-      showScreen(summaryScreen);
-    }
-
-    // Ignore unrelated keys and uppercase/lowercase differences.
-    document.addEventListener("keydown", (event) => {
-      if (!acceptingResponse) return;
-      const key = event.key.toLowerCase();
-      if (key === "d" || key === "c") {
+      function showTrial() {
+        const trial = trials[currentTrialIndex];
+        const task = tasks[taskIndex];
+        $("trial-heading").textContent = task.name;
+        $("trial-count").textContent = `${phase === "practice" ? "Practice" : "Scored trial"} ${currentTrialIndex + 1} of ${trials.length}`;
+        const progress = Math.round((currentTrialIndex + 1) / trials.length * 100);
+        $("trial-progress-fill").style.width = `${progress}%`;
+        $("trial-screen").querySelector(".trial-progress").setAttribute("aria-valuenow", String(progress));
+        $("response-prompt").textContent = task.prompt;
+        $("timer-value").textContent = "0";
+        $("animal-picture").hidden = task.kind !== "picture";
+        $("animal-word").hidden = task.kind !== "picture";
+        $("arrow-stimulus").hidden = task.kind !== "flanker";
+        $("stimulus").classList.toggle("picture-word-stimulus", task.kind === "picture");
+        if (task.kind === "picture") {
+          const animal = animalInfo[trial.picture];
+          $("animal-picture").src = animalImagePaths[trial.picture];
+          $("animal-picture").alt = `${animal.label} picture`;
+          $("animal-word").textContent = trial.word;
+          $("stimulus").setAttribute("aria-label", `${animal.label} picture and word ${trial.word}`);
+        } else {
+          $("arrow-stimulus").replaceChildren(...trial.arrows.split("").map(arrow => {
+            const arrowElement = document.createElement("span");
+            arrowElement.textContent = arrow;
+            return arrowElement;
+          }));
+          $("stimulus").setAttribute("aria-label", `Arrows ${trial.arrows.split("").join(" ")}`);
+        }
+        showScreen(screens["trial-screen"]);
+        acceptingResponse = false;
+        clearTrialTimers();
+        const thisAttempt = attemptId;
+        requestAnimationFrame(frameTime => {
+          if (thisAttempt !== attemptId || screens["trial-screen"].hidden) return;
+          trialStartTime = frameTime;
+          acceptingResponse = true;
+          timerInterval = setInterval(() => { $("timer-value").textContent = String(Math.floor(performance.now() - trialStartTime)); }, 20);
+          timeoutHandle = setTimeout(() => finishTrial(null, null, true), TRIAL_TIMEOUT_MS);
+        });
+      }
+      function clearTrialTimers() { clearInterval(timerInterval); clearTimeout(timeoutHandle); timerInterval = null; timeoutHandle = null; }
+      function finishTrial(key, responseTime, timedOut) {
+        if (!acceptingResponse) return;
+        acceptingResponse = false;
+        clearTrialTimers();
+        const trial = trials[currentTrialIndex];
+        const correct = timedOut ? false : key === trial.correctKey;
+        const scored = phase === "scored";
+        results.push({
+          taskId: trial.taskId, task: trial.taskName, phase: trial.phase,
+          trialNumber: trial.trialNumber, congruency: trial.congruency, target: trial.target,
+          stimulus: trial.stimulus, response: key ? key.toUpperCase() : "", correctKey: trial.correctKey.toUpperCase(),
+          correct, timedOut, reactionTimeMs: timedOut ? "" : Math.round(responseTime),
+          points: scored && correct ? POINTS_PER_CORRECT : 0, recordedAt: new Date().toISOString()
+        });
+        awaitingNext = true;
+        const thisAttempt = attemptId;
+        setTimeout(() => {
+          if (thisAttempt !== attemptId || !awaitingNext) return;
+          awaitingNext = false;
+          currentTrialIndex++;
+          if (currentTrialIndex < trials.length) showTrial();
+          else finishPhase();
+        }, 350);
+      }
+      function finishPhase() {
+        if (phase === "practice") {
+          showTransition(`${tasks[taskIndex].name}: practice complete`, "Practice responses are not included in your scores or experimental results. The scored trials begin now.", false, "Begin scored trials");
+          return;
+        }
+        showTaskSummary();
+      }
+      function showTransition(title, copy, nextIsTask, buttonLabel) {
+        $("transition-heading").textContent = title;
+        $("transition-copy").textContent = copy;
+        const nextTask = nextIsTask ? tasks[taskIndex + 1] : tasks[taskIndex];
+        $("transition-keys").innerHTML = nextTask.kind === "picture"
+          ? '<span class="key-hint"><kbd>D</kbd> Dog</span><span class="key-hint"><kbd>C</kbd> Cat</span>'
+          : '<span class="key-hint"><kbd>L</kbd> Left</span><span class="key-hint"><kbd>R</kbd> Right</span>';
+        $("transition-button").textContent = buttonLabel;
+        $("transition-button").onclick = () => {
+          if (nextIsTask) { taskIndex++; phase = "practice"; }
+          else phase = "scored";
+          beginPhase();
+        };
+        showScreen(screens["transition-screen"]);
+      }
+      function scoredResults(taskId) { return results.filter(result => result.taskId === taskId && result.phase === "scored"); }
+      function mean(values) { return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null; }
+      function accuracyLabel(accuracy) {
+        if (accuracy === null) return "No scored trials";
+        if (accuracy >= 90) return "Very high accuracy";
+        if (accuracy >= 75) return "High accuracy";
+        if (accuracy >= 60) return "Moderate accuracy";
+        return "Accuracy needs attention";
+      }
+      function accuracyBlock(correct, total, idPrefix) {
+        const accuracy = total ? correct / total * 100 : null;
+        const percent = accuracy === null ? 0 : Math.round(accuracy);
+        return `<div aria-label="Accuracy ${accuracy === null ? "not available" : percent + " percent"}"><div class="progress-track" role="progressbar" aria-label="Accuracy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><div class="progress-fill" style="width:${percent}%"></div></div><div class="progress-meta"><span>${correct} correct of ${total} scored trials</span><span class="performance-label" id="${idPrefix}-label">${accuracyLabel(accuracy)}</span></div></div>`;
+      }
+      function showTaskSummary() {
+        const task = tasks[taskIndex];
+        const taskResults = scoredResults(task.id);
+        const correct = taskResults.filter(result => result.correct).length;
+        const incorrect = taskResults.filter(result => !result.correct && !result.timedOut).length;
+        const timedOut = taskResults.filter(result => result.timedOut).length;
+        const accuracy = taskResults.length ? correct / taskResults.length * 100 : null;
+        const averageRt = mean(taskResults.filter(result => result.correct && result.reactionTimeMs !== "").map(result => Number(result.reactionTimeMs)));
+        $("task-summary-heading").textContent = `${task.name} complete`;
+        $("task-summary-note").textContent = "Performance score is separate from the reaction-time and accuracy measures. Practice trials are excluded.";
+        $("task-metrics").innerHTML = [
+          ["Correct", `${correct} / 20`], ["Incorrect", incorrect], ["Timed out", timedOut],
+          ["Accuracy", accuracy === null ? "N/A" : `${accuracy.toFixed(1)}%`],
+          ["Performance points", `${taskResults.reduce((sum, result) => sum + result.points, 0)} / 200`],
+          ["Mean RT · correct", averageRt === null ? "N/A" : `${averageRt.toFixed(0)} ms`]
+        ].map(([label, value]) => `<div class="metric"><span class="metric-label">${label}</span><span class="metric-value">${value}</span></div>`).join("");
+        $("task-accuracy").innerHTML = accuracyBlock(correct, taskResults.length, "task");
+        $("task-rt-list").innerHTML = ["Congruent", "Incongruent"].map(condition => {
+          const rt = mean(taskResults.filter(result => result.correct && result.congruency === condition && result.reactionTimeMs !== "").map(result => Number(result.reactionTimeMs)));
+          const n = taskResults.filter(result => result.correct && result.congruency === condition).length;
+          return `<div class="summary-row"><span>${condition} mean reaction time · correct trials (n = ${n})</span><span>${rt === null ? "N/A" : rt.toFixed(0) + " ms"}</span></div>`;
+        }).join("");
+        $("task-next-button").textContent = taskIndex + 1 < tasks.length ? "Continue to arrow flanker practice" : "See final results";
+        $("task-next-button").onclick = () => {
+          if (taskIndex + 1 < tasks.length) showTransition("Next task: arrow flanker interference", "Respond to the direction of the centre arrow. Ignore the arrows on either side.", true, "Begin arrow flanker practice");
+          else showFinalSummary();
+        };
+        showScreen(screens["task-summary-screen"]);
+      }
+      function showFinalSummary() {
+        const allScored = results.filter(result => result.phase === "scored");
+        const totalCorrect = allScored.filter(result => result.correct).length;
+        const overallAccuracy = allScored.length ? totalCorrect / allScored.length * 100 : null;
+        const scoreFor = task => scoredResults(task.id).reduce((sum, result) => sum + result.points, 0);
+        $("final-metrics").innerHTML = [
+          ["Picture–word score", `${scoreFor(tasks[0])} / 200`],
+          ["Arrow flanker score", `${scoreFor(tasks[1])} / 200`],
+          ["Combined performance score", `${scoreFor(tasks[0]) + scoreFor(tasks[1])} / 400`],
+          ["Overall accuracy · scored trials", overallAccuracy === null ? "N/A" : `${overallAccuracy.toFixed(1)}%`]
+        ].map(([label, value]) => `<div class="metric"><span class="metric-label">${label}</span><span class="metric-value">${value}</span></div>`).join("");
+        $("final-accuracy").innerHTML = accuracyBlock(totalCorrect, allScored.length, "final");
+        const averages = [];
+        tasks.forEach(task => ["Congruent", "Incongruent"].forEach(condition => {
+          const subset = scoredResults(task.id).filter(result => result.correct && result.congruency === condition && result.reactionTimeMs !== "");
+          averages.push({ task, condition, n: subset.length, mean: mean(subset.map(result => Number(result.reactionTimeMs))) });
+        }));
+        const maxRt = Math.max(1, ...averages.map(entry => entry.mean || 0));
+        $("rt-chart").innerHTML = averages.map(entry => {
+          const width = entry.mean === null ? 0 : entry.mean / maxRt * 100;
+          return `<div class="chart-row"><span class="chart-label">${entry.task.name.replace(" interference", "")} · ${entry.condition.toLowerCase()} (n=${entry.n})</span><div class="chart-track" aria-hidden="true"><div class="chart-bar" style="width:${width}%"></div></div><span class="chart-value">${entry.mean === null ? "N/A" : entry.mean.toFixed(0) + " ms"}</span></div>`;
+        }).join("");
+        const differences = tasks.map(task => {
+          const cong = averages.find(entry => entry.task.id === task.id && entry.condition === "Congruent").mean;
+          const incong = averages.find(entry => entry.task.id === task.id && entry.condition === "Incongruent").mean;
+          return `${task.name}: ${cong === null || incong === null ? "difference unavailable (no correct trials in one or both conditions)" : `incongruent − congruent = ${(incong - cong).toFixed(0)} ms`}`;
+        });
+        $("interference-note").textContent = `Descriptive interference differences (correct scored trials only): ${differences.join("; ")}.`;
+        showScreen(screens["summary-screen"]);
+      }
+      const CSV_COLUMNS = ["task_id", "task", "phase", "trial_number", "congruency", "target", "stimulus", "response", "correct_key", "correct", "timed_out", "reaction_time_ms", "points", "recorded_at"];
+      function csvEscape(value) { const text = value === null || value === undefined ? "" : String(value); return `"${text.replaceAll('"', '""')}"`; }
+      function downloadCsv() {
+        if (!results.length) return;
+        const rows = [CSV_COLUMNS.join(","), ...results.map(result => CSV_COLUMNS.map(column => csvEscape(({task_id: result.taskId, task: result.task, phase: result.phase, trial_number: result.trialNumber, congruency: result.congruency, target: result.target, stimulus: result.stimulus, response: result.response, correct_key: result.correctKey, correct: result.correct, timed_out: result.timedOut, reaction_time_ms: result.reactionTimeMs, points: result.points, recorded_at: result.recordedAt})[column])).join(","))];
+        const blob = new Blob(["\uFEFF" + rows.join("\r\n")], {type: "text/csv;charset=utf-8"});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a"); link.href = url; link.download = "cognitive-interference-trials.csv"; document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      document.addEventListener("keydown", event => {
+        if (!acceptingResponse || awaitingNext || event.repeat) return;
+        const key = event.key.toLowerCase();
+        const task = tasks[taskIndex];
+        if (!task.keys.includes(key)) return;
         event.preventDefault();
-        recordResponse(key);
-      }
-    });
-
-    document.getElementById("start-button").addEventListener("click", startExperiment);
-    document.getElementById("next-button").addEventListener("click", continueExperiment);
-    document.getElementById("restart-button").addEventListener("click", () => showScreen(startScreen));
+        finishTrial(key, performance.now() - trialStartTime, false);
+      });
+      $("start-button").addEventListener("click", startExperiment);
+      $("task-csv-button").addEventListener("click", downloadCsv);
+      $("csv-button").addEventListener("click", downloadCsv);
+      $("restart-button").addEventListener("click", () => { attemptId++; clearTrialTimers(); acceptingResponse = false; awaitingNext = false; results = []; taskIndex = 0; phase = "practice"; currentTrialIndex = 0; showScreen(screens["start-screen"]); });
+    })();
   </script>
 </body>
 </html>
