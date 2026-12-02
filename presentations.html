@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Live Presentations · PSYCH 302 / 305</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: #1e293b;
+        --panel-2: #273549;
+        --border: #334155;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --green: #22c55e;
+        --green-bg: rgba(34, 197, 94, 0.18);
+        --amber: #f59e0b;
+        --red: #ef4444;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 18px;
+      }
+      .audience-wrap {
+        max-width: 520px;
+        margin: 0 auto;
+        padding: 16px;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        margin-bottom: 16px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: var(--amber);
+        display: inline-block;
+      }
+      .dot.live { background: var(--green); box-shadow: 0 0 10px var(--green); }
+      .dot.err { background: var(--red); }
+      .kicker {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+      }
+      h1, h2, h3 { margin: 0; }
+      .btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--panel-2);
+        color: var(--text);
+        padding: 9px 14px;
+        border-radius: 10px;
+        font-size: 0.92rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+      }
+      .btn:hover { background: #334155; }
+      .btn:active { transform: scale(0.97); }
+      .btn.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+      .btn.primary:hover { background: #7dd3fc; }
+      .btn.success { background: var(--green); color: #052e16; border-color: var(--green); }
+      .btn.success:hover { background: #4ade80; }
+      .btn.danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+
+      /* Host Controls */
+      .host-row {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 14px;
+        align-items: center;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+      .speaker-input {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-size: 1.35rem;
+        font-weight: 700;
+        padding: 10px 14px;
+        border-radius: 10px;
+      }
+      .timer-box {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        padding: 8px 14px;
+        border-radius: 12px;
+      }
+      .timer-val {
+        font-variant-numeric: tabular-nums;
+        font-size: 2.1rem;
+        font-weight: 800;
+        min-width: 92px;
+        text-align: center;
+      }
+      .timer-val.warn { color: var(--amber); }
+      .timer-val.over { color: var(--red); }
+      .score-pill {
+        background: var(--bg);
+        border: 2px solid var(--border);
+        border-radius: 12px;
+        padding: 8px 18px;
+        text-align: center;
+        min-width: 108px;
+      }
+      .score-pill.perfect {
+        border-color: var(--green);
+        background: var(--green-bg);
+      }
+      .score-pill .big {
+        font-size: 2rem;
+        font-weight: 800;
+        line-height: 1.05;
+      }
+
+      /* 4 Big Cards (Host) */
+      .cards-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+      @media (max-width: 860px) {
+        .cards-grid { grid-template-columns: repeat(2, 1fr); }
+        .host-row { grid-template-columns: 1fr; }
+      }
+      .check-card {
+        background: var(--panel);
+        border: 3px solid var(--border);
+        border-radius: 18px;
+        padding: 22px 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 220px;
+        cursor: pointer;
+        user-select: none;
+        transition: all 0.2s ease;
+        position: relative;
+      }
+      .check-card:hover { border-color: #64748b; }
+      .check-card.done {
+        background: var(--green-bg);
+        border-color: var(--green);
+        box-shadow: 0 0 28px rgba(34, 197, 94, 0.22);
+      }
+      .check-card .num {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .check-card.done .num { color: #86efac; }
+      .check-card .title {
+        font-size: 1.9rem;
+        font-weight: 800;
+        margin: 8px 0 6px;
+      }
+      .check-card .desc {
+        font-size: 0.98rem;
+        color: var(--muted);
+        line-height: 1.35;
+      }
+      .check-card.done .desc { color: #dcfce7; }
+      .meter-wrap {
+        margin-top: 18px;
+      }
+      .meter-bar {
+        height: 10px;
+        background: rgba(15, 23, 42, 0.7);
+        border-radius: 999px;
+        overflow: hidden;
+        margin-bottom: 6px;
+      }
+      .meter-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--accent);
+        transition: width 0.2s ease, background 0.2s ease;
+      }
+      .check-card.done .meter-fill { background: var(--green); }
+      .meter-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.85rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .check-card.done .meter-label { color: #86efac; }
+      .badge-check {
+        position: absolute;
+        top: 14px;
+        right: 16px;
+        font-size: 1.6rem;
+        opacity: 0.18;
+      }
+      .check-card.done .badge-check { opacity: 1; }
+
+      /* QR & Roster drawers */
+      .drawer {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 16px;
+        display: none;
+      }
+      .drawer.open { display: block; }
+      .qr-flex {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 20px;
+      }
+      .qr-img {
+        background: #fff;
+        padding: 10px;
+        border-radius: 12px;
+        width: 180px;
+        height: 180px;
+      }
+      .url-box {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 1.05rem;
+        background: var(--bg);
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        word-break: break-all;
+      }
+
+      /* Log table */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+      }
+      th, td {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+      }
+      th { color: var(--muted); font-weight: 600; }
+
+      /* Audience Buttons */
+      .aud-header {
+        text-align: center;
+        margin-bottom: 16px;
+      }
+      .aud-speaker {
+        font-size: 1.35rem;
+        font-weight: 800;
+        margin-top: 4px;
+        color: var(--accent);
+      }
+      .aud-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        flex: 1;
+      }
+      .aud-btn {
+        appearance: none;
+        width: 100%;
+        text-align: left;
+        padding: 20px 20px;
+        border-radius: 16px;
+        border: 2px solid var(--border);
+        background: var(--panel);
+        color: var(--text);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        transition: all 0.15s ease;
+      }
+      .aud-btn:active { transform: scale(0.98); }
+      .aud-btn.voted {
+        background: var(--green-bg);
+        border-color: var(--green);
+      }
+      .aud-btn .t { font-size: 1.3rem; font-weight: 800; }
+      .aud-btn .s { font-size: 0.92rem; color: var(--muted); margin-top: 2px; }
+      .aud-btn.voted .s { color: #dcfce7; }
+      .aud-btn .ico {
+        font-size: 1.6rem;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        border: 2px solid var(--border);
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+      .aud-btn.voted .ico {
+        background: var(--green);
+        border-color: var(--green);
+        color: #052e16;
+      }
+      .aud-footer {
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.82rem;
+        margin-top: 16px;
+      }
+      .small-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .thresh-ctl {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--bg);
+        padding: 5px 10px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        font-size: 0.88rem;
+      }
+      textarea.roster-box {
+        width: 100%;
+        min-height: 120px;
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px;
+        font-family: inherit;
+        font-size: 0.92rem;
+        margin: 8px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <script>
+      const ITEMS = [
+        { key: "plan", num: "Item 1", title: "PLAN", desc: "What they planned to do" },
+        { key: "show", num: "Item 2", title: "SHOW", desc: "What they made (and showed)" },
+        { key: "learned", num: "Item 3", title: "LEARNED", desc: "One thing they learned" },
+        { key: "next", num: "Item 4", title: "NEXT", desc: "What they would do next" },
+      ];
+
+      const params = new URLSearchParams(window.location.search);
+      const isHost = params.get("host") === "1";
+      const room = (params.get("room") || "psych302-305-dec2-2026").replace(/[^a-zA-Z0-9_-]/g, "");
+      const NTFY_URL = `https://ntfy.sh/${room}`;
+
+      function sendMsg(payload) {
+        return fetch(NTFY_URL, {
+          method: "POST",
+          body: JSON.stringify(payload),
+        }).catch(() => {});
+      }
+
+      function subscribe(onData, onStatus) {
+        const es = new EventSource(`${NTFY_URL}/sse`);
+        es.onopen = () => onStatus("live");
+        es.onerror = () => onStatus("err");
+        es.onmessage = (ev) => {
+          try {
+            const outer = JSON.parse(ev.data);
+            if (!outer.message) return;
+            const msg = JSON.parse(outer.message);
+            onData(msg);
+          } catch (_) {}
+        };
+        return es;
+      }
+
+      // ============================================================
+      // AUDIENCE MODE (Students on phones/laptops)
+      // ============================================================
+      if (!isHost) {
+        let voterId = sessionStorage.getItem("psych302_voter_id");
+        if (!voterId) {
+          voterId = "v_" + Math.random().toString(36).slice(2, 10);
+          sessionStorage.setItem("psych302_voter_id", voterId);
+        }
+
+        let state = {
+          speaker: "Waiting for next speaker…",
+          round: 0,
+          voted: { plan: false, show: false, learned: false, next: false },
+          status: "connecting",
+        };
+
+        const app = document.getElementById("app");
+        app.innerHTML = `
+          <div class="audience-wrap">
+            <div class="aud-header">
+              <div class="kicker">
+                <span id="connDot" class="dot"></span>
+                PSYCH 302 / 305 · Live Checklist
+              </div>
+              <div id="speakerName" class="aud-speaker">${state.speaker}</div>
+              <div style="color:var(--muted);font-size:0.88rem;margin-top:4px;">
+                Tap each item as soon as you hear it
+              </div>
+            </div>
+            <div class="aud-grid" id="btnGrid"></div>
+            <div class="aud-footer">
+              Room: <code>${room}</code> · Resets automatically for each speaker
+            </div>
+          </div>
+        `;
+
+        const btnGrid = document.getElementById("btnGrid");
+        function renderButtons() {
+          btnGrid.innerHTML = ITEMS.map((it) => {
+            const on = state.voted[it.key];
+            return `
+              <button class="aud-btn ${on ? "voted" : ""}" data-key="${it.key}">
+                <div>
+                  <div class="t">${it.title}</div>
+                  <div class="s">${it.desc}</div>
+                </div>
+                <div class="ico">${on ? "✓" : ""}</div>
+              </button>
+            `;
+          }).join("");
+          btnGrid.querySelectorAll(".aud-btn").forEach((b) => {
+            b.onclick = () => {
+              const key = b.dataset.key;
+              state.voted[key] = !state.voted[key];
+              renderButtons();
+              sendMsg({
+                type: "vote",
+                voterId,
+                item: key,
+                val: state.voted[key],
+                round: state.round,
+              });
+            };
+          });
+        }
+
+        renderButtons();
+
+        subscribe(
+          (msg) => {
+            if (msg.type === "reset") {
+              state.round = msg.round || state.round + 1;
+              state.speaker = msg.speaker || `Speaker #${state.round}`;
+              state.voted = { plan: false, show: false, learned: false, next: false };
+              document.getElementById("speakerName").textContent = state.speaker;
+              renderButtons();
+            } else if (msg.type === "speaker") {
+              state.speaker = msg.speaker || state.speaker;
+              document.getElementById("speakerName").textContent = state.speaker;
+            }
+          },
+          (st) => {
+            const d = document.getElementById("connDot");
+            d.className = "dot " + (st === "live" ? "live" : "err");
+          }
+        );
+      }
+
+      // ============================================================
+      // HOST / PROJECTOR MODE (?host=1)
+      // ============================================================
+      if (isHost) {
+        const STORAGE_LOG = `psych302_log_${room}`;
+        const STORAGE_ROSTER = `psych302_roster_${room}`;
+
+        let roster = JSON.parse(localStorage.getItem(STORAGE_ROSTER) || "[]");
+        let log = JSON.parse(localStorage.getItem(STORAGE_LOG) || "[]");
+        let rosterIdx = 0;
+        let round = log.length + 1;
+        let threshold = 3;
+
+        // votes[item] = Set of voterIds
+        let votes = { plan: new Set(), show: new Set(), learned: new Set(), next: new Set() };
+        let manualOverride = { plan: null, show: null, learned: null, next: null }; // null | true | false
+        let activeVoters = new Set();
+
+        // Timer
+        let timerSec = 0;
+        let timerInt = null;
+
+        const baseUrl = window.location.origin + window.location.pathname;
+        const audienceUrl = `${baseUrl}?room=${encodeURIComponent(room)}`;
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(audienceUrl)}`;
+
+        const app = document.getElementById("app");
+        app.innerHTML = `
+          <div class="wrap">
+            <div class="topbar">
+              <div class="brand">
+                <span id="connDot" class="dot"></span>
+                <div>
+                  <div class="kicker">PSYCH 302 / 305 · Presenter HUD</div>
+                  <div style="font-weight:700;font-size:1.05rem;">Live 4-Item Presentation Checklist</div>
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <span id="voterCount" style="color:var(--muted);font-size:0.88rem;margin-right:4px;">0 voters active</span>
+                <button class="btn" id="btnQR">QR Code</button>
+                <button class="btn" id="btnRoster">Roster (${roster.length})</button>
+                <button class="btn" id="btnLog">Scores (${log.length})</button>
+              </div>
+            </div>
+
+            <div id="drawerQR" class="drawer open">
+              <div class="qr-flex">
+                <img class="qr-img" src="${qrUrl}" alt="Join QR Code" />
+                <div style="flex:1;min-width:240px;">
+                  <div class="kicker" style="margin-bottom:6px;">Students: scan or open this link</div>
+                  <div class="url-box">${audienceUrl}</div>
+                  <div style="margin-top:10px;display:flex;gap:8px;">
+                    <button class="btn primary" id="btnCopyUrl">Copy Student Link</button>
+                    <button class="btn" id="btnHideQR">Hide QR</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="drawerRoster" class="drawer">
+              <div class="kicker">Local Roster (stored only in your browser, never uploaded)</div>
+              <textarea id="rosterText" class="roster-box" placeholder="Paste one student name per line...">${roster.join("\n")}</textarea>
+              <div style="display:flex;gap:8px;">
+                <button class="btn primary" id="btnSaveRoster">Save Roster</button>
+                <button class="btn" id="btnCloseRoster">Close</button>
+              </div>
+            </div>
+
+            <div class="host-row">
+              <div>
+                <div class="kicker" style="margin-bottom:5px;">Current Speaker</div>
+                <input id="speakerInput" class="speaker-input" value="${roster[0] || "Speaker #1"}" />
+              </div>
+              <div class="timer-box">
+                <div id="timerVal" class="timer-val">0:00</div>
+                <div style="display:flex;flex-direction:column;gap:5px;">
+                  <button class="btn primary" id="btnTimerToggle" style="padding:6px 12px;">Start</button>
+                  <button class="btn" id="btnTimerReset" style="padding:4px 12px;font-size:0.8rem;">Reset</button>
+                </div>
+              </div>
+              <div id="scorePill" class="score-pill">
+                <div class="kicker">Talk Score</div>
+                <div id="scoreVal" class="big">1 / 5</div>
+              </div>
+            </div>
+
+            <div class="cards-grid" id="cardsGrid"></div>
+
+            <div class="topbar">
+              <div class="small-controls" style="width:100%;">
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                  <div class="thresh-ctl">
+                    <span>Votes to light up:</span>
+                    <button class="btn" id="btnThMinus" style="padding:3px 9px;">−</button>
+                    <strong id="thVal">${threshold}</strong>
+                    <button class="btn" id="btnThPlus" style="padding:3px 9px;">+</button>
+                  </div>
+                  <span style="color:var(--muted);font-size:0.85rem;">Tip: click any card to manually toggle it</span>
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                  <button class="btn" id="btnResetVotes">Clear Votes</button>
+                  <button class="btn success" id="btnSaveNext">Save Score &amp; Next Speaker →</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="drawerLog" class="drawer">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <div class="kicker">Recorded Talk Scores</div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn primary" id="btnExportCSV">Export CSV</button>
+                  <button class="btn danger" id="btnClearLog">Clear Log</button>
+                </div>
+              </div>
+              <div id="logTableWrap"></div>
+            </div>
+          </div>
+        `;
+
+        function isItemDone(key) {
+          if (manualOverride[key] !== null) return manualOverride[key];
+          return votes[key].size >= threshold;
+        }
+
+        function currentScore() {
+          let hits = 0;
+          ITEMS.forEach((it) => { if (isItemDone(it.key)) hits++; });
+          return 1 + hits; // 1 for presenting + 1 per item = 1..5
+        }
+
+        function renderCards() {
+          const grid = document.getElementById("cardsGrid");
+          grid.innerHTML = ITEMS.map((it) => {
+            const count = votes[it.key].size;
+            const done = isItemDone(it.key);
+            const pct = Math.min(100, Math.round((count / Math.max(1, threshold)) * 100));
+            return `
+              <div class="check-card ${done ? "done" : ""}" data-key="${it.key}">
+                <div class="badge-check">✅</div>
+                <div>
+                  <div class="num">${it.num}</div>
+                  <div class="title">${it.title}</div>
+                  <div class="desc">${it.desc}</div>
+                </div>
+                <div class="meter-wrap">
+                  <div class="meter-bar"><div class="meter-fill" style="width:${done ? 100 : pct}%"></div></div>
+                  <div class="meter-label">
+                    <span>${count} vote${count === 1 ? "" : "s"}</span>
+                    <span>${done ? "HIT!" : `${count} / ${threshold}`}</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+          grid.querySelectorAll(".check-card").forEach((el) => {
+            el.onclick = () => {
+              const k = el.dataset.key;
+              manualOverride[k] = !isItemDone(k);
+              renderCards();
+            };
+          });
+
+          const sc = currentScore();
+          document.getElementById("scoreVal").textContent = `${sc} / 5`;
+          document.getElementById("scorePill").className = "score-pill" + (sc === 5 ? " perfect" : "");
+          document.getElementById("voterCount").textContent = `${activeVoters.size} voter${activeVoters.size === 1 ? "" : "s"} active`;
+        }
+
+        function renderLog() {
+          document.getElementById("btnLog").textContent = `Scores (${log.length})`;
+          const wrap = document.getElementById("logTableWrap");
+          if (!log.length) {
+            wrap.innerHTML = `<div style="color:var(--muted);font-size:0.9rem;">No scores saved yet. Click "Save Score & Next Speaker" after each talk.</div>`;
+            return;
+          }
+          wrap.innerHTML = `
+            <table>
+              <thead>
+                <tr><th>#</th><th>Speaker</th><th>Score</th><th>Plan</th><th>Show</th><th>Learned</th><th>Next</th><th>Time</th></tr>
+              </thead>
+              <tbody>
+                ${log.map((r, i) => `
+                  <tr>
+                    <td>${i + 1}</td>
+                    <td><strong>${r.speaker}</strong></td>
+                    <td><strong>${r.score} / 5</strong></td>
+                    <td>${r.plan ? "✅" : "—"}</td>
+                    <td>${r.show ? "✅" : "—"}</td>
+                    <td>${r.learned ? "✅" : "—"}</td>
+                    <td>${r.next ? "✅" : "—"}</td>
+                    <td>${r.duration}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          `;
+        }
+
+        function fmtTime(s) {
+          const m = Math.floor(s / 60);
+          const r = s % 60;
+          return `${m}:${r < 10 ? "0" : ""}${r}`;
+        }
+
+        function updateTimerUI() {
+          const el = document.getElementById("timerVal");
+          el.textContent = fmtTime(timerSec);
+          el.className = "timer-val" + (timerSec >= 300 ? " over" : timerSec >= 180 ? " warn" : "");
+        }
+
+        function resetTimer() {
+          clearInterval(timerInt);
+          timerInt = null;
+          timerSec = 0;
+          updateTimerUI();
+          document.getElementById("btnTimerToggle").textContent = "Start";
+        }
+
+        document.getElementById("btnTimerToggle").onclick = () => {
+          if (timerInt) {
+            clearInterval(timerInt);
+            timerInt = null;
+            document.getElementById("btnTimerToggle").textContent = "Start";
+          } else {
+            timerInt = setInterval(() => { timerSec++; updateTimerUI(); }, 1000);
+            document.getElementById("btnTimerToggle").textContent = "Pause";
+          }
+        };
+        document.getElementById("btnTimerReset").onclick = resetTimer;
+
+        document.getElementById("btnQR").onclick = () => document.getElementById("drawerQR").classList.toggle("open");
+        document.getElementById("btnHideQR").onclick = () => document.getElementById("drawerQR").classList.remove("open");
+        document.getElementById("btnRoster").onclick = () => document.getElementById("drawerRoster").classList.toggle("open");
+        document.getElementById("btnCloseRoster").onclick = () => document.getElementById("drawerRoster").classList.remove("open");
+        document.getElementById("btnLog").onclick = () => document.getElementById("drawerLog").classList.toggle("open");
+
+        document.getElementById("btnCopyUrl").onclick = () => {
+          navigator.clipboard.writeText(audienceUrl);
+          document.getElementById("btnCopyUrl").textContent = "Copied!";
+          setTimeout(() => (document.getElementById("btnCopyUrl").textContent = "Copy Student Link"), 1500);
+        };
+
+        document.getElementById("btnSaveRoster").onclick = () => {
+          roster = document.getElementById("rosterText").value.split("\n").map((s) => s.trim()).filter(Boolean);
+          localStorage.setItem(STORAGE_ROSTER, JSON.stringify(roster));
+          document.getElementById("btnRoster").textContent = `Roster (${roster.length})`;
+          if (roster.length) {
+            rosterIdx = 0;
+            document.getElementById("speakerInput").value = roster[0];
+            sendMsg({ type: "speaker", speaker: roster[0] });
+          }
+          document.getElementById("drawerRoster").classList.remove("open");
+        };
+
+        document.getElementById("btnThMinus").onclick = () => {
+          threshold = Math.max(1, threshold - 1);
+          document.getElementById("thVal").textContent = threshold;
+          renderCards();
+        };
+        document.getElementById("btnThPlus").onclick = () => {
+          threshold++;
+          document.getElementById("thVal").textContent = threshold;
+          renderCards();
+        };
+
+        function clearVotesAndBroadcast() {
+          votes = { plan: new Set(), show: new Set(), learned: new Set(), next: new Set() };
+          manualOverride = { plan: null, show: null, learned: null, next: null };
+          const speaker = document.getElementById("speakerInput").value.trim() || `Speaker #${round}`;
+          sendMsg({ type: "reset", round, speaker });
+          renderCards();
+        }
+
+        document.getElementById("btnResetVotes").onclick = () => {
+          round++;
+          clearVotesAndBroadcast();
+        };
+
+        document.getElementById("btnSaveNext").onclick = () => {
+          const speaker = document.getElementById("speakerInput").value.trim() || `Speaker #${round}`;
+          log.push({
+            speaker,
+            score: currentScore(),
+            plan: isItemDone("plan"),
+            show: isItemDone("show"),
+            learned: isItemDone("learned"),
+            next: isItemDone("next"),
+            duration: fmtTime(timerSec),
+          });
+          localStorage.setItem(STORAGE_LOG, JSON.stringify(log));
+          renderLog();
+
+          round++;
+          rosterIdx++;
+          const nextName = roster[rosterIdx] || `Speaker #${log.length + 1}`;
+          document.getElementById("speakerInput").value = nextName;
+          resetTimer();
+          clearVotesAndBroadcast();
+        };
+
+        document.getElementById("speakerInput").onchange = () => {
+          sendMsg({ type: "speaker", speaker: document.getElementById("speakerInput").value.trim() });
+        };
+
+        document.getElementById("btnExportCSV").onclick = () => {
+          const header = "speaker,score_out_of_5,plan,show,learned,next,duration\n";
+          const rows = log.map((r) =>
+            `"${r.speaker.replace(/"/g, '""')}",${r.score},${r.plan ? 1 : 0},${r.show ? 1 : 0},${r.learned ? 1 : 0},${r.next ? 1 : 0},${r.duration}`
+          ).join("\n");
+          const blob = new Blob([header + rows], { type: "text/csv" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "psych302-talk-scores-2026-12-02.csv";
+          a.click();
+        };
+
+        document.getElementById("btnClearLog").onclick = () => {
+          if (!confirm("Clear all recorded talk scores?")) return;
+          log = [];
+          localStorage.removeItem(STORAGE_LOG);
+          renderLog();
+        };
+
+        renderCards();
+        renderLog();
+
+        subscribe(
+          (msg) => {
+            if (msg.type === "vote" && msg.item && votes[msg.item]) {
+              activeVoters.add(msg.voterId);
+              if (msg.val) votes[msg.item].add(msg.voterId);
+              else votes[msg.item].delete(msg.voterId);
+              renderCards();
+            }
+          },
+          (st) => {
+            const d = document.getElementById("connDot");
+            d.className = "dot " + (st === "live" ? "live" : "err");
+          }
+        );
+      }
+    </script>
+  </body>
+</html>
