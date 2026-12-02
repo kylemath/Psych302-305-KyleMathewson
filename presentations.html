@@ -382,26 +382,53 @@
         color: #dcfce7;
       }
       .queue-bar {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        align-items: center;
         background: var(--panel);
         border: 1px solid var(--border);
         border-radius: 14px;
         padding: 12px 14px;
         margin-bottom: 16px;
       }
+      .queue-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+      .queue-cols {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+      @media (max-width: 760px) {
+        .queue-cols { grid-template-columns: repeat(2, 1fr); }
+      }
+      .queue-col {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
       .q-pill {
         appearance: none;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
         border: 1px solid var(--border);
         background: var(--bg);
-        color: var(--muted);
-        padding: 5px 10px;
-        border-radius: 999px;
-        font-size: 0.82rem;
+        color: var(--text);
+        padding: 6px 10px;
+        border-radius: 10px;
+        font-size: 0.84rem;
         font-weight: 600;
-        cursor: pointer;
+        cursor: grab;
+        transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+      }
+      .q-pill:active { cursor: grabbing; }
+      .q-pill.dragging { opacity: 0.35; }
+      .q-pill.drag-over {
+        border-color: var(--accent);
+        box-shadow: 0 -2px 0 0 var(--accent);
       }
       .q-pill.active {
         background: var(--accent);
@@ -411,7 +438,12 @@
       .q-pill.done {
         background: var(--green-bg);
         color: #86efac;
-        border-color: rgba(34, 197, 94, 0.4);
+        border-color: rgba(34, 197, 94, 0.55);
+      }
+      .q-pill .q-badge {
+        font-size: 0.74rem;
+        font-weight: 700;
+        opacity: 0.9;
       }
       .join-card {
         background: var(--panel);
@@ -827,7 +859,13 @@
         function updateTimerUI() {
           const el = document.getElementById("timerVal");
           el.textContent = fmtTime(timerSec);
-          el.className = "timer-val" + (timerSec >= 300 ? " over" : timerSec >= 180 ? " warn" : "");
+          el.className = "timer-val" + (timerSec >= 480 ? " over" : timerSec >= 360 ? " warn" : "");
+        }
+
+        function startTimer() {
+          if (timerInt) return;
+          timerInt = setInterval(() => { timerSec++; updateTimerUI(); }, 1000);
+          document.getElementById("btnTimerToggle").textContent = "Pause";
         }
 
         function resetTimer() {
@@ -838,14 +876,18 @@
           document.getElementById("btnTimerToggle").textContent = "Start";
         }
 
+        function resetAndStartTimer() {
+          resetTimer();
+          startTimer();
+        }
+
         document.getElementById("btnTimerToggle").onclick = () => {
           if (timerInt) {
             clearInterval(timerInt);
             timerInt = null;
             document.getElementById("btnTimerToggle").textContent = "Start";
           } else {
-            timerInt = setInterval(() => { timerSec++; updateTimerUI(); }, 1000);
-            document.getElementById("btnTimerToggle").textContent = "Pause";
+            startTimer();
           }
         };
         document.getElementById("btnTimerReset").onclick = resetTimer;
@@ -884,24 +926,81 @@
           clearVotesAndBroadcast();
         };
 
+        let dragFromIdx = null;
+
         function renderQueue() {
-          const doneSet = new Set(log.map((r) => r.speaker));
+          const doneMap = new Map();
+          log.forEach((r) => doneMap.set(r.speaker, r.score));
+
+          // Split into 4 balanced columns (e.g., 6, 5, 5, 5 for 21 students)
+          const numCols = 4;
+          const baseSize = Math.floor(order.length / numCols);
+          const extra = order.length % numCols;
+          const cols = [];
+          let cursor = 0;
+          for (let c = 0; c < numCols; c++) {
+            const size = baseSize + (c < extra ? 1 : 0);
+            cols.push(order.slice(cursor, cursor + size).map((name, offset) => ({ name, idx: cursor + offset })));
+            cursor += size;
+          }
+
           const bar = document.getElementById("queueBar");
-          bar.innerHTML = `<span class="kicker" style="margin-right:4px;">Order (${order.length}):</span>` +
-            order.map((name, i) => {
-              const cls = i === queueIdx ? "active" : doneSet.has(name) ? "done" : "";
-              return `<button class="q-pill ${cls}" data-idx="${i}">${i + 1}. ${esc(name)}</button>`;
-            }).join("");
+          bar.innerHTML = `
+            <div class="queue-head">
+              <span class="kicker">Presentation Order (${doneMap.size} / ${order.length} done) · Drag to reorder · Click to select</span>
+            </div>
+            <div class="queue-cols">
+              ${cols.map((col) => `
+                <div class="queue-col">
+                  ${col.map(({ name, idx }) => {
+                    const isDone = doneMap.has(name);
+                    const cls = idx === queueIdx ? "active" : isDone ? "done" : "";
+                    const badge = isDone ? `<span class="q-badge">✓ ${doneMap.get(name)}/5</span>` : "";
+                    return `<button class="q-pill ${cls}" draggable="true" data-idx="${idx}"><span>${idx + 1}. ${esc(name)}</span>${badge}</button>`;
+                  }).join("")}
+                </div>
+              `).join("")}
+            </div>
+          `;
+
           bar.querySelectorAll(".q-pill").forEach((b) => {
+            const idx = Number(b.dataset.idx);
             b.onclick = () => {
-              queueIdx = Number(b.dataset.idx);
+              queueIdx = idx;
               document.getElementById("speakerInput").value = order[queueIdx];
               round++;
-              resetTimer();
+              resetAndStartTimer();
               clearVotesAndBroadcast();
               renderQueue();
             };
+            b.ondragstart = (e) => {
+              dragFromIdx = idx;
+              b.classList.add("dragging");
+              e.dataTransfer.effectAllowed = "move";
+            };
+            b.ondragend = () => {
+              dragFromIdx = null;
+              bar.querySelectorAll(".q-pill").forEach((p) => p.classList.remove("dragging", "drag-over"));
+            };
+            b.ondragover = (e) => {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = "move";
+              b.classList.add("drag-over");
+            };
+            b.ondragleave = () => b.classList.remove("drag-over");
+            b.ondrop = (e) => {
+              e.preventDefault();
+              b.classList.remove("drag-over");
+              if (dragFromIdx === null || dragFromIdx === idx) return;
+              const currentName = order[queueIdx];
+              const [moved] = order.splice(dragFromIdx, 1);
+              order.splice(idx, 0, moved);
+              localStorage.setItem(STORAGE_ORDER, JSON.stringify(order));
+              queueIdx = Math.max(0, order.indexOf(currentName));
+              renderQueue();
+            };
           });
+
           const nextName = order[queueIdx + 1];
           document.getElementById("onDeckLabel").textContent = nextName ? `On deck: ${nextName}` : "Last speaker!";
         }
@@ -915,7 +1014,7 @@
           queueIdx = 0;
           document.getElementById("speakerInput").value = order[0];
           round++;
-          resetTimer();
+          resetAndStartTimer();
           clearVotesAndBroadcast();
           renderQueue();
         };
@@ -941,7 +1040,7 @@
           } else {
             document.getElementById("speakerInput").value = `Speaker #${log.length + 1}`;
           }
-          resetTimer();
+          resetAndStartTimer();
           clearVotesAndBroadcast();
           renderQueue();
         };
