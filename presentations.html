@@ -360,17 +360,77 @@
         border: 1px solid var(--border);
         font-size: 0.88rem;
       }
-      textarea.roster-box {
-        width: 100%;
-        min-height: 120px;
-        background: var(--bg);
+      .voter-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 8px;
+        min-height: 22px;
+      }
+      .voter-chip {
+        font-size: 0.75rem;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.55);
+        border: 1px solid rgba(148, 163, 184, 0.3);
         color: var(--text);
+        font-weight: 600;
+      }
+      .check-card.done .voter-chip {
+        background: rgba(5, 46, 22, 0.45);
+        border-color: rgba(134, 239, 172, 0.4);
+        color: #dcfce7;
+      }
+      .queue-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        background: var(--panel);
         border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 12px 14px;
+        margin-bottom: 16px;
+      }
+      .q-pill {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--muted);
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .q-pill.active {
+        background: var(--accent);
+        color: #0f172a;
+        border-color: var(--accent);
+      }
+      .q-pill.done {
+        background: var(--green-bg);
+        color: #86efac;
+        border-color: rgba(34, 197, 94, 0.4);
+      }
+      .join-card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 24px 20px;
+        margin-top: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .join-input {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-size: 1.15rem;
+        padding: 12px 14px;
         border-radius: 10px;
-        padding: 10px;
-        font-family: inherit;
-        font-size: 0.92rem;
-        margin: 8px 0;
       }
     </style>
   </head>
@@ -421,6 +481,7 @@
           voterId = "v_" + Math.random().toString(36).slice(2, 10);
           sessionStorage.setItem("psych302_voter_id", voterId);
         }
+        let voterName = sessionStorage.getItem("psych302_voter_name") || "";
 
         let state = {
           speaker: "Waiting for next speaker…",
@@ -430,27 +491,63 @@
         };
 
         const app = document.getElementById("app");
-        app.innerHTML = `
-          <div class="audience-wrap">
-            <div class="aud-header">
-              <div class="kicker">
-                <span id="connDot" class="dot"></span>
-                PSYCH 302 / 305 · Live Checklist
-              </div>
-              <div id="speakerName" class="aud-speaker">${state.speaker}</div>
-              <div style="color:var(--muted);font-size:0.88rem;margin-top:4px;">
-                Tap each item as soon as you hear it
-              </div>
-            </div>
-            <div class="aud-grid" id="btnGrid"></div>
-            <div class="aud-footer">
-              Room: <code>${room}</code> · Resets automatically for each speaker
-            </div>
-          </div>
-        `;
 
-        const btnGrid = document.getElementById("btnGrid");
+        function renderJoin() {
+          app.innerHTML = `
+            <div class="audience-wrap">
+              <div class="aud-header">
+                <div class="kicker">PSYCH 302 / 305 · Live Checklist</div>
+                <div class="aud-speaker">Join Presentation Room</div>
+              </div>
+              <form id="joinForm" class="join-card">
+                <label for="nameInput" style="font-weight:700;font-size:1rem;">Enter your name or nickname</label>
+                <input id="nameInput" class="join-input" placeholder="e.g. Alex" maxlength="24" autocomplete="off" required value="${voterName.replace(/"/g, "&quot;")}" />
+                <button type="submit" class="btn primary" style="padding:13px;font-size:1.05rem;">Join Class →</button>
+              </form>
+              <div class="aud-footer">Room: <code>${room}</code></div>
+            </div>
+          `;
+          document.getElementById("nameInput").focus();
+          document.getElementById("joinForm").onsubmit = (e) => {
+            e.preventDefault();
+            const val = document.getElementById("nameInput").value.trim();
+            if (!val) return;
+            voterName = val;
+            sessionStorage.setItem("psych302_voter_name", voterName);
+            sendMsg({ type: "join", voterId, voterName });
+            renderVotingUI();
+          };
+        }
+
+        function renderVotingUI() {
+          app.innerHTML = `
+            <div class="audience-wrap">
+              <div class="aud-header">
+                <div class="kicker">
+                  <span id="connDot" class="dot ${state.status === "live" ? "live" : ""}"></span>
+                  PSYCH 302 / 305 · Signed in as <strong>${voterName.replace(/</g, "&lt;")}</strong>
+                </div>
+                <div id="speakerName" class="aud-speaker">${state.speaker}</div>
+                <div style="color:var(--muted);font-size:0.88rem;margin-top:4px;">
+                  Tap each item as soon as you hear it
+                </div>
+              </div>
+              <div class="aud-grid" id="btnGrid"></div>
+              <div class="aud-footer">
+                Room: <code>${room}</code> · <a href="#" id="changeName" style="color:var(--accent);">Change name</a>
+              </div>
+            </div>
+          `;
+          document.getElementById("changeName").onclick = (e) => {
+            e.preventDefault();
+            renderJoin();
+          };
+          renderButtons();
+        }
+
         function renderButtons() {
+          const btnGrid = document.getElementById("btnGrid");
+          if (!btnGrid) return;
           btnGrid.innerHTML = ITEMS.map((it) => {
             const on = state.voted[it.key];
             return `
@@ -471,6 +568,7 @@
               sendMsg({
                 type: "vote",
                 voterId,
+                voterName,
                 item: key,
                 val: state.voted[key],
                 round: state.round,
@@ -479,7 +577,12 @@
           });
         }
 
-        renderButtons();
+        if (voterName) {
+          sendMsg({ type: "join", voterId, voterName });
+          renderVotingUI();
+        } else {
+          renderJoin();
+        }
 
         subscribe(
           (msg) => {
@@ -487,37 +590,46 @@
               state.round = msg.round || state.round + 1;
               state.speaker = msg.speaker || `Speaker #${state.round}`;
               state.voted = { plan: false, show: false, learned: false, next: false };
-              document.getElementById("speakerName").textContent = state.speaker;
+              const el = document.getElementById("speakerName");
+              if (el) el.textContent = state.speaker;
               renderButtons();
             } else if (msg.type === "speaker") {
               state.speaker = msg.speaker || state.speaker;
-              document.getElementById("speakerName").textContent = state.speaker;
+              const el = document.getElementById("speakerName");
+              if (el) el.textContent = state.speaker;
             }
           },
           (st) => {
+            state.status = st;
             const d = document.getElementById("connDot");
-            d.className = "dot " + (st === "live" ? "live" : "err");
+            if (d) d.className = "dot " + (st === "live" ? "live" : "err");
           }
         );
       }
+
+      const DEFAULT_ORDER = [
+        "Mariana", "Ahmed", "Melody", "Gyumin", "Nathan", "Abdiaziz", "Isaac",
+        "Seerat", "Ruzbah", "Shiyu", "Mariam", "Ash", "Nathasha", "Ava",
+        "Raezan", "Ahmad", "Illia", "Nitin", "Luca", "Joshua", "Arshdeep"
+      ];
 
       // ============================================================
       // HOST / PROJECTOR MODE (?host=1)
       // ============================================================
       if (isHost) {
         const STORAGE_LOG = `psych302_log_${room}`;
-        const STORAGE_ROSTER = `psych302_roster_${room}`;
+        const STORAGE_ORDER = `psych302_order_${room}`;
 
-        let roster = JSON.parse(localStorage.getItem(STORAGE_ROSTER) || "[]");
+        let order = JSON.parse(localStorage.getItem(STORAGE_ORDER) || "null") || [...DEFAULT_ORDER];
         let log = JSON.parse(localStorage.getItem(STORAGE_LOG) || "[]");
-        let rosterIdx = 0;
+        let queueIdx = Math.min(log.length, order.length - 1);
         let round = log.length + 1;
         let threshold = 3;
 
-        // votes[item] = Set of voterIds
+        // votes[item] = Set of voterIds; voterNames = Map(voterId -> name)
         let votes = { plan: new Set(), show: new Set(), learned: new Set(), next: new Set() };
         let manualOverride = { plan: null, show: null, learned: null, next: null }; // null | true | false
-        let activeVoters = new Set();
+        let voterNames = new Map();
 
         // Timer
         let timerSec = 0;
@@ -539,12 +651,14 @@
                 </div>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                <span id="voterCount" style="color:var(--muted);font-size:0.88rem;margin-right:4px;">0 voters active</span>
+                <span id="voterCount" style="color:var(--muted);font-size:0.88rem;margin-right:4px;">0 joined</span>
+                <button class="btn" id="btnShuffle">Shuffle Order</button>
                 <button class="btn" id="btnQR">QR Code</button>
-                <button class="btn" id="btnRoster">Roster (${roster.length})</button>
                 <button class="btn" id="btnLog">Scores (${log.length})</button>
               </div>
             </div>
+
+            <div id="queueBar" class="queue-bar"></div>
 
             <div id="drawerQR" class="drawer open">
               <div class="qr-flex">
@@ -560,19 +674,13 @@
               </div>
             </div>
 
-            <div id="drawerRoster" class="drawer">
-              <div class="kicker">Local Roster (stored only in your browser, never uploaded)</div>
-              <textarea id="rosterText" class="roster-box" placeholder="Paste one student name per line...">${roster.join("\n")}</textarea>
-              <div style="display:flex;gap:8px;">
-                <button class="btn primary" id="btnSaveRoster">Save Roster</button>
-                <button class="btn" id="btnCloseRoster">Close</button>
-              </div>
-            </div>
-
             <div class="host-row">
               <div>
-                <div class="kicker" style="margin-bottom:5px;">Current Speaker</div>
-                <input id="speakerInput" class="speaker-input" value="${roster[0] || "Speaker #1"}" />
+                <div class="kicker" style="margin-bottom:5px;display:flex;justify-content:space-between;gap:8px;">
+                  <span>Current Speaker</span>
+                  <span id="onDeckLabel" style="color:var(--accent);"></span>
+                </div>
+                <input id="speakerInput" class="speaker-input" value="${order[queueIdx] || "Speaker #1"}" />
               </div>
               <div class="timer-box">
                 <div id="timerVal" class="timer-val">0:00</div>
@@ -620,6 +728,10 @@
           </div>
         `;
 
+        function esc(s) {
+          return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
         function isItemDone(key) {
           if (manualOverride[key] !== null) return manualOverride[key];
           return votes[key].size >= threshold;
@@ -634,9 +746,11 @@
         function renderCards() {
           const grid = document.getElementById("cardsGrid");
           grid.innerHTML = ITEMS.map((it) => {
-            const count = votes[it.key].size;
+            const ids = Array.from(votes[it.key]);
+            const count = ids.length;
             const done = isItemDone(it.key);
             const pct = Math.min(100, Math.round((count / Math.max(1, threshold)) * 100));
+            const chips = ids.map((id) => `<span class="voter-chip">${esc(voterNames.get(id) || "Student")}</span>`).join("");
             return `
               <div class="check-card ${done ? "done" : ""}" data-key="${it.key}">
                 <div class="badge-check">✅</div>
@@ -651,6 +765,7 @@
                     <span>${count} vote${count === 1 ? "" : "s"}</span>
                     <span>${done ? "HIT!" : `${count} / ${threshold}`}</span>
                   </div>
+                  <div class="voter-chips">${chips}</div>
                 </div>
               </div>
             `;
@@ -667,7 +782,10 @@
           const sc = currentScore();
           document.getElementById("scoreVal").textContent = `${sc} / 5`;
           document.getElementById("scorePill").className = "score-pill" + (sc === 5 ? " perfect" : "");
-          document.getElementById("voterCount").textContent = `${activeVoters.size} voter${activeVoters.size === 1 ? "" : "s"} active`;
+          const namesList = Array.from(voterNames.values()).join(", ");
+          const vc = document.getElementById("voterCount");
+          vc.textContent = `${voterNames.size} joined`;
+          vc.title = namesList ? `Joined: ${namesList}` : "";
         }
 
         function renderLog() {
@@ -686,7 +804,7 @@
                 ${log.map((r, i) => `
                   <tr>
                     <td>${i + 1}</td>
-                    <td><strong>${r.speaker}</strong></td>
+                    <td><strong>${esc(r.speaker)}</strong></td>
                     <td><strong>${r.score} / 5</strong></td>
                     <td>${r.plan ? "✅" : "—"}</td>
                     <td>${r.show ? "✅" : "—"}</td>
@@ -734,26 +852,12 @@
 
         document.getElementById("btnQR").onclick = () => document.getElementById("drawerQR").classList.toggle("open");
         document.getElementById("btnHideQR").onclick = () => document.getElementById("drawerQR").classList.remove("open");
-        document.getElementById("btnRoster").onclick = () => document.getElementById("drawerRoster").classList.toggle("open");
-        document.getElementById("btnCloseRoster").onclick = () => document.getElementById("drawerRoster").classList.remove("open");
         document.getElementById("btnLog").onclick = () => document.getElementById("drawerLog").classList.toggle("open");
 
         document.getElementById("btnCopyUrl").onclick = () => {
           navigator.clipboard.writeText(audienceUrl);
           document.getElementById("btnCopyUrl").textContent = "Copied!";
           setTimeout(() => (document.getElementById("btnCopyUrl").textContent = "Copy Student Link"), 1500);
-        };
-
-        document.getElementById("btnSaveRoster").onclick = () => {
-          roster = document.getElementById("rosterText").value.split("\n").map((s) => s.trim()).filter(Boolean);
-          localStorage.setItem(STORAGE_ROSTER, JSON.stringify(roster));
-          document.getElementById("btnRoster").textContent = `Roster (${roster.length})`;
-          if (roster.length) {
-            rosterIdx = 0;
-            document.getElementById("speakerInput").value = roster[0];
-            sendMsg({ type: "speaker", speaker: roster[0] });
-          }
-          document.getElementById("drawerRoster").classList.remove("open");
         };
 
         document.getElementById("btnThMinus").onclick = () => {
@@ -780,6 +884,42 @@
           clearVotesAndBroadcast();
         };
 
+        function renderQueue() {
+          const doneSet = new Set(log.map((r) => r.speaker));
+          const bar = document.getElementById("queueBar");
+          bar.innerHTML = `<span class="kicker" style="margin-right:4px;">Order (${order.length}):</span>` +
+            order.map((name, i) => {
+              const cls = i === queueIdx ? "active" : doneSet.has(name) ? "done" : "";
+              return `<button class="q-pill ${cls}" data-idx="${i}">${i + 1}. ${esc(name)}</button>`;
+            }).join("");
+          bar.querySelectorAll(".q-pill").forEach((b) => {
+            b.onclick = () => {
+              queueIdx = Number(b.dataset.idx);
+              document.getElementById("speakerInput").value = order[queueIdx];
+              round++;
+              resetTimer();
+              clearVotesAndBroadcast();
+              renderQueue();
+            };
+          });
+          const nextName = order[queueIdx + 1];
+          document.getElementById("onDeckLabel").textContent = nextName ? `On deck: ${nextName}` : "Last speaker!";
+        }
+
+        document.getElementById("btnShuffle").onclick = () => {
+          for (let i = order.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [order[i], order[j]] = [order[j], order[i]];
+          }
+          localStorage.setItem(STORAGE_ORDER, JSON.stringify(order));
+          queueIdx = 0;
+          document.getElementById("speakerInput").value = order[0];
+          round++;
+          resetTimer();
+          clearVotesAndBroadcast();
+          renderQueue();
+        };
+
         document.getElementById("btnSaveNext").onclick = () => {
           const speaker = document.getElementById("speakerInput").value.trim() || `Speaker #${round}`;
           log.push({
@@ -795,11 +935,15 @@
           renderLog();
 
           round++;
-          rosterIdx++;
-          const nextName = roster[rosterIdx] || `Speaker #${log.length + 1}`;
-          document.getElementById("speakerInput").value = nextName;
+          if (queueIdx + 1 < order.length) {
+            queueIdx++;
+            document.getElementById("speakerInput").value = order[queueIdx];
+          } else {
+            document.getElementById("speakerInput").value = `Speaker #${log.length + 1}`;
+          }
           resetTimer();
           clearVotesAndBroadcast();
+          renderQueue();
         };
 
         document.getElementById("speakerInput").onchange = () => {
@@ -827,11 +971,16 @@
 
         renderCards();
         renderLog();
+        renderQueue();
 
         subscribe(
           (msg) => {
-            if (msg.type === "vote" && msg.item && votes[msg.item]) {
-              activeVoters.add(msg.voterId);
+            if (msg.type === "join" && msg.voterId) {
+              voterNames.set(msg.voterId, msg.voterName || "Student");
+              renderCards();
+            } else if (msg.type === "vote" && msg.item && votes[msg.item]) {
+              if (msg.voterName) voterNames.set(msg.voterId, msg.voterName);
+              else if (!voterNames.has(msg.voterId)) voterNames.set(msg.voterId, "Student");
               if (msg.val) votes[msg.item].add(msg.voterId);
               else votes[msg.item].delete(msg.voterId);
               renderCards();
