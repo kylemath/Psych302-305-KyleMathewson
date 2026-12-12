@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CuraXAI · Python in the browser</title>
+<style>
+  :root { --bg:#0f1720; --panel:#16212d; --line:#2a3a4b; --ink:#e8eef5; --muted:#97a8ba; --accent:#5fd1b5; --warn:#f2c14e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 22px 18px 40px; }
+  h1 { margin: 0 0 4px; font-size: 1.7rem; }
+  h2 { font-size: 1.15rem; margin: 26px 0 8px; }
+  p { color: var(--muted); margin: 6px 0; }
+  .box { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-top:12px; }
+  .note { border-left: 3px solid var(--warn); }
+  button { font:inherit; cursor:pointer; border:0; border-radius:999px; padding:9px 18px; background:var(--accent); color:#06231c; font-weight:600; }
+  button:disabled { opacity:.5; cursor:wait; }
+  button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); font-weight:500; }
+  pre { margin:0; white-space:pre-wrap; font:12.5px/1.45 ui-monospace, Menlo, monospace; color:#cfe3d9; max-height: 420px; overflow:auto; }
+  .charts { display:grid; grid-template-columns: repeat(auto-fit, minmax(270px,1fr)); gap:12px; }
+  .charts img { width:100%; border-radius:10px; background:#fff; display:block; }
+  .charts figcaption { font-size:.85rem; color:var(--muted); margin-top:4px; }
+  .status { font-size:.9rem; color:var(--accent); margin-left:10px; }
+  form { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:10px 16px; }
+  label { font-size:.85rem; color:var(--muted); display:block; }
+  input[type=range] { width:100%; }
+  textarea { width:100%; min-height:56px; background:#0b121a; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; }
+  .result { font-size:1.2rem; margin-top:10px; }
+  .result b { color: var(--accent); }
+  details summary { cursor:pointer; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>🩺 CuraXAI</h1>
+  <p>Does a triage model get better at sorting patients when it also knows about their anxiety, mood and stress, not just their body symptoms?</p>
+  <div class="box note"><p><strong>How this runs here:</strong> this project is a Python program (pandas and scikit-learn), and normal websites cannot run Python. This page uses <em>Pyodide</em>, which is Python built to run inside your web browser. Press the button and the student's own script runs on your computer, unchanged. The first run downloads about 40 MB, so it takes 20 to 60 seconds. The data are made up (simulated), not real patients.</p></div>
+
+  <h2>1. The charts the student made</h2>
+  <div class="charts" id="charts">
+    <figure><img src="outputs/01_accuracy_ablation.png" alt="Accuracy for each step"><figcaption>Accuracy as each kind of information is added.</figcaption></figure>
+    <figure><img src="outputs/02_top8_feature_drivers.png" alt="Top 8 features"><figcaption>The 8 things the model leaned on most.</figcaption></figure>
+    <figure><img src="outputs/03_confusion_matrix.png" alt="Confusion matrix"><figcaption>Where the model was right and wrong.</figcaption></figure>
+  </div>
+
+  <h2>2. Run the Python yourself</h2>
+  <div class="box">
+    <button id="run">▶ Run curaxai_rf_model.py</button>
+    <span class="status" id="status"></span>
+    <details style="margin-top:10px"><summary>Show the code</summary><pre id="code">Loading…</pre></details>
+  </div>
+  <div class="box"><pre id="out">Output will appear here.</pre></div>
+
+  <h2>3. Try your own patient</h2>
+  <p>After the script has run, move the sliders and write a short triage note. The trained model will guess the acuity tier.</p>
+  <div class="box">
+    <form id="pt">
+      <div><label>Age: <span></span></label><input type="range" name="age" min="18" max="90" value="40"></div>
+      <div><label>Body symptoms (PHQ-15, 0–30): <span></span></label><input type="range" name="somatic_burden_phq15" min="0" max="30" step="0.5" value="8"></div>
+      <div><label>Heart rate (bpm): <span></span></label><input type="range" name="heart_rate_bpm" min="45" max="140" value="80"></div>
+      <div><label>Sleep disruption (0–10): <span></span></label><input type="range" name="sleep_disruption" min="0" max="10" step="0.5" value="3"></div>
+      <div><label>Anxiety (GAD-7, 0–21): <span></span></label><input type="range" name="gad7_anxiety" min="0" max="21" value="5"></div>
+      <div><label>Mood (PHQ-9, 0–27): <span></span></label><input type="range" name="phq9_mood" min="0" max="27" value="5"></div>
+      <div><label>Mental load (NASA-TLX, 0–100): <span></span></label><input type="range" name="cognitive_load_tlx" min="0" max="100" value="35"></div>
+      <div style="grid-column:1/-1"><label>Triage note</label><textarea name="triage_notes">Routine check-in for slight joint stiffness, feeling calm and steady.</textarea></div>
+    </form>
+    <button id="predict" disabled>Guess the tier</button>
+    <div class="result" id="pred"></div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const out = $("out"), status = $("status");
+let py = null, ran = false;
+let code = "";
+fetch("curaxai_rf_model.py").then(r => r.text()).then(t => { code = t; $("code").textContent = t; });
+
+document.querySelectorAll("#pt input[type=range]").forEach((el) => {
+  const show = () => (el.previousElementSibling.querySelector("span").textContent = el.value);
+  el.addEventListener("input", show); show();
+});
+
+async function boot() {
+  status.textContent = "Starting Python…";
+  py = await loadPyodide({ stdout: (s) => (out.textContent += s + "\n"), stderr: (s) => (out.textContent += s + "\n") });
+  status.textContent = "Installing pandas, scikit-learn and matplotlib…";
+  await py.loadPackage(["numpy", "pandas", "scikit-learn", "matplotlib"]);
+  const csv = await (await fetch("curaxai_clinical_survey_dataset.csv")).text();
+  py.FS.mkdirTree("/work");
+  py.FS.writeFile("/work/curaxai_clinical_survey_dataset.csv", csv);
+  py.FS.writeFile("/work/curaxai_rf_model.py", code);
+}
+
+$("run").onclick = async () => {
+  $("run").disabled = true; out.textContent = "";
+  try {
+    if (!py) await boot();
+    status.textContent = "Running the student's script…";
+    const t0 = performance.now();
+    await py.runPythonAsync(`
+import os, sys, base64
+os.environ["MPLBACKEND"] = "Agg"
+os.chdir("/work")
+ns = {"__name__": "curaxai", "__file__": "/work/curaxai_rf_model.py"}
+exec(open("/work/curaxai_rf_model.py").read(), ns)
+_orig = ns["simulate_what_if_patients"]
+def _keep(model):
+    globals()["MODEL"] = model
+    return _orig(model)
+ns["simulate_what_if_patients"] = _keep
+ns["train_and_evaluate"](dataset_path="/work/curaxai_clinical_survey_dataset.csv", out_dir="/work/outputs")
+PARSE = ns["parse_note_valence"]
+PNGS = {f: base64.b64encode(open("/work/outputs/" + f, "rb").read()).decode() for f in sorted(os.listdir("/work/outputs")) if f.endswith(".png")}
+`);
+    const pngs = py.globals.get("PNGS").toJs();
+    const imgs = document.querySelectorAll("#charts img");
+    [...pngs.keys()].forEach((k, i) => { if (imgs[i]) imgs[i].src = "data:image/png;base64," + pngs.get(k); });
+    status.textContent = "Done in " + ((performance.now() - t0) / 1000).toFixed(1) + " s. The charts above were just remade by your browser.";
+    ran = true; $("predict").disabled = false;
+  } catch (e) {
+    out.textContent += "\n" + e; status.textContent = "Something went wrong (see the output).";
+  }
+  $("run").disabled = false;
+};
+
+$("predict").onclick = () => {
+  if (!ran) return;
+  const f = Object.fromEntries(new FormData($("pt")));
+  py.globals.set("ROW", py.toPy(f));
+  const res = py.runPython(`
+import pandas as pd
+r = dict(ROW)
+for k in r:
+    if k != "triage_notes": r[k] = float(r[k])
+df = pd.DataFrame([r])
+df["note_valence_score"] = df["triage_notes"].apply(PARSE)
+p = MODEL.predict_proba(df)[0]
+cls = list(MODEL.classes_)
+best = int(p.argmax())
+f"{cls[best]}|{p[best]:.0%}|" + ", ".join(f"{c} {q:.0%}" for c, q in zip(cls, p))
+`);
+  const [tier, conf, all] = res.split("|");
+  $("pred").innerHTML = `Predicted tier: <b>${tier}</b> (${conf} sure)<br><small style="color:var(--muted)">All tiers: ${all}</small>`;
+};
+</script>
+</body>
+</html>

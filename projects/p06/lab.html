@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bidin' Time: Busy or Sudden?</title><link rel="stylesheet" href="site.css"></head><body>
+<header><a href="index.html">Solar Arcade</a><a href="course.html">Data and course</a><a href="play.html#twin">Gemelo</a></header>
+<main>
+<h1>Bidin' Time</h1>
+<p><b>Busy or Sudden?</b> A reaction time experiment.</p>
+<p>What slows me down more: <b>how much</b> is moving around me, or <b>how unpredictable</b> it is? Keep your eyes on the centre. When the shoe appears, press <b>F</b> if it points left and <b>J</b> if it points right. Ignore the dots.</p>
+<canvas id="c" width="820" height="480" aria-label="Reaction time task"></canvas>
+<p id="note" role="status">Practice first (8 trials). Then Run (120 trials, about 6 minutes, one break).</p>
+<p><label>Right now, how overstimulated are you? 0 is calm, 10 is overwhelmed. <select id="before"><option value="">choose</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label></p>
+<p id="afterBox" hidden><label><b>Now that you finished:</b> how overstimulated are you, 0 to 10? <select id="after"><option value="">choose</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label></p>
+<button id="prac">Practice 8</button><button id="run">Run 120</button><button id="stop" disabled>Stop</button><button id="csv">Save CSV</button>
+<label>Open a saved CSV <input type="file" id="file" accept=".csv"></label>
+<div id="out"></div>
+<h2>How it is built</h2>
+<ul><li>Four conditions: 2 or 24 dots, jumping on a steady beat or at random times.</li><li>Steady dots jump every 500 ms. Random gaps are 100 to 900 ms, so both average about two jumps a second. Every jump is the same size.</li><li>The four conditions are mixed trial by trial in shuffled sets of eight, so practice spreads across them.</li><li>The dots run for 1200 to 2000 ms before each shoe. That gives the beat time to show itself.</li><li>Wrong keys, misses, presses under 150 ms and trials where the page was hidden are left out of the means.</li><li>A 0 to 10 overstimulation rating is taken before and after the run and saved in the CSV.</li></ul>
+<h2>Confounds: what is handled and what is not</h2>
+<p>No experiment removes every other explanation. The aim is to name the likely ones, control what you can, and keep the claim as small as the evidence.</p>
+<div class="scroll"><table><tr><th>Other explanation<th>What this version does</tr>
+<tr><td>Practice and tiredness<td>Controlled in part: conditions are mixed in sets of eight
+<tr><td>Different jump rate<td>Controlled on average: about two jumps a second in both
+<tr><td>Different jump size<td>Controlled: every jump turns the dots by the same angle
+<tr><td>Dots nearer the centre<td>Controlled in part: both conditions use the same two distances
+<tr><td>Where the dots start<td>Not controlled, found after the run: the two dots start at a random angle each trial, the 24 always start in the same places
+<tr><td>Guessing when the shoe comes<td>Reduced: the wait is random and is saved
+<tr><td>A jump just before the shoe<td>Measured, not controlled: the CSV saves the time since the last jump
+<tr><td>More dots also means more light and more total motion<td>Not separated. "Density" here means all of that together
+<tr><td>Carry over from the trial before<td>Not removed by mixing
+<tr><td>I know my own hypothesis<td>Not controlled
+<tr><td>My screen, room, sleep and mood that day<td>Not controlled
+<tr><td>Only me, only one session<td>Not controlled. The result is about this run</table></div>
+<p>So the strongest fair claim is: "In this run, on this screen, my average was slower in one condition than in another."</p>
+<p class="dim">Mixing trials controls for practice, but it also limits habituation: a steady scene never lasts long enough to fade fully into the background.</p>
+</main><script src="analysis.js"></script><script>
+(function () {
+"use strict";
+var cv = document.getElementById("c"), g = cv.getContext("2d"), $ = function (i) { return document.getElementById(i); };
+var W = 820, HH = 480, state = "idle", trials = [], idx = 0, cur, practice = false, results = [], until = 0, onset = 0, wait = 0, dots = [], nextJump = 0, lastJump = 0, hid = false, KEY = "busy-sudden-v1";
+try { results = (JSON.parse(localStorage.getItem(KEY)) || []).filter(function (r) { return !r.practice; }); } catch (e) {}
+function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function build(sets) { var o = [], i; for (i = 0; i < sets; i++) { var s = []; CELLS.forEach(function (c) { ["left", "right"].forEach(function (d) { s.push({ c: c, d: d }); }); }); o = o.concat(shuffle(s)); } return o; }
+function say(t) { $("note").textContent = t; }
+function busy() { return state !== "idle"; }
+function buttons() { $("prac").disabled = $("run").disabled = $("file").disabled = busy(); $("stop").disabled = !busy(); }
+function gap() { return /unpredictable/.test(cur.c) ? 100 + Math.random() * 800 : 500; }
+function start(p) {
+  if (busy()) return;
+  if (!p && results.some(function (r) { return !r.practice; }) && !confirm("Start a new run? Save the CSV first if you want to keep the last one.")) return;
+  if (!p && $("before").value === "") { say("First choose how overstimulated you are, 0 to 10."); $("before").focus(); return; }
+  if (!p) { before = +$("before").value; $("after").value = ""; $("afterBox").hidden = true; }
+  practice = p; results = p ? results.filter(function (r) { return !r.practice; }) : results.filter(function (r) { return r.practice; });
+  trials = build(p ? 1 : 15); idx = -1; $("out").innerHTML = ""; say("Eyes on the centre."); document.activeElement.blur(); next(performance.now());
+}
+function next(t) {
+  idx++;
+  if (idx >= trials.length) { finish(); return; }
+  if (!practice && idx === 60 && state !== "break") { idx--; state = "break"; say("Halfway. Rest, then press the space bar."); return; }
+  cur = trials[idx]; hid = document.hidden; state = "fix"; wait = 1200 + Math.random() * 800; until = t + wait;
+  var n = /^dense/.test(cur.c) ? 24 : 2, i; dots = [];
+  if (n === 2) { var a = Math.random() * Math.PI * 2; dots = [[a, 120], [a + Math.PI, 190]]; }
+  else for (i = 0; i < 24; i++) dots.push([i % 12 * Math.PI / 6 + (i > 11 ? Math.PI / 12 : 0), i > 11 ? 190 : 120]);
+  lastJump = t; nextJump = t + gap(); buttons();
+}
+function finish() {
+  state = "idle"; dots = []; buttons();
+  if (practice) say("Practice done. Press Run 120 when you are ready.");
+  else { $("afterBox").hidden = false; say("Finished. Choose your rating, then press Save CSV."); $("out").innerHTML = "<h2>This run</h2>" + report(analyse(results)); }
+}
+function record(k, at) {
+  var rt = k ? Math.round(at - onset) : 0, ant = k && rt < 150 ? 1 : 0;
+  results.push({ trial: idx + 1, rt: rt, usable: k && !ant && !hid ? 1 : 0, anticipation: ant, practice: practice ? 1 : 0, condition: cur.c, target: cur.d, key: k || "", correct: k && { f: "left", j: "right" }[k] === cur.d ? 1 : 0, responded: k ? 1 : 0, hidden: hid ? 1 : 0, foreperiod: Math.round(wait), since_jump: Math.round(onset - lastAtOnset), rating_before: practice ? "" : before, rating_after: "" });
+  if (practice) say(!k ? "Too slow." : results[results.length - 1].correct ? rt + " ms" : "Wrong key."); else say("Trial " + (idx + 1) + " of 120");
+  state = "gap"; until = performance.now() + 500;
+  store();
+}
+var lastAtOnset = 0, before = "";
+function store() { try { localStorage.setItem(KEY, JSON.stringify(results)); } catch (e) {} }
+$("after").onchange = function () {
+  var v = this.value; results.forEach(function (r) { if (!r.practice) r.rating_after = v === "" ? "" : +v; }); store();
+  $("out").innerHTML = "<h2>This run</h2>" + report(analyse(results)); say("Rating saved. Press Save CSV and keep the file.");
+};
+document.addEventListener("visibilitychange", function () { if (document.hidden) hid = true; });
+document.addEventListener("keydown", function (e) {
+  var k = e.key.toLowerCase();
+  if (state === "break" && k === " ") { e.preventDefault(); next(performance.now()); return; }
+  if (busy() && k === " ") e.preventDefault();
+  if (state === "target" && !e.repeat && (k === "f" || k === "j")) { e.preventDefault(); record(k, e.timeStamp); }
+});
+function shoe(left) {
+  g.save(); g.translate(W / 2, HH / 2); if (left) g.scale(-1, 1); g.fillStyle = "#2ecc71"; var s = 64;
+  g.fillRect(-s / 2, s / 4, s, s / 5); g.beginPath(); [[-.5, .25], [-.5, -.125], [-1 / 6, -1 / 3], [1 / 3, -1 / 6], [.5, .25]].forEach(function (p, i) { g[i ? "lineTo" : "moveTo"](p[0] * s, p[1] * s); }); g.fill();
+  g.fillStyle = "#fff"; for (var i = 0; i < 3; i++) g.fillRect(-s / 6 + i * 8, -s / 6 + i * 6, 10, 4); g.restore();
+}
+function frame(t) {
+  if (state === "fix" && t >= until) { state = "target"; onset = t; lastAtOnset = lastJump; }
+  else if (state === "target" && t - onset >= 2000) record(null, t);
+  else if (state === "gap" && t >= until) next(t);
+  if (state === "fix" || state === "target") while (t >= nextJump) { dots.forEach(function (d) { d[0] += Math.PI / 9; }); lastJump = nextJump; nextJump += gap(); }
+  g.fillStyle = "#0b0f14"; g.fillRect(0, 0, W, HH);
+  if (state === "fix" || state === "target") { g.fillStyle = "#8c8c87"; dots.forEach(function (d) { g.beginPath(); g.arc(W / 2 + d[1] * Math.cos(d[0]), HH / 2 + d[1] * Math.sin(d[0]), 8, 0, 7); g.fill(); }); }
+  if (state === "target") shoe(cur.d === "left");
+  else { g.fillStyle = "#bebeb9"; g.font = "40px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(state === "break" ? "Break: press space" : "+", W / 2, HH / 2); }
+  requestAnimationFrame(frame);
+}
+$("prac").onclick = function () { start(true); }; $("run").onclick = function () { start(false); };
+$("stop").onclick = function () { state = "idle"; dots = []; buttons(); say("Stopped. Trials so far are kept and can be saved."); };
+$("csv").onclick = function () {
+  if (!results.length) { say("Nothing to save yet."); return; }
+  var cols = Object.keys(results[0]), a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([cols.join(",") + "\n" + results.map(function (r) { return cols.map(function (c) { return r[c]; }).join(","); }).join("\n") + "\n"], { type: "text/csv" }));
+  a.download = "distraction-week10.csv"; a.click(); say($("afterBox").hidden || $("after").value !== "" ? "Saved as distraction-week10.csv." : "Saved, but without your after rating. Choose it and save again.");
+};
+$("file").onchange = function () { var f = this.files[0]; if (f) f.text().then(function (x) { var L = x.trim().split(/\r?\n/), h = L.shift().split(","); $("out").innerHTML = "<h2>From the file</h2>" + report(analyse(L.map(function (l) { var v = l.split(","), o = {}; h.forEach(function (c, i) { o[c] = v[i]; }); return o; }))); }); };
+if (results.some(function (r) { return !r.practice; })) { $("afterBox").hidden = results.filter(function (r) { return !r.practice; }).length < 120; $("after").value = String(results[results.length - 1].rating_after); say("A run is saved in this browser. Save CSV to keep it."); $("out").innerHTML = "<h2>Last run in this browser</h2>" + report(analyse(results)); }
+requestAnimationFrame(frame);
+})();
+</script></body></html>

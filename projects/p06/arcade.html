@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Just Move Arcade</title>
+<meta name="description" content="Eleven learning games and a training twin. Free, no sign up, works on your phone.">
+<meta name="theme-color" content="#08170F">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="Just Move Arcade">
+<meta property="og:description" content="Eleven learning games and a training twin.">
+<style>
+@font-face { font-family: "Bowlby One"; src: url("fonts/bowlby-one-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Chakra Petch"; src: url("fonts/chakra-petch-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Chakra Petch"; src: url("fonts/chakra-petch-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("fonts/barlow-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("fonts/barlow-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("fonts/barlow-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+/* Layout: a floodlit pitch at night. Header, a hero with a live warm-up kick, two shelves of games, the twin, then who made it. One dark look by choice. */
+:root {
+  color-scheme: dark;
+  --night: #08170F;
+  --pitch: #0F2A1C;
+  --turf: #143522;
+  --chalk: #EEF3EA;
+  --muted: #A3BBAC;
+  --gold: #F2C14E;
+  --save: #FF8466;
+  --line: rgba(238, 243, 234, .16);
+  --display: "Bowlby One", "Arial Black", Impact, sans-serif;
+  --label: "Chakra Petch", "Trebuchet MS", "Segoe UI", sans-serif;
+  --body: "Barlow", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+body {
+  margin: 0; background: var(--night); color: var(--chalk);
+  font: 400 17px/1.5 var(--body);
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+}
+img { max-width: 100%; height: auto; display: block; }
+a { color: inherit; }
+h1, h2, h3, p, ul { margin: 0; }
+h1, h2, h3 { text-wrap: balance; font-weight: 400; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.wrap {
+  width: 100%; max-width: 1180px; margin: 0 auto;
+  padding-left: max(18px, env(safe-area-inset-left, 0px));
+  padding-right: max(18px, env(safe-area-inset-right, 0px));
+}
+.eyebrow { font: 600 .8rem/1.3 var(--label); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 46px; padding: 10px 20px; border-radius: 999px;
+  font: 700 1rem/1 var(--label); letter-spacing: .04em; text-decoration: none; cursor: pointer;
+  background: var(--gold); color: var(--night); border: 2px solid var(--gold);
+  transition: transform .15s ease, background .15s ease, color .15s ease;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn.ghost { background: transparent; color: var(--chalk); border-color: var(--line); }
+.btn.ghost:hover { border-color: var(--gold); color: var(--gold); }
+.btn[hidden] { display: none; }
+
+/* Header */
+.top { border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; flex-wrap: wrap; }
+.mark { display: flex; align-items: baseline; gap: 10px; text-decoration: none; }
+.mark b { font: 400 1.15rem/1 var(--display); letter-spacing: .02em; }
+.mark span { font: 600 .78rem/1 var(--label); color: var(--muted); letter-spacing: .08em; }
+.top nav { display: flex; gap: 6px; }
+.top nav a { font: 600 .9rem/1 var(--label); letter-spacing: .06em; text-decoration: none; color: var(--muted); padding: 10px 12px; border-radius: 999px; }
+.top nav a:hover { color: var(--chalk); background: var(--pitch); }
+
+/* Hero */
+.hero {
+  background:
+    linear-gradient(180deg, rgba(8, 23, 15, 0) 70%, var(--night)),
+    repeating-linear-gradient(90deg, var(--turf) 0 72px, var(--pitch) 72px 144px);
+  border-bottom: 2px solid rgba(238, 243, 234, .28);
+}
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: center; padding-top: 52px; padding-bottom: 56px; }
+.hero h1 { font: 400 clamp(2.3rem, 5.6vw, 4.4rem)/.98 var(--display); text-transform: uppercase; letter-spacing: .005em; margin-top: 14px; }
+.hero h1 .n { color: var(--gold); }
+.hero h1 .line { display: block; }
+.lede { max-width: 34em; margin-top: 20px; font-size: 1.12rem; color: #D8E3DB; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+
+/* Warm up kick */
+.kick { background: rgba(8, 23, 15, .82); border: 1px solid var(--line); border-radius: 22px; padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); }
+.kick-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.kick-head .eyebrow b { color: var(--gold); font-weight: 700; }
+.tally { font: 700 .9rem/1 var(--label); letter-spacing: .06em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.kick-q { font: 700 clamp(1.15rem, 2.4vw, 1.4rem)/1.25 var(--label); min-height: 2.5em; display: flex; align-items: center; gap: 12px; }
+.kick-q img { height: 44px; width: auto; border-radius: 4px; box-shadow: 0 0 0 1px var(--line); }
+.goal { position: relative; width: 100%; aspect-ratio: 16 / 9; }
+.goal svg.frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+.keeper { position: absolute; left: 50%; bottom: 3%; width: 17%; height: auto; transform: translateX(-50%); transform-origin: 50% 85%; pointer-events: none; }
+.corner {
+  position: absolute; width: 39%; min-height: 26%; padding: 8px 10px; border-radius: 12px;
+  background: rgba(15, 42, 28, .88); color: var(--chalk); border: 2px solid rgba(238, 243, 234, .55);
+  font: 700 clamp(.82rem, 1.9vw, .98rem)/1.2 var(--label); cursor: pointer; text-wrap: balance;
+  transition: border-color .15s ease, background .15s ease, transform .15s ease;
+}
+.corner:hover:not(:disabled) { border-color: var(--gold); transform: scale(1.03); }
+.corner:disabled { cursor: default; }
+.corner.tl { left: 5%; top: 9%; } .corner.tr { right: 5%; top: 9%; }
+.corner.bl { left: 5%; bottom: 6%; } .corner.br { right: 5%; bottom: 6%; }
+.corner.is-right { border-color: var(--gold); background: rgba(242, 193, 78, .2); }
+.corner.is-wrong { border-color: var(--save); background: rgba(255, 132, 102, .16); }
+.spot { position: relative; height: 54px; }
+.spot::before { content: ""; position: absolute; left: 50%; bottom: 6px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: rgba(238, 243, 234, .5); }
+.ball {
+  position: absolute; left: 50%; bottom: 8px; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, #1B1F1C 0 18%, transparent 19%),
+    radial-gradient(circle at 18% 30%, #1B1F1C 0 11%, transparent 12%),
+    radial-gradient(circle at 82% 30%, #1B1F1C 0 11%, transparent 12%),
+    radial-gradient(circle at 30% 86%, #1B1F1C 0 11%, transparent 12%),
+    radial-gradient(circle at 70% 86%, #1B1F1C 0 11%, transparent 12%),
+    radial-gradient(circle at 35% 30%, #FFFFFF, #D9DED8 70%);
+  box-shadow: 0 6px 10px rgba(0, 0, 0, .45);
+}
+.result { min-height: 3.2em; display: flex; flex-direction: column; gap: 2px; }
+.result b { font: 400 1.5rem/1 var(--display); text-transform: uppercase; }
+.result b.goal-word { color: var(--gold); }
+.result b.save-word { color: var(--save); }
+.result span { color: #D8E3DB; font-size: .98rem; }
+.kick-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* Shelves */
+main section { padding-top: 64px; }
+.shelf-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px 40px; align-items: end; margin-bottom: 22px; }
+.shelf-head h2 { font: 400 clamp(1.9rem, 4vw, 2.8rem)/1 var(--display); text-transform: uppercase; }
+.shelf-head p { color: var(--muted); max-width: 52ch; }
+.shelf-head .count { color: var(--gold); }
+.cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 258px), 1fr)); gap: 18px; }
+.card {
+  height: 100%; display: flex; flex-direction: column; text-decoration: none;
+  background: var(--pitch); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+  transition: transform .18s ease, border-color .18s ease;
+}
+.card:hover { transform: translateY(-4px); border-color: var(--gold); }
+.card img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; object-position: top center; background: var(--turf); border-bottom: 1px solid var(--line); }
+.card-body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; }
+.meta { display: flex; gap: 10px; align-items: baseline; font: 600 .74rem/1 var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.meta .no { color: var(--gold); font-weight: 700; font-variant-numeric: tabular-nums; }
+.card h3 { font: 400 1.22rem/1.1 var(--display); text-transform: uppercase; letter-spacing: .01em; }
+.card p { font-size: .98rem; color: #D2DED6; }
+.play { margin-top: auto; padding-top: 6px; font: 700 .92rem/1 var(--label); letter-spacing: .06em; color: var(--gold); }
+.more-gap { margin-top: 56px; }
+
+/* Twin */
+.twin { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 44px; align-items: center; background: linear-gradient(135deg, #0B1C2A, #0A0E18 65%); border: 1px solid #27325A; border-radius: 26px; padding: 32px; }
+.twin-shot { border-radius: 18px; border: 1px solid #27325A; box-shadow: 0 30px 70px rgba(0, 0, 0, .45); background: #0A0E18; }
+.twin .eyebrow { color: #96A3C7; }
+.twin h2 { font: 400 clamp(2rem, 4.4vw, 3.1rem)/1 var(--display); text-transform: uppercase; margin-top: 10px; }
+.twin h2 em { font-style: normal; color: #37E0D0; }
+.twin-text { display: flex; flex-direction: column; gap: 18px; }
+.twin-text > p { color: #CBD5EE; max-width: 50ch; }
+.how { list-style: none; padding: 0; display: grid; gap: 10px; }
+.how li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: baseline; border-top: 1px solid #27325A; padding-top: 10px; }
+.how b { font: 700 .78rem/1.2 var(--label); letter-spacing: .14em; text-transform: uppercase; color: #37E0D0; }
+.how span { color: #DCE3F7; }
+.twin .btn { background: #37E0D0; border-color: #37E0D0; color: #041A18; align-self: flex-start; }
+.privacy { font-size: .92rem; color: #96A3C7; max-width: 52ch; }
+
+/* About */
+.about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px 40px; padding-bottom: 20px; }
+.about h2 { font: 400 clamp(1.9rem, 4vw, 2.8rem)/1 var(--display); text-transform: uppercase; }
+.about-text { display: flex; flex-direction: column; gap: 12px; max-width: 60ch; color: #D8E3DB; }
+.signoff { font: 400 1.3rem/1 var(--display); text-transform: uppercase; color: var(--gold); margin-top: 6px; }
+footer { margin-top: 56px; border-top: 1px solid var(--line); }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding-top: 20px; padding-bottom: 28px; font: 600 .8rem/1.4 var(--label); letter-spacing: .08em; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); padding-top: 36px; gap: 30px; }
+  .shelf-head, .about { grid-template-columns: minmax(0, 1fr); }
+  .twin { grid-template-columns: minmax(0, 1fr); padding: 22px; gap: 26px; }
+  .twin-shot { max-width: 340px; margin: 0 auto; }
+}
+@media (max-width: 520px) {
+  .mark span { display: none; }
+  .top nav a { padding: 10px 8px; }
+  .how li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .btn, .card, .corner { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="#top" id="top"><b>Just Move Arcade</b><span>PSYCH 302 / 305</span></a>
+    <nav aria-label="Sections"><a href="index.html">Solar Arcade</a><a href="lab.html">Lab</a><a href="#games">Games</a><a href="#twin">Twin</a><a href="#about">About</a></nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Learning games and a training twin</p>
+      <h1><span class="line"><span class="n">11</span>&nbsp;games for the mind.</span> <span class="line"><span class="n">1</span>&nbsp;twin for the body.</span></h1>
+      <p class="lede">Every game is a quiz you play. Get it right and you score. The twin is a picture of you that shows which muscles need rest and how ready you are today. Free, no sign up, and it works on your phone.</p>
+      <div class="cta"><a class="btn" href="#games">Play the games</a><a class="btn ghost" href="play.html#twin">Open the twin</a></div>
+    </div>
+
+    <section class="kick" aria-labelledby="kickTitle">
+      <div class="kick-head">
+        <p class="eyebrow" id="kickTitle">Warm up kick from <b id="kickFrom">Math Shootout</b></p>
+        <p class="tally" id="tally">Goals 0 of 0</p>
+      </div>
+      <p class="kick-q" id="kickQ">8 × 7 = ?</p>
+      <div class="goal" id="goal">
+        <svg class="frame" viewBox="0 0 320 180" aria-hidden="true">
+          <g stroke="#EEF3EA" stroke-opacity=".14" stroke-width="1">
+            <path d="M24 12V176M40 12V176M56 12V176M72 12V176M88 12V176M104 12V176M120 12V176M136 12V176M152 12V176M168 12V176M184 12V176M200 12V176M216 12V176M232 12V176M248 12V176M264 12V176M280 12V176M296 12V176"/>
+            <path d="M10 28H310M10 44H310M10 60H310M10 76H310M10 92H310M10 108H310M10 124H310M10 140H310M10 156H310"/>
+          </g>
+          <path d="M8 178V8H312V178" fill="none" stroke="#EEF3EA" stroke-width="6" stroke-linejoin="round"/>
+          <path d="M0 178H320" stroke="#EEF3EA" stroke-opacity=".5" stroke-width="2"/>
+        </svg>
+        <svg class="keeper" id="keeper" viewBox="0 0 64 112" aria-hidden="true">
+          <path d="M18 22c-2 14 0 30-6 40 8-2 12-8 14-16M46 22c2 14 0 30 6 40-8-2-12-8-14-16" fill="#F2C14E"/>
+          <circle cx="32" cy="20" r="11" fill="#E9B98F"/>
+          <path d="M20 19c0-10 6-15 12-15s12 5 12 15c-4-5-8-7-12-7s-8 2-12 7z" fill="#F2C14E"/>
+          <path d="M18 36h28l4 34H14z" fill="#FF8466"/>
+          <path d="M18 38L4 14M46 38l14-24" stroke="#FF8466" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="4" cy="12" r="6" fill="#EEF3EA"/><circle cx="60" cy="12" r="6" fill="#EEF3EA"/>
+          <path d="M15 70h34l-2 12H17z" fill="#1B1F1C"/>
+          <path d="M23 82l-3 26M41 82l3 26" stroke="#1B1F1C" stroke-width="7" stroke-linecap="round"/>
+        </svg>
+        <button class="corner tl" type="button" data-i="0">54</button>
+        <button class="corner tr" type="button" data-i="1">56</button>
+        <button class="corner bl" type="button" data-i="2">63</button>
+        <button class="corner br" type="button" data-i="3">48</button>
+      </div>
+      <div class="spot"><div class="ball" id="ball"></div></div>
+      <div class="result" id="result" aria-live="polite"><span>Pick a corner to shoot.</span></div>
+      <div class="kick-actions">
+        <button class="btn" id="kickNext" type="button" hidden>Next kick</button>
+        <a class="btn ghost" id="kickPlay" href="play.html#math-shootout">Play Math Shootout</a>
+      </div>
+    </section>
+  </div>
+</div>
+
+<main class="wrap">
+  <section id="games" aria-labelledby="shootoutsTitle">
+    <div class="shelf-head">
+      <h2 id="shootoutsTitle">Shootouts</h2>
+      <p><span class="count">7 games</span> against the same keeper. Each kick is a question, and the four answers are the four corners of the goal.</p>
+    </div>
+    <ul class="cards">
+      <li><a class="card" href="play.html#math-shootout">
+        <img src="img/math-shootout.webp" alt="Math Shootout start screen" width="720" height="480" loading="lazy">
+        <div class="card-body"><p class="meta"><span class="no">01</span><span>Mental math</span></p><h3>Math Shootout</h3><p>Five kicks, one countdown each. Type the answer before the clock runs out. Three levels, up to Cup final.</p><span class="play">Play</span></div>
+      </a></li>
+      <li><a class="card" href="play.html#anatomy-shootout">
+        <img src="img/anatomy-shootout.webp" alt="Anatomy Shootout start screen" width="720" height="480" loading="lazy">
+        <div class="card-body"><p class="meta"><span class="no">02</span><span>Anatomy</span></p><h3>Anatomy Shootout</h3><p>Name the part of the body. After every kick the game stops and explains the right answer and the one you picked.</p><span class="play">Play</span></div>
+      </a></li>
+      <li><a class="card" href="play.html#flag-shootout">
+        <img src="img/flag-shootout.webp" alt="Flag Shootout start screen" width="720" height="480" loading="lazy">
+        <div class="card-body"><p class="meta"><span class="no">03</span><span>Flags</span></p><h3>Flag Shootout</h3><p>A world flag on every kick. Pick the country from the four corners. 197 flags to learn.</p><span class="play">Play</span></div>
+      </a></li>
+      <li><a class="card" href="play.html#law-shootout">
+        <img src="img/law-shootout.webp" alt="Law Shootout start screen" width="720" height="480" loading="lazy">
+        <div class="card-body"><p class="meta"><span class="no">04</span><span>Canadian law</span></p><h3>Law Shootout</h3><p>Questions on Canadian law, from your rights to the courts. Each answer is a corner of the goal.</p><span class="play">Play</span></div>
+      </a></li>
+      <li><a class="card" href="play.html#geography-shootout">
+        <img src="img/geography-shootout.webp" alt="Geography Shootout start screen" width="720" height="480" loading="lazy">
+        <div class="card-body"><p class="meta"><span class="no">05</span><span>Maps</span></p><h3>Geography Shootout</h3><p>Find countries on the map, then match famous landmarks and the places Monet painted.</p><span class="play">Play</span></div>
+      </a></li>
+      <li><a class="card" href="play.html#conversion-shootout">
+        <img src="img/conversion-shootout.webp" alt="Conversion Shootout start screen" width="720" height="480" loading="lazy">
+        <div class="card-body"><p class="meta"><span class="no">06</span><span>Units</span></p><h3>Conversion Shootout</h3><p>Feet, inches and centimetres. Convert fast and the ball goes in.</p><span class="play">Play</span></div>
+      </a></li>
+      <li><a class="card" href="play.html#grammar-shootout">
+        <img src="img/grammar-shootout.webp" alt="Grammar Shootout start screen" width="720" height="480" loading="lazy">
+        <div class="card-body"><p class="meta"><span class="no">07</span><span>Grammar</span></p><h3>Grammar Shootout</h3><p>English grammar from Kindergarten to university, with colour coded sentence breakdowns.</p><span class="play">Play</span></div>
+      </a></li>
+    </ul>
+
+    <div class="shelf-head more-gap">
+      <h2>More games</h2>
+      <p><span class="count">4 more ways</span> to learn. Feed a frog, save a patient, stack a tower, spin the reels.</p>
+    </div>
+    <ul class="cards">
+      <li><a class="card" href="play.html#feed-clutch">
+        <img src="img/feed-clutch.webp" alt="Feed Clutch start screen" width="720" height="480" loading="lazy">
+        <div class="card-body"><p class="meta"><span class="no">08</span><span>Cars</span></p><h3>Feed Clutch</h3><p>A car quiz with a pet frog. Right answers feed Clutch. Wrong answers puff him up until he pops.</p><span class="play">Play</span></div>
+      </a></li>
+      <li><a class="card" href="play.html#scrub-in">
+        <img src="img/scrub-in.webp" alt="Scrub In start screen" width="720" height="480" loading="lazy">
+        <div class="card-body"><p class="meta"><span class="no">09</span><span>Body and health</span></p><h3>Scrub In</h3><p>Treat glowing organs on the operating table. Each miss drains the heart monitor until it flatlines.</p><span class="play">Play</span></div>
+      </a></li>
+      <li><a class="card" href="play.html#stack-or-crack">
+        <img src="img/stack-or-crack.webp" alt="Stack or Crack start screen" width="720" height="480" loading="lazy">
+        <div class="card-body"><p class="meta"><span class="no">10</span><span>Vocabulary</span></p><h3>Stack or Crack</h3><p>83 words from White Nights. Right answers stack a block. Wrong answers crack the tower.</p><span class="play">Play</span></div>
+      </a></li>
+      <li><a class="card" href="play.html#synonym-slots">
+        <img src="img/synonym-slots.webp" alt="Synonym Slots start screen" width="720" height="480" loading="lazy">
+        <div class="card-body"><p class="meta"><span class="no">11</span><span>Vocabulary</span></p><h3>Synonym Slots</h3><p>A slot machine on the same 83 words. Line up words that match. The tokens are points only.</p><span class="play">Play</span></div>
+      </a></li>
+    </ul>
+  </section>
+
+  <section id="twin" aria-labelledby="twinTitle">
+    <div class="twin">
+      <img class="twin-shot" src="img/twin.webp" alt="An example twin with a ready score, a 3D avatar and muscle flags" width="680" height="1040" loading="lazy">
+      <div class="twin-text">
+        <div>
+          <p class="eyebrow">The twin</p>
+          <h2 id="twinTitle">Gemelo. <em>Your twin.</em></h2>
+        </div>
+        <p>Gemelo means twin in Spanish. Make a twin that looks like you, then log your training, sleep, water and how you feel. Your twin shows which muscles are worked, what to stretch, and a ready score for today.</p>
+        <ul class="how">
+          <li><b>Spin</b><span>Drag your twin sideways to see the back.</span></li>
+          <li><b>Report</b><span>Tap a sore muscle to log it and get a stretch for it.</span></li>
+          <li><b>Check in</b><span>Slide energy, mood, stress and spirit each day to move your score.</span></li>
+        </ul>
+        <a class="btn" href="play.html#twin">Open the twin</a>
+        <p class="privacy">What you log stays in your browser on your device. Nobody else can see it, me included. It gives general wellness guidance, not medical advice.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="about" class="about" aria-labelledby="aboutTitle">
+    <h2 id="aboutTitle">About</h2>
+    <div class="about-text">
+      <p>I am a psychology student at the University of Alberta and a runner. I made these during PSYCH 302/305, Computational Methods in Psychology, with Dr. Kyle Mathewson in Fall 2026.</p>
+      <p>The ideas and the design choices are mine. Claude wrote the code and the questions.</p>
+      <p>On a phone, add this page to your home screen and it opens like an app.</p>
+      <p class="signoff">Let's just move.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap"><span>Just Move Arcade</span><span>PSYCH 302 / 305, 2026</span></div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var KICKS = [
+    { g: "math-shootout", t: "Math Shootout", q: "8 × 7 = ?", a: ["54", "56", "63", "48"], r: 1, n: "8 × 5 is 40 and 8 × 2 is 16, so 8 × 7 is 56." },
+    { g: "anatomy-shootout", t: "Anatomy Shootout", q: "Which bone runs from your hip to your knee?", a: ["Tibia", "Humerus", "Femur", "Fibula"], r: 2, n: "The femur is the thigh bone. It is the longest bone in the body." },
+    { g: "flag-shootout", t: "Flag Shootout", q: "Whose flag is this?", img: "games/flag-shootout/flags/ng.svg", a: ["Ireland", "Nigeria", "Italy", "Côte d'Ivoire"], r: 1, n: "Green, white, green in three upright stripes is Nigeria." },
+    { g: "law-shootout", t: "Law Shootout", q: "What is the highest court in Canada?", a: ["Federal Court of Appeal", "Court of King's Bench", "Tax Court of Canada", "Supreme Court of Canada"], r: 3, n: "The Supreme Court of Canada in Ottawa hears the final appeal." },
+    { g: "geography-shootout", t: "Geography Shootout", q: "Lake Louise is in which country?", a: ["Canada", "Switzerland", "United States", "New Zealand"], r: 0, n: "Lake Louise is a glacier lake in the Rocky Mountains of Alberta." },
+    { g: "conversion-shootout", t: "Conversion Shootout", q: "One inch is how many centimetres?", a: ["3.28", "1.61", "2.54", "2.20"], r: 2, n: "One inch is exactly 2.54 cm. The others are feet in a metre, km in a mile and pounds in a kilogram." },
+    { g: "grammar-shootout", t: "Grammar Shootout", q: "Which word is the verb? “The keeper dives left.”", a: ["The", "keeper", "dives", "left"], r: 2, n: "Dives is the action. Left says where, so it is an adverb." },
+    { g: "feed-clutch", t: "Feed Clutch", q: "Car doors hinged at the roof that open up like wings are called what?", a: ["Gullwing doors", "Scissor doors", "Suicide doors", "Barn doors"], r: 0, n: "The 1954 Mercedes-Benz 300 SL made gullwing doors famous." },
+    { g: "scrub-in", t: "Scrub In", q: "Which organ makes insulin?", a: ["Liver", "Kidney", "Spleen", "Pancreas"], r: 3, n: "Cells in the pancreas make insulin, which lets your cells take in sugar from the blood." },
+    { g: "stack-or-crack", t: "Stack or Crack", q: "What does capricious mean?", a: ["Deserving praise", "Changes mood without warning", "Of several kinds", "Cannot be undone"], r: 1, n: "Capricious means fickle. The other three are commendable, sundry and irrevocably." },
+    { g: "synonym-slots", t: "Synonym Slots", q: "Which word matches sundry?", a: ["Identical", "Praiseworthy", "Assorted", "Permanent"], r: 2, n: "Sundry means of several kinds, so assorted matches. Identical is close to its opposite." }
+  ];
+  var $ = function (id) { return document.getElementById(id); };
+  var corners = Array.prototype.slice.call(document.querySelectorAll(".corner"));
+  var ball = $("ball"), keeper = $("keeper"), goal = $("goal");
+  var i = 0, kicks = 0, goals = 0, busy = false, anims = [];
+  var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function stopAnims() { anims.forEach(function (a) { try { a.cancel(); } catch (e) {} }); anims = []; }
+  function anim(el, frames, opts) {
+    if (still || !el.animate) { var last = frames[frames.length - 1]; el.style.transform = last.transform; return null; }
+    var a = el.animate(frames, opts); anims.push(a); return a;
+  }
+  function load(k) {
+    var K = KICKS[k];
+    stopAnims(); ball.style.transform = ""; keeper.style.transform = "";
+    $("kickFrom").textContent = K.t;
+    var q = $("kickQ"); q.textContent = "";
+    if (K.img) { var im = document.createElement("img"); im.src = K.img; im.alt = "A flag"; q.appendChild(im); }
+    q.appendChild(document.createTextNode(K.q));
+    corners.forEach(function (b, j) { b.textContent = K.a[j]; b.disabled = false; b.className = b.className.replace(/ ?is-(right|wrong)/g, ""); });
+    $("result").innerHTML = "<span>Pick a corner to shoot.</span>";
+    $("kickPlay").href = "play.html#" + K.g;
+    $("kickPlay").textContent = "Play " + K.t;
+    $("kickNext").hidden = true;
+    busy = false;
+  }
+  function centre(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  function shoot(j) {
+    if (busy) return; busy = true;
+    var K = KICKS[i], right = j === K.r, pick = corners[j];
+    corners.forEach(function (b) { b.disabled = true; });
+    kicks++; if (right) goals++;
+    var b0 = centre(ball), t = centre(pick), dx = t.x - b0.x, dy = t.y - b0.y;
+    var left = j === 0 || j === 2, high = j < 2, gw = goal.getBoundingClientRect().width;
+    var side = right ? (left ? 1 : -1) : (left ? -1 : 1);
+    var kx = side * gw * 0.27, ky = high ? -gw * 0.06 : gw * 0.02, rot = side * (high ? 62 : 80);
+    anim(keeper, [{ transform: "translateX(-50%)" }, { transform: "translateX(-50%) translate(" + kx + "px," + ky + "px) rotate(" + rot + "deg)" }], { duration: 420, delay: 90, easing: "cubic-bezier(.3,.7,.3,1)", fill: "forwards" });
+    var end = right ? "translate(" + dx + "px," + dy + "px) scale(.62)" : "translate(" + dx * 0.8 + "px," + (dy * 0.8 + 26) + "px) scale(.7)";
+    var flight = anim(ball, [
+      { transform: "translate(0,0) scale(1)" },
+      { transform: "translate(" + dx * 0.5 + "px," + (dy * 0.62 - 26) + "px) scale(.8)", offset: 0.5 },
+      { transform: end }
+    ], { duration: 620, easing: "cubic-bezier(.25,.6,.35,1)", fill: "forwards" });
+    function done() {
+      corners[K.r].className += " is-right";
+      if (!right) pick.className += " is-wrong";
+      $("result").innerHTML = '<b class="' + (right ? "goal-word" : "save-word") + '">' + (right ? "Goal." : "Saved.") + "</b><span></span>";
+      $("result").querySelector("span").textContent = K.n;
+      $("tally").textContent = "Goals " + goals + " of " + kicks;
+      $("kickNext").hidden = false;
+      $("kickNext").focus({ preventScroll: true });
+    }
+    if (flight) flight.onfinish = done; else done();
+  }
+  corners.forEach(function (b, j) { b.addEventListener("click", function () { shoot(j); }); });
+  $("kickNext").addEventListener("click", function () { i = (i + 1) % KICKS.length; load(i); });
+  load(0);
+})();
+</script>
+</body>
+</html>

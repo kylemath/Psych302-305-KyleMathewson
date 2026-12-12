@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Distraction pilot · coffee shop · PSYCH 302 / 305 project</title>
+    <script src="vendor/p5.min.js"></script>
+    <style>
+      html, body { margin: 0; background: #0b0f14; color: #f3efe6; font-family: Georgia, serif; }
+      p { max-width: 640px; margin: 16px auto; color: #b7b1a4; padding: 0 16px; }
+      canvas { display: block; margin: 0 auto 24px; }
+    </style>
+  </head>
+  <body>
+    <p>
+      Project pilot, first condition: the coffee shop. Lots going on, but steady.
+      Keep your eyes on the centre. When the shoe appears, press F if it points
+      left and J if it points right. Ignore the dots moving around the edge.
+      Practice 10 first, then Run 40, then Export CSV.
+    </p>
+    <script>
+// Distraction pilot · PSYCH 302/305 project
+// First file for the project: one cell of the 2x2 (density x predictability).
+// This page runs only the "coffee shop" cell: dense and predictable.
+// Built from my Week 7 Stroop page (timing, buttons, CSV export) and my
+// Week 5 page (the Let's Just Move shoe and the F = left, J = right keys).
+//
+// Decisions made while coding (to revisit before the full design):
+// 1. Target: the shoe from my Week 2 and Week 5 pages, pointing left or right.
+// 2. Half the trials point left and half right, shuffled.
+// 3. Distractors: 24 grey dots on two rings around the centre, turning at a
+//    constant speed in opposite directions. They never stop, even between
+//    trials, the way a coffee shop never stops.
+// 4. Key presses before the shoe appears are ignored.
+// 5. Practice and Run do nothing while a block is running, so a block cannot
+//    be restarted halfway (the Week 5 orphan trial).
+// 6. 10 practice and 40 scored trials are pilot numbers, not the final design.
+
+// ---- Condition ----
+// Coffee shop = dense + predictable: many distractors, steady motion.
+// The other three cells will change N_PER_RING and how the dots move.
+const CONDITION = "dense_predictable";
+const N_PER_RING = 12;            // 2 rings x 12 = 24 dots
+const RING_SPEED = [0.5, -0.35];  // radians per second, constant
+const DOT_SIZE = 12;
+
+// ---- Timing (same as my Week 7 Methods) ----
+const FIX_MS = 500;       // fixation cross
+const TARGET_MS = 2000;   // response deadline
+const GAP_MIN = 500;      // random gap between trials
+const GAP_MAX = 1000;
+const RT_FLOOR = 150;     // faster than this counts as an anticipation
+
+// ---- Counts (pilot) ----
+const N_PRACTICE = 10;
+const N_SCORED = 40;
+
+// ---- Target ----
+const SHOE_SIZE = 64;
+const SHOE_COLOR = [46, 204, 113]; // Let's Just Move green
+const KEYMAP = { f: "left", j: "right" };
+
+let state = "idle"; // idle | fix | target | gap | done
+let trials = [];
+let idx = -1;
+let cur = null;
+let phaseUntil = 0;
+let onset = 0;
+let results = [];
+let isPractice = false;
+let note = "Practice 10 first. Then Run 40.";
+
+function fitWidth() {
+  return Math.max(320, Math.min(640, windowWidth));
+}
+
+function setup() {
+  createCanvas(fitWidth(), 600);
+  textFont("system-ui, sans-serif");
+}
+
+function windowResized() {
+  resizeCanvas(fitWidth(), 600);
+}
+
+function centerY() {
+  return (height + 40) / 2;
+}
+
+function shuffleInPlace(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(random(i + 1));
+    const t = a[i];
+    a[i] = a[j];
+    a[j] = t;
+  }
+  return a;
+}
+
+function buildTrials(n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    out.push({ dir: i % 2 === 0 ? "left" : "right" });
+  }
+  return shuffleInPlace(out);
+}
+
+function blockRunning() {
+  return state === "fix" || state === "target" || state === "gap";
+}
+
+function startBlock(practice) {
+  isPractice = practice;
+  trials = buildTrials(practice ? N_PRACTICE : N_SCORED);
+  idx = -1;
+  note = "Eyes on the centre.";
+  nextTrial();
+}
+
+function nextTrial() {
+  idx++;
+  if (idx >= trials.length) {
+    state = "done";
+    note = isPractice
+      ? "Practice finished. Press Run 40 for the scored block."
+      : "Finished. Press Export CSV.";
+    return;
+  }
+  cur = trials[idx];
+  state = "fix";
+  phaseUntil = millis() + FIX_MS;
+}
+
+function record(k) {
+  const responded = k === null ? 0 : 1;
+  const rt = responded ? Math.round(millis() - onset) : 0;
+  const correct = responded && KEYMAP[k] === cur.dir ? 1 : 0;
+  const anticipation = responded && rt < RT_FLOOR ? 1 : 0;
+  results.push({
+    trial: idx + 1,
+    rt: rt,
+    usable: responded && !anticipation ? 1 : 0,
+    anticipation: anticipation,
+    practice: isPractice ? 1 : 0,
+    condition: CONDITION,
+    target: cur.dir,
+    key: responded ? k : "",
+    correct: correct,
+    responded: responded,
+  });
+  if (!responded) note = "Too slow.";
+  else if (correct) note = rt + " ms";
+  else note = "Wrong key.";
+  state = "gap";
+  phaseUntil = millis() + random(GAP_MIN, GAP_MAX);
+}
+
+function draw() {
+  background(11, 15, 20);
+
+  if (state === "fix" && millis() >= phaseUntil) {
+    state = "target";
+    onset = millis();
+  } else if (state === "target" && millis() - onset >= TARGET_MS) {
+    record(null);
+  } else if (state === "gap" && millis() >= phaseUntil) {
+    nextTrial();
+  }
+
+  drawDistractors();
+
+  if (state === "fix") {
+    noStroke();
+    fill(190, 190, 185);
+    textAlign(CENTER, CENTER);
+    textSize(44);
+    text("+", width / 2, centerY());
+  } else if (state === "target") {
+    drawShoe(width / 2, centerY(), cur.dir);
+  }
+
+  drawHud();
+}
+
+function drawDistractors() {
+  const s = Math.min(width, height);
+  const radii = [s * 0.21, s * 0.29];
+  const t = millis() / 1000;
+  noStroke();
+  fill(140, 140, 135);
+  for (let r = 0; r < radii.length; r++) {
+    for (let i = 0; i < N_PER_RING; i++) {
+      // Evenly spaced, outer ring offset by half a step so the rings never line up.
+      const a = (TWO_PI * (i + r * 0.5)) / N_PER_RING + RING_SPEED[r] * t;
+      circle(width / 2 + radii[r] * cos(a), centerY() + radii[r] * sin(a), DOT_SIZE);
+    }
+  }
+}
+
+function drawShoe(cx, cy, dir) {
+  // Same shoe as my Week 5 page. It is drawn pointing right, so a left
+  // trial mirrors it.
+  const size = SHOE_SIZE;
+  push();
+  translate(cx, cy);
+  if (dir === "left") scale(-1, 1);
+  noStroke();
+  fill(SHOE_COLOR[0], SHOE_COLOR[1], SHOE_COLOR[2]);
+  // sole
+  rect(-size / 2, size / 4, size, size / 5, size / 8);
+  // upper
+  beginShape();
+  vertex(-size / 2, size / 4);
+  vertex(-size / 2, -size / 8);
+  vertex(-size / 6, -size / 3);
+  vertex(size / 3, -size / 6);
+  vertex(size / 2, size / 4);
+  endShape(CLOSE);
+  // laces
+  fill(255);
+  for (let i = 0; i < 3; i++) {
+    rect(-size / 6 + i * 8, -size / 6 + i * 6, 10, 4, 2);
+  }
+  pop();
+}
+
+function drawHud() {
+  noStroke();
+  textAlign(CENTER, TOP);
+  textSize(16);
+  fill(232, 184, 109);
+  text("Shoe points left: F.   Shoe points right: J.   Ignore the dots.", width / 2, 12);
+
+  textAlign(LEFT, TOP);
+  textSize(14);
+  fill(230, 230, 225);
+  text(note, 16, 40);
+  text(progressLabel(), 16, 60);
+  text(statsLabel(), 16, 80);
+  drawButtons();
+}
+
+function progressLabel() {
+  const label = "Coffee shop (dense, predictable)";
+  if (state === "idle") return label + "   ready";
+  const block = isPractice ? "practice" : "scored";
+  const shown = state === "done" ? trials.length : idx + 1;
+  return label + "   " + block + " " + shown + " / " + trials.length;
+}
+
+function statsLabel() {
+  const scored = results.filter((r) => !r.practice);
+  const good = scored.filter((r) => r.usable === 1 && r.correct === 1);
+  const errs = scored.filter((r) => r.responded === 1 && r.correct === 0).length;
+  const misses = scored.filter((r) => r.responded === 0).length;
+  const mean = good.length
+    ? Math.round(good.reduce((sum, r) => sum + r.rt, 0) / good.length) + " ms"
+    : "none yet";
+  return "scored mean " + mean + "   n " + good.length + "   errors " + errs + "   misses " + misses;
+}
+
+function btnW() {
+  return Math.min(140, (width - 48) / 3);
+}
+
+function drawButtons() {
+  const bw = btnW();
+  pill(16, height - 52, bw, 36, "Practice 10");
+  pill(16 + bw + 10, height - 52, bw, 36, "Run 40");
+  pill(16 + 2 * (bw + 10), height - 52, bw, 36, "Export CSV");
+}
+
+function pill(x, y, w, h, label) {
+  const over = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
+  fill(over ? 232 : 40, over ? 184 : 44, over ? 109 : 40);
+  rect(x, y, w, h, 8);
+  fill(over ? 15 : 240, over ? 15 : 240, over ? 15 : 235);
+  textAlign(CENTER, CENTER);
+  textSize(14);
+  text(label, x + w / 2, y + h / 2);
+  textAlign(LEFT, TOP);
+}
+
+function hitButtons() {
+  const bw = btnW();
+  if (mouseY < height - 52 || mouseY > height - 16) return null;
+  if (mouseX >= 16 && mouseX <= 16 + bw) return "practice";
+  if (mouseX >= 16 + bw + 10 && mouseX <= 16 + 2 * bw + 10) return "run";
+  if (mouseX >= 16 + 2 * (bw + 10) && mouseX <= 16 + 3 * bw + 20) return "export";
+  return null;
+}
+
+function mousePressed() {
+  const hit = hitButtons();
+  if (hit === "export") {
+    exportCsv();
+    return;
+  }
+  if (blockRunning()) return;
+  if (hit === "practice") startBlock(true);
+  else if (hit === "run") startBlock(false);
+}
+
+function keyPressed() {
+  const k = String(key).toLowerCase();
+  if (state === "target" && KEYMAP[k]) {
+    record(k);
+    return false;
+  }
+  if (k === " ") return false;
+}
+
+function exportCsv() {
+  if (!results.length) {
+    note = "Nothing to export yet.";
+    return;
+  }
+  const cols = ["trial", "rt", "usable", "anticipation", "practice", "condition", "target", "key", "correct", "responded"];
+  const lines = results.map((r) => cols.map((c) => r[c]).join(","));
+  const blob = new Blob([cols.join(",") + "\n" + lines.join("\n") + "\n"], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "pilot-coffee-shop.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  note = "CSV downloaded as pilot-coffee-shop.csv.";
+}
+    </script>
+  </body>
+</html>

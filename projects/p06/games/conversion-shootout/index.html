@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Conversion Shootout</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Chakra+Petch:wght@500;700&display=swap">
+<style>
+/* Layout: one floodlit night match, phone first. Scoreboard, goal mouth, question, keypad, stacked in one narrow column. Single dark look on purpose. */
+:root {
+  --night: #0A1320;
+  --panel: #111D2C;
+  --edge: #27384D;
+  --pitch: #1E7B3C;
+  --pitch-deep: #176430;
+  --chalk: #F3F6EE;
+  --muted: #8FA2B6;
+  --kit: #FFC21A;
+  --goal: #3DDC84;
+  --miss: #FF5A4F;
+  --shout: "Bowlby One", "Impact", "Arial Black", sans-serif;
+  --ui: "Chakra Petch", "Trebuchet MS", "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--night); color: var(--chalk); font-family: var(--ui); font-weight: 500; font-size: 16px; line-height: 1.35; }
+.wrap { max-width: 520px; margin: 0 auto; padding-block: 14px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 12px; }
+button { font-family: var(--ui); color: var(--chalk); cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--kit); outline-offset: 2px; }
+
+.main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.locker { --shirt: #F3F6EE; --shirt-ink: #0A1320; }
+.locker .shirt { width: 132px; max-width: 100%; height: auto; align-self: center; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label, .locker .lab { font-weight: 700; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.field input { width: 100%; min-width: 0; background: var(--night); color: var(--chalk); border: 1px solid var(--edge); border-radius: 8px; padding: 10px; font: 700 1rem var(--ui); text-transform: uppercase; }
+.fields { display: grid; grid-template-columns: 1fr 76px; gap: 8px; }
+.kits { display: flex; flex-wrap: wrap; gap: 8px; }
+.kit { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--edge); padding: 0; }
+.kit[aria-pressed="true"] { border-color: var(--chalk); box-shadow: 0 0 0 2px var(--night), 0 0 0 4px var(--kit); }
+@media (min-width: 840px) {
+  .wrap { max-width: 860px; flex-direction: row; align-items: flex-start; gap: 16px; }
+  .locker { width: 260px; flex: none; position: sticky; top: 14px; }
+  .main { flex: 1; }
+}
+@media (max-width: 839px) { .in-match .locker { display: none; } }
+
+.board { background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.score .side { font-weight: 700; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.score .side:last-child { text-align: right; }
+.score .nums { font-family: var(--shout); font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; display: flex; gap: 10px; align-items: baseline; }
+.score .nums i { font-style: normal; color: var(--muted); font-size: 1.3rem; }
+#you { color: var(--goal); } #keep { color: var(--miss); }
+.dots { display: flex; justify-content: center; gap: 8px; }
+.dots span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--edge); background: transparent; }
+.dots span.g { background: var(--goal); border-color: var(--goal); }
+.dots span.s { background: var(--miss); border-color: var(--miss); }
+.dots span.now { border-color: var(--chalk); }
+
+.scene { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--edge); background: var(--pitch); }
+.scene svg { display: block; width: 100%; height: auto; }
+#ballShadow { transition: opacity .2s; }
+.trail { fill: none; stroke-linecap: round; stroke-linejoin: round; transition: opacity .25s; }
+#trail1 { stroke: #E23B3B; } #trail2 { stroke: #FF8A2A; } #trail3 { stroke: #FFD23F; }
+#mane { transform-box: fill-box; transform-origin: 50% 0; animation: mane 1.6s ease-in-out infinite alternate; }
+@keyframes mane { from { transform: skewX(-5deg); } to { transform: skewX(5deg); } }
+@media (prefers-reduced-motion: reduce) { #mane { animation: none; } }
+#flame { transition: transform .12s; }
+#flick { animation: flick .13s linear infinite alternate; }
+@keyframes flick { from { transform: scale(1, 1) skewX(-4deg); } to { transform: scale(.84, 1.16) skewX(5deg); } }
+.ember { opacity: 0; fill: #FFB02E; transform-box: fill-box; transform-origin: center; }
+.ember.live { animation: ember .5s ease-out forwards; }
+@keyframes ember { 0% { opacity: .95; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx, 0px), -18px) scale(.3); } }
+@media (prefers-reduced-motion: reduce) { #flick { animation: none; } }
+#spin { transform-box: fill-box; transform-origin: center; }
+#spin.fly { animation: spin .28s linear infinite; }
+#ring { opacity: 0; fill: none; stroke-width: 3; transform-box: fill-box; transform-origin: center; }
+#ring.pop { animation: ring .55s ease-out; }
+.scene.shake svg { animation: shake .32s linear; }
+#kickArc { opacity: 0; stroke-dasharray: 70; }
+#kicker.strike #kickArc { animation: arc .3s ease-out forwards; }
+#kicker .arm { transform-box: fill-box; transform-origin: 50% 0; }
+#kicker.run #armL { animation: swingA .2s linear infinite; }
+#kicker.run #armR { animation: swingB .2s linear infinite; }
+#kicker.strike #armL { transform: rotate(62deg); }
+#kicker.strike #armR { transform: rotate(-28deg); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes ring { 0% { opacity: .95; transform: scale(.3); } 100% { opacity: 0; transform: scale(2.4); } }
+@keyframes shake { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-4px, 2px); } 45% { transform: translate(4px, -2px); } 70% { transform: translate(-2px, 1px); } }
+@keyframes arc { 0% { opacity: 0; stroke-dashoffset: 70; } 35% { opacity: .95; } 100% { opacity: 0; stroke-dashoffset: 0; } }
+@keyframes swingA { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
+@keyframes swingB { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
+#keeper { transform-box: fill-box; transform-origin: 50% 60%; transition: transform .38s cubic-bezier(.2, .8, .3, 1); }
+#kicker { transition: transform .52s cubic-bezier(.45, 0, .85, .6); }
+#kicker .leg { transform-box: fill-box; transform-origin: 50% 0; }
+#kicker.run #kbody { animation: bob .2s linear infinite; }
+#kicker.run #legL { animation: stepA .2s linear infinite; }
+#kicker.run #legR { animation: stepB .2s linear infinite; }
+#kicker.strike #legL { transform: rotate(14deg); }
+#kicker.strike #legR { animation: strike .16s ease-in forwards; }
+#kicker.strike #kbody { transform: rotate(-6deg); transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes stepA { 0%, 100% { transform: rotate(32deg); } 50% { transform: rotate(-32deg); } }
+@keyframes stepB { 0%, 100% { transform: rotate(-32deg); } 50% { transform: rotate(32deg); } }
+@keyframes strike { 0% { transform: rotate(58deg); } 100% { transform: rotate(-72deg); } }
+.snap #ball, .snap #keeper, .snap #kicker { transition: none; }
+.banner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; pointer-events: none; padding: 8px; }
+.banner b { font-family: var(--shout); font-weight: 400; font-size: clamp(2.4rem, 13vw, 4rem); line-height: 1; letter-spacing: .02em; text-shadow: 0 3px 0 var(--night), 0 0 18px var(--night); }
+.banner small { font-weight: 700; font-size: 1.05rem; background: var(--night); padding: 3px 10px; border-radius: 6px; }
+.banner.g b { color: var(--goal); } .banner.s b { color: var(--miss); }
+
+.card { background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.card h2 { margin: 0; font-family: var(--shout); font-weight: 400; font-size: 1.5rem; line-height: 1.1; text-wrap: balance; }
+.card p { margin: 0; color: var(--muted); }
+.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lvl { background: transparent; border: 2px solid var(--edge); border-radius: 8px; padding: 10px 4px; display: flex; flex-direction: column; gap: 2px; align-items: center; font-weight: 700; font-size: 15px; min-width: 0; }
+.lvl small { font-weight: 500; font-size: 12.5px; color: var(--muted); }
+.lvl[aria-pressed="true"] { border-color: var(--kit); background: rgba(255, 194, 26, .1); }
+.go { background: var(--goal); color: var(--night); border: 0; border-radius: 8px; padding: 14px; font-weight: 700; font-size: 1.1rem; letter-spacing: .06em; text-transform: uppercase; }
+.ghost { background: transparent; border: 2px solid var(--edge); border-radius: 8px; padding: 12px; font-weight: 700; font-size: 1rem; }
+.row { display: flex; gap: 8px; } .row > * { flex: 1; min-width: 0; }
+
+.ask { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; font-weight: 700; font-size: clamp(1.7rem, 8.5vw, 2.4rem); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ask .eq { color: var(--muted); }
+.ask .ans { min-width: 2.6em; text-align: center; padding: 2px 10px; border: 2px solid var(--kit); border-radius: 8px; color: var(--kit); background: var(--night); }
+.clock { height: 8px; background: var(--night); border-radius: 4px; overflow: hidden; }
+.clock i { display: block; height: 100%; background: var(--goal); transform-origin: left center; }
+.clock i.low { background: var(--miss); }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pad button { height: 54px; background: var(--night); border: 1px solid var(--edge); border-radius: 8px; font-weight: 700; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.pad button:active { background: var(--edge); }
+.pad .shoot { background: var(--goal); color: var(--night); border-color: var(--goal); font-size: 1.05rem; letter-spacing: .06em; text-transform: uppercase; }
+.pad .del { font-size: 1rem; color: var(--muted); }
+.pad button:disabled { opacity: .45; cursor: default; }
+
+.askrow { display: flex; align-items: center; gap: 14px; }
+.bodyfig { width: 92px; flex: none; height: auto; background: var(--night); border: 1px solid var(--edge); border-radius: 8px; }
+#mark { fill: var(--kit); } #markRing { fill: none; stroke: var(--kit); stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: markPulse 1s ease-out infinite; }
+@keyframes markPulse { from { transform: scale(.6); opacity: 1; } to { transform: scale(2.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #markRing { animation: none; } }
+.qwrap { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.qkind { font-weight: 700; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--kit); }
+.qtext { font-weight: 700; font-size: 1.2rem; line-height: 1.25; text-wrap: balance; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt { min-width: 0; min-height: 60px; display: flex; align-items: center; gap: 8px; text-align: left; background: var(--night); border: 2px solid var(--edge); border-radius: 8px; padding: 8px 10px; font-weight: 700; font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; }
+.opt b { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--edge); display: grid; place-items: center; font-size: 13px; }
+.opt:disabled { opacity: .5; cursor: default; }
+.opt.right, .opt.right:disabled { opacity: 1; border-color: var(--goal); background: rgba(61, 220, 132, .14); }
+.opt.wrong, .opt.wrong:disabled { opacity: 1; border-color: var(--miss); background: rgba(255, 90, 79, .14); }
+.explain { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--edge); padding-top: 12px; }
+.explain h3 { margin: 0; font-family: var(--shout); font-weight: 400; font-size: 1.15rem; line-height: 1.15; }
+.explain h3.g { color: var(--goal); } .explain h3.s { color: var(--miss); }
+.explain p { margin: 0; color: var(--chalk); }
+.explain p b { display: block; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.levels { grid-template-columns: repeat(2, 1fr); }
+.lvl.passed::after { content: "Passed"; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--goal); }
+.lesson { display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--night); border: 1px solid var(--edge); border-radius: 8px; }
+.lesson h3 { margin: 0; font-weight: 700; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--kit); }
+.lesson ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; color: var(--chalk); }
+#resNote { margin: 0; color: var(--chalk); }
+.pic svg { display: block; width: 100%; height: auto; background: var(--night); border: 1px solid var(--edge); border-radius: 8px; }
+.lesson .pic svg { background: var(--panel); }
+.pic text { font-family: var(--ui); font-size: 10px; font-weight: 500; fill: var(--muted); }
+.pic .p-unit { font-size: 9px; }
+.pic .p-acct { fill: var(--kit); font-weight: 700; font-size: 11.5px; }
+.pic .p-ondark { fill: var(--chalk); font-size: 9.5px; }
+.pic .p-line { stroke: var(--muted); stroke-width: 1; fill: none; }
+.pic .p-dot { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; fill: none; }
+.pic .p-grid { stroke: var(--edge); stroke-width: 1; fill: none; }
+.pic .p-acc { fill: var(--kit); }
+.pic .p-accs { stroke: var(--kit); stroke-width: 2; fill: none; }
+.pic .p-dash { stroke: var(--kit); stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+.pic .p-obj { fill: #34485F; stroke: #8FA2B6; stroke-width: 1; }
+.pic .p-obj2 { fill: #5B7189; }
+.pic .p-hi { fill: rgba(255, 194, 26, .28); stroke: var(--kit); stroke-width: 1.5; }
+.explain p.cap, .cap { margin: 0; font-size: 13.5px; color: var(--muted); }
+.missed { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
+.missed li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--edge); padding-block: 5px; }
+.missed li b { color: var(--kit); }
+.stats { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--muted); }
+.stats b { color: var(--chalk); }
+@media (prefers-reduced-motion: reduce) { #ball, #keeper { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <aside class="card locker" id="locker" aria-label="Your player">
+    <h2>Your player</h2>
+    <svg class="shirt" viewBox="0 0 132 120" role="img" aria-label="Your shirt">
+      <path d="M40 8 L14 20 L4 46 L24 54 L30 42 V112 H102 V42 L108 54 L128 46 L118 20 L92 8 Q66 22 40 8 Z" fill="var(--shirt)" stroke="#27384D" stroke-width="2" stroke-linejoin="round"/>
+      <text id="shirtName" x="66" y="46" text-anchor="middle" fill="var(--shirt-ink)" font-family="Chakra Petch, Trebuchet MS, sans-serif" font-weight="700" font-size="11" letter-spacing="1"></text>
+      <text id="shirtNum" x="66" y="92" text-anchor="middle" fill="var(--shirt-ink)" font-family="Bowlby One, Impact, sans-serif" font-size="40"></text>
+    </svg>
+    <div class="fields">
+      <div class="field"><label for="pName">Name on shirt</label><input id="pName" type="text" maxlength="12" autocomplete="off" placeholder="Your name"></div>
+      <div class="field"><label for="pNum">Number</label><input id="pNum" type="text" inputmode="numeric" maxlength="2" autocomplete="off"></div>
+    </div>
+    <span class="lab">Kit colour</span>
+    <div class="kits" id="kits" role="group" aria-label="Kit colour"></div>
+  </aside>
+
+  <div class="main">
+  <header class="board">
+    <div class="score">
+      <span class="side" id="youName">You</span>
+      <span class="nums" aria-live="polite"><span id="you">0</span><i>:</i><span id="keep">0</span></span>
+      <span class="side">Mathewson</span>
+    </div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </header>
+
+  <div class="scene" id="scene">
+    <svg viewBox="0 0 360 260" role="img" aria-label="Penalty kick at goal">
+      <defs>
+        <pattern id="net" width="12" height="12" patternUnits="userSpaceOnUse">
+          <path d="M0 0 L12 12 M12 0 L0 12" stroke="#F3F6EE" stroke-opacity=".28" stroke-width="1" fill="none"/>
+        </pattern>
+        <pattern id="crowd" width="14" height="10" patternUnits="userSpaceOnUse">
+          <circle cx="3" cy="3" r="1.6" fill="#8FA2B6" fill-opacity=".45"/>
+          <circle cx="10" cy="8" r="1.6" fill="#FFC21A" fill-opacity=".35"/>
+        </pattern>
+        <radialGradient id="glow" cx="50%" cy="0%" r="80%">
+          <stop offset="0" stop-color="#F3F6EE" stop-opacity=".22"/>
+          <stop offset="1" stop-color="#F3F6EE" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="ballShade" cx="35%" cy="30%" r="75%">
+          <stop offset="0" stop-color="#FFFFFF"/>
+          <stop offset=".7" stop-color="#E4E9E0"/>
+          <stop offset="1" stop-color="#9AA7A0"/>
+        </radialGradient>
+        <radialGradient id="fireGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#FF8A2A" stop-opacity=".7"/>
+          <stop offset="1" stop-color="#FF8A2A" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="bodyShade" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+          <stop offset=".55" stop-color="#000000" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000000" stop-opacity=".28"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="360" height="150" fill="#0A1320"/>
+      <rect x="0" y="0" width="360" height="150" fill="url(#crowd)"/>
+      <rect x="0" y="0" width="360" height="150" fill="url(#glow)"/>
+      <rect x="0" y="150" width="360" height="110" fill="#1E7B3C"/>
+      <rect x="0" y="158" width="360" height="10" fill="#176430"/>
+      <rect x="0" y="180" width="360" height="16" fill="#176430"/>
+      <rect x="0" y="214" width="360" height="24" fill="#176430"/>
+      <path d="M44 150 L14 192 H346 L316 150" fill="none" stroke="#F3F6EE" stroke-opacity=".75" stroke-width="2.5"/>
+      <rect x="60" y="40" width="240" height="110" fill="#0A1320" fill-opacity=".55"/>
+      <rect x="60" y="40" width="240" height="110" fill="url(#net)"/>
+      <path d="M60 152 V40 H300 V152" fill="none" stroke="#F3F6EE" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M20 150 H340" stroke="#F3F6EE" stroke-width="2.5" fill="none"/>
+      <ellipse cx="180" cy="233" rx="6" ry="2.4" fill="#F3F6EE"/>
+      <g font-family="Bowlby One, Impact, sans-serif" font-size="13" fill="#F3F6EE" fill-opacity=".7" text-anchor="middle">
+        <text x="76" y="60">A</text><text x="284" y="60">B</text><text x="76" y="142">C</text><text x="284" y="142">D</text>
+      </g>
+      <ellipse cx="180" cy="151" rx="22" ry="3.5" fill="#0A1320" fill-opacity=".35"/>
+      <g id="keeper"><g transform="translate(180 150) scale(.9 1.3) translate(-180 -150)">
+        <path d="M174 132 L172.5 141 M186 132 L187.5 141" stroke="#E0BC97" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+        <path d="M172.5 141 L172 147 M187.5 141 L188 147" stroke="#F3F6EE" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <path d="M167 148 h8 a2 2 0 0 1 2 2 v1 h-10 z M185 148 h8 v3 h-10 v-1 a2 2 0 0 1 2 -2 z" fill="#0A1320"/>
+        <path d="M168 121 H192 L193 134 H182 L180 128 L178 134 H167 Z" fill="#101B2B"/>
+        <path d="M168 101 L156 96 L150 87 M192 101 L204 96 L210 87" stroke="#D8232A" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M166 99 Q180 93 194 99 L192 123 H168 Z" fill="#D8232A"/>
+        <path d="M167.6 115 H192.4 L192.1 119 H167.9 Z" fill="#F3F6EE"/>
+        <path d="M180 100.5 l1.2 2.4 l2.4 -.8 l-.8 2.4 l2 1.2 l-2.4 1.6 l.4 2 l-2.4 -.6 v2.4 h-.8 v-2.4 l-2.4 .6 l.4 -2 l-2.4 -1.6 l2 -1.2 l-.8 -2.4 l2.4 .8 z" fill="#F3F6EE"/>
+        <path d="M166 99 Q180 93 194 99 L192 123 H168 Z" fill="url(#bodyShade)"/>
+        <g id="mane">
+          <path d="M170.5 86 Q168 75.5 180 75 Q192 75.5 189.5 86 Q193 93 190.5 99 Q194 105 190 111 Q188.5 105 187 101 Q186 95 186 90 L174 90 Q174 95 173 101 Q171.5 105 170 111 Q166 105 169.5 99 Q167 93 170.5 86 Z" fill="#F2C230"/>
+          <path d="M171.5 92 Q170 99 171.5 106 M188.5 92 Q190 99 188.5 106" fill="none" stroke="#C9951A" stroke-width=".9" stroke-linecap="round"/>
+        </g>
+        <rect x="177" y="92" width="6" height="5" fill="#E0BC97"/>
+        <circle cx="180" cy="86" r="8.5" fill="#E0BC97"/>
+        <path d="M171 87 Q169.5 76 180 76 Q190.5 76 189 87 Q186.5 81.5 181 82.5 Q175 81 171 87 Z" fill="#F2C230"/>
+        <path d="M176 78.5 Q179 80 180.5 82.5 M184.5 78.5 Q183 80 182 82" fill="none" stroke="#C9951A" stroke-width=".8" stroke-linecap="round"/>
+        <circle cx="177" cy="87" r="1" fill="#0A1320"/><circle cx="183" cy="87" r="1" fill="#0A1320"/>
+        <rect x="143.5" y="76" width="12" height="13" rx="4.5" fill="#F3F6EE" stroke="#0A1320" stroke-width="1"/>
+        <rect x="204.5" y="76" width="12" height="13" rx="4.5" fill="#F3F6EE" stroke="#0A1320" stroke-width="1"/>
+        <path d="M145 86 h9 M206 86 h9" stroke="#D8232A" stroke-width="1.6" fill="none"/>
+      </g></g>
+      <ellipse id="ballShadow" cx="181" cy="234" rx="10" ry="3" fill="#0A1320" fill-opacity=".4"/>
+      <g id="kicker" style="transform: translate(-58px, 3px)">
+        <ellipse cx="150" cy="254" rx="19" ry="3.6" fill="#0A1320" fill-opacity=".38"/>
+        <path id="kickArc" d="M144 250 Q168 258 187 230" fill="none" stroke="#F3F6EE" stroke-width="4" stroke-linecap="round"/>
+        <g class="leg" id="legL">
+          <path d="M144 216 L143.6 233" stroke="#D9B38C" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+          <path d="M143.6 233 L143.2 246" stroke="#F3F6EE" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+          <path d="M138.5 247 h8.5 a2.5 2.5 0 0 1 2.5 2.5 v2 h-11 z" fill="#0A1320"/>
+          <path d="M139.5 250.5 h9" stroke="#FFC21A" stroke-width="1.1" fill="none"/>
+        </g>
+        <g class="leg" id="legR">
+          <path d="M156 216 L156.4 233" stroke="#D9B38C" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+          <path d="M156.4 233 L156.8 246" stroke="#F3F6EE" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+          <path d="M152 247 h8.5 a2.5 2.5 0 0 1 2.5 2.5 v2 h-11 z" fill="#0A1320"/>
+          <path d="M153 250.5 h9" stroke="#FFC21A" stroke-width="1.1" fill="none"/>
+        </g>
+        <g id="kbody">
+          <path d="M137.5 203 H162.5 L164.5 221 H152.5 L150 213 L147.5 221 H135.5 Z" fill="#101B2B"/>
+          <path d="M161 204 L163 220" stroke="var(--shirt)" stroke-width="1.6" fill="none"/>
+          <g class="arm" id="armL">
+            <path d="M138.5 180 L132 195" stroke="var(--shirt)" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <path d="M132 195 L133.5 208" stroke="#D9B38C" stroke-width="5.2" stroke-linecap="round" fill="none"/>
+          </g>
+          <g class="arm" id="armR">
+            <path d="M161.5 180 L168 195" stroke="var(--shirt)" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <path d="M168 195 L166.5 208" stroke="#D9B38C" stroke-width="5.2" stroke-linecap="round" fill="none"/>
+          </g>
+          <path d="M136.5 178 Q150 171.5 163.5 178 L161.5 206 H138.5 Z" fill="var(--shirt)" stroke="#0A1320" stroke-width=".8" stroke-linejoin="round"/>
+          <path d="M136.5 178 Q150 171.5 163.5 178 L161.5 206 H138.5 Z" fill="url(#bodyShade)"/>
+          <path d="M145 175.2 Q150 177.5 155 175.2" fill="none" stroke="var(--shirt-ink)" stroke-opacity=".55" stroke-width="1.2"/>
+          <text id="backName" x="150" y="185" text-anchor="middle" fill="var(--shirt-ink)" font-family="Chakra Petch, Trebuchet MS, sans-serif" font-weight="700" font-size="4.6"></text>
+          <text id="backNum" x="150" y="200.5" text-anchor="middle" fill="var(--shirt-ink)" font-family="Bowlby One, Impact, sans-serif" font-size="14"></text>
+          <rect x="147" y="169" width="6" height="6" fill="#D9B38C"/>
+          <circle cx="141.6" cy="165" r="1.9" fill="#D9B38C"/><circle cx="158.4" cy="165" r="1.9" fill="#D9B38C"/>
+          <circle cx="150" cy="164" r="8.5" fill="#D9B38C"/>
+          <path d="M141.5 166 A8.5 8.5 0 1 1 158.5 166 Q150 171 141.5 166 Z" fill="#2A1F18"/>
+        </g>
+      </g>
+      <path class="trail" id="trail1" d="" stroke-width="2" stroke-opacity=".4"/>
+      <path class="trail" id="trail2" d="" stroke-width="5" stroke-opacity=".4"/>
+      <path class="trail" id="trail3" d="" stroke-width="8" stroke-opacity=".5"/>
+      <circle id="ring" cx="180" cy="100" r="11" stroke="#3DDC84"/>
+      <g id="embers"></g>
+      <g id="ball" style="transform: translate(180px, 224px) scale(1)">
+        <circle r="19" fill="url(#fireGlow)"/>
+        <g id="flame" style="transform: rotate(0deg) scale(.8)"><g id="flick">
+          <path d="M-9.5 3 Q-13 -9 -5 -15 Q-6 -22 0 -31 Q6 -22 5 -16 Q13 -9 9.5 3 Z" fill="#E23B3B"/>
+          <path d="M-7.5 3 Q-10 -7 -3 -12 Q-3.5 -17 .5 -24 Q4.5 -17 4 -13 Q10 -7 7.5 3 Z" fill="#FF8A2A"/>
+          <path d="M-5 3 Q-6.5 -5 -1.5 -9 Q-1.5 -13 .5 -17 Q3 -13 2.8 -10 Q6.5 -5 5 3 Z" fill="#FFD23F"/>
+        </g></g>
+        <circle r="9.5" fill="url(#ballShade)" stroke="#0A1320" stroke-width="1.2"/>
+        <g id="spin">
+          <path d="M0 -3.6 L3.4 -1.1 L2.1 2.9 L-2.1 2.9 L-3.4 -1.1 Z" fill="#0A1320"/>
+          <path d="M0 -3.6 V-9 M3.4 -1.1 L8.6 -2.8 M2.1 2.9 L5.3 7.3 M-2.1 2.9 L-5.3 7.3 M-3.4 -1.1 L-8.6 -2.8" stroke="#0A1320" stroke-width="1" fill="none"/>
+        </g>
+      </g>
+    </svg>
+    <div class="banner" id="banner" aria-live="assertive"></div>
+  </div>
+
+  <section class="card" id="setup">
+    <h2>Five kicks. Beat the keeper.</h2>
+    <p>In goal: Kyle Mathewson, the long, tall keeper from Canada.</p>
+    <p>Start at Kindergarten and climb to University. Read the coach's notes, then take five kicks. Score 4 of 5 to pass a level. Every kick ends with a short explanation, so a miss still teaches you.</p>
+    <div class="levels" role="group" aria-label="Level">
+      <button class="lvl" type="button" id="lvl-k" data-l="k">Kindergarten<small>Big and small</small></button>
+      <button class="lvl" type="button" id="lvl-elem" data-l="elem">Grades 1 to 3<small>Units inside units</small></button>
+      <button class="lvl" type="button" id="lvl-mid" data-l="mid">Grades 4 to 6<small>Feet, inches, metric</small></button>
+      <button class="lvl" type="button" id="lvl-jr" data-l="jr">Grades 7 to 9<small>Inches and cm</small></button>
+      <button class="lvl" type="button" id="lvl-hs" data-l="hs">High school<small>Area, volume, speed</small></button>
+      <button class="lvl" type="button" id="lvl-uni" data-l="uni">University<small>Prefixes and factors</small></button>
+      <button class="lvl" type="button" id="lvl-home" data-l="home">Home walk through<small>Doors, counters, rooms</small></button>
+      <button class="lvl" type="button" id="lvl-mixed" data-l="mixed">Mixed<small>Every level</small></button>
+    </div>
+    <div class="lesson"><h3 id="lesTitle"></h3><ul id="lesList"></ul><div class="pic" id="lesPic"></div><p class="cap" id="lesCap"></p></div>
+    <div class="stats" id="record"></div>
+    <button class="go" type="button" id="kickoff">Kick off</button>
+  </section>
+
+  <section class="card" id="play" hidden>
+    <div class="askrow">
+      <div class="qwrap"><div class="qkind" id="qkind"></div><div class="qtext" id="qtext"></div></div>
+    </div>
+    <div class="clock"><i id="clock"></i></div>
+    <div class="opts" id="pad">
+      <button class="opt" type="button" id="opt0" data-k="0"><b>A</b><span></span></button>
+      <button class="opt" type="button" id="opt1" data-k="1"><b>B</b><span></span></button>
+      <button class="opt" type="button" id="opt2" data-k="2"><b>C</b><span></span></button>
+      <button class="opt" type="button" id="opt3" data-k="3"><b>D</b><span></span></button>
+    </div>
+    <div class="explain" id="explain" hidden>
+      <h3 id="exHead"></h3>
+      <p id="exRight"></p>
+      <div class="pic" id="exPic" hidden></div>
+      <p class="cap" id="exCap" hidden></p>
+      <p id="exPick"></p>
+      <button class="go" type="button" id="nextBtn">Next kick</button>
+    </div>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h2 id="resHead"></h2>
+    <div class="stats" id="resStats"></div>
+    <ul class="missed" id="missed"></ul>
+    <p id="resNote"></p>
+    <button class="go" type="button" id="nextLvl" hidden>Next level</button>
+    <div class="row">
+      <button class="ghost" type="button" id="again">Play again</button>
+      <button class="ghost" type="button" id="change">Change level</button>
+    </div>
+  </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KICKS = 5;
+  var LEVELS = { k: { name: "Kindergarten", secs: 20 }, elem: { name: "Grades 1 to 3", secs: 18 }, mid: { name: "Grades 4 to 6", secs: 18 }, jr: { name: "Grades 7 to 9", secs: 18 }, hs: { name: "High school", secs: 18 }, uni: { name: "University", secs: 20 }, home: { name: "Home walk through", secs: 16 }, mixed: { name: "Mixed", secs: 18 } };
+  var ORDER = ["k", "elem", "mid", "jr", "hs", "uni"];
+  var LESSON = {
+    k: ["An inch is about as wide as your thumb.", "A foot is about as long as a grown up's shoe.", "A metre is one giant step.", "A kilometre is about a 12 minute walk."],
+    elem: ["12 inches make 1 foot.", "3 feet make 1 yard.", "10 mm make 1 cm. 100 cm make 1 m.", "1,000 m make 1 km."],
+    mid: ["Feet to inches: multiply by 12.", "Inches to feet: divide by 12. The leftover is the extra inches.", "Metric just moves the decimal. cm to m is two places left.", "Bigger unit, smaller number."],
+    jr: ["1 inch is about 2.5 cm. Multiply to get cm. Divide to get inches.", "1 foot is about 30 cm.", "1 metre is about 3 ft 3 in. 10 ft is about 3 m.", "1 mile is about 1.6 km. 1 kg is about 2.2 lb."],
+    hs: ["Area is length times width.", "For area, square the length factor. 1 m² is about 10.8 sq ft.", "km/h to m/s: divide by 3.6.", "°F = °C × 1.8 + 32."],
+    uni: ["A conversion factor equals 1. Put the unit you want to cancel on the bottom.", "Square the factor for area. Cube it for volume.", "milli 10⁻³, micro 10⁻⁶, nano 10⁻⁹. kilo 10³, mega 10⁶, giga 10⁹.", "N = kg·m/s². J = N·m. Hz = 1/s."],
+    home: ["Door: 80 in tall, which is 6 ft 8 in.", "Ceiling: 8 ft. Kitchen counter: 36 in.", "Queen bed: 60 in by 80 in. Bathtub: 60 in.", "Room area: length times width, in sq ft."],
+    mixed: ["A bit of every level.", "1 inch is about 2.5 cm.", "1 foot is 12 in, about 30 cm.", "1 metre is about 3 ft 3 in."]
+  };
+  var QK = [
+    ["Which one is the longest?", "1 foot", "1 inch", "1 centimetre", "1 millimetre", "A foot is as long as a big ruler. An inch is only about as wide as your thumb."],
+    ["Which of these is the longest?", "1 kilometre", "1 metre", "1 foot", "1 inch", "A kilometre is a long walk, about 12 minutes. A metre is just one giant step."],
+    ["About how wide is your thumb?", "1 inch", "1 foot", "1 metre", "1 kilometre", "Your thumb is about 1 inch wide. You can use it as a tiny ruler."],
+    ["About how long is a grown up's shoe?", "1 foot", "1 inch", "1 centimetre", "1 kilometre", "That is where the word foot comes from. A foot is about 30 cm."],
+    ["One giant step is about how long?", "1 metre", "1 inch", "1 centimetre", "1 kilometre", "A big step is about 1 metre. Count your steps to measure a room."],
+    ["About how wide is your pinky fingernail?", "1 centimetre", "1 foot", "1 metre", "1 kilometre", "A pinky nail is about 1 cm wide. It is your smallest ruler."],
+    ["Which one is the shortest?", "1 centimetre", "1 inch", "1 foot", "1 metre", "An inch is about two and a half centimetres. So the centimetre is the small one."],
+    ["A door is about how tall?", "2 metres", "2 centimetres", "2 inches", "2 kilometres", "A door is about 2 metres tall. That is a bit under 7 feet."],
+    ["What would you use to measure a pencil?", "Centimetres", "Kilometres", "Miles", "Litres", "Small things get small units. A pencil is about 19 cm."],
+    ["What would you use to measure a drive to another city?", "Kilometres", "Centimetres", "Inches", "Millimetres", "Long trips get big units. Edmonton to Calgary is about 300 km."],
+    ["Which is longer, 1 metre or 1 foot?", "1 metre", "1 foot", "They are the same", "Neither, both are tiny", "A metre is about 3 feet and 3 inches. So one metre is more than three feet."],
+    ["About how thick is a dime?", "1 millimetre", "1 centimetre", "1 inch", "1 foot", "A dime is about 1 mm thick. Ten dimes stacked up make about 1 cm."]
+  ];
+  var QELEM = [
+    ["How many inches are in 1 foot?", "12", "10", "3", "100", "12 inches make 1 foot. A ruler shows all 12."],
+    ["How many feet are in 1 yard?", "3", "12", "10", "2", "3 feet make 1 yard. A yard is 36 inches."],
+    ["How many centimetres are in 1 metre?", "100", "10", "12", "1,000", "Centi means one hundredth. 100 cm make 1 m."],
+    ["How many millimetres are in 1 centimetre?", "10", "100", "12", "1,000", "10 mm make 1 cm. They are the tiny lines on a ruler."],
+    ["How many metres are in 1 kilometre?", "1,000", "100", "10", "12", "Kilo means one thousand. 1,000 m make 1 km."],
+    ["Half a foot is how many inches?", "6", "5", "12", "2", "A foot is 12 inches. Half of 12 is 6."],
+    ["Half a metre is how many centimetres?", "50", "5", "500", "12", "A metre is 100 cm. Half of 100 is 50."]
+  ];
+  var QHS = [
+    ["How many square feet are in 1 square yard?", "9", "3", "6", "12", "A yard is 3 ft. A square yard is 3 ft by 3 ft. 3 × 3 = 9 sq ft.", "That is the length factor. For area you square it."],
+    ["1 m² is how many cm²?", "10,000", "100", "1,000", "1,000,000", "A metre is 100 cm. A square metre is 100 cm by 100 cm. 100 × 100 = 10,000.", "That is the length factor. For area you square it.", "", "That is 100 cubed. That is for volume."],
+    ["1 cubic metre holds how many litres?", "1,000", "10", "100", "1,000,000", "A litre is a cube 10 cm on each side. Ten fit along each edge of a metre cube. 10 × 10 × 10 = 1,000."],
+    ["1 millilitre is the same as which of these?", "1 cm³", "1 mm³", "1 m³", "1 cubic inch", "One millilitre fills a cube 1 cm on each side. So 1 mL = 1 cm³."],
+    ["How many millilitres are in 1 litre?", "1,000", "10", "100", "10,000", "Milli means one thousandth. So 1,000 mL make 1 L."],
+    ["A floor is 3 m by 4 m. What is its area?", "12 m²", "7 m²", "14 m²", "24 m²", "Area is length times width. 3 × 4 = 12 m². That is about 129 sq ft.", "That adds the sides. Area multiplies them.", "That is the distance around the room.", "That is double the area."]
+  ];
+  var QUNI = [
+    ["One micrometre is how many metres?", "10⁻⁶ m", "10⁻³ m", "10⁻⁹ m", "10⁻² m", "Micro means one millionth. 1 µm = 10⁻⁶ m.", "That is a millimetre.", "That is a nanometre.", "That is a centimetre."],
+    ["What does the prefix nano mean?", "One billionth (10⁻⁹)", "One millionth (10⁻⁶)", "One thousandth (10⁻³)", "One trillionth (10⁻¹²)", "Nano is 10⁻⁹. A nanometre is a billionth of a metre.", "That is micro.", "That is milli.", "That is pico."],
+    ["What does the prefix mega mean?", "One million (10⁶)", "One thousand (10³)", "One billion (10⁹)", "One hundred (10²)", "Mega is 10⁶. A megawatt is a million watts.", "That is kilo.", "That is giga.", "That is hecto."],
+    ["A newton is which mix of base units?", "kg·m/s²", "kg·m²/s²", "kg/(m·s²)", "kg·m/s", "Force is mass times acceleration. kg times m/s² gives kg·m/s².", "That is a joule, the unit of energy.", "That is a pascal, the unit of pressure.", "That is the unit of momentum."],
+    ["A joule is the same as which of these?", "1 N·m", "1 N/m", "1 N·s", "1 N/m²", "Energy is force times distance. One newton pushed through one metre is one joule.", "That is the unit of a spring constant.", "That is the unit of impulse.", "That is a pascal, the unit of pressure."],
+    ["A hertz is the same as which of these?", "1 per second (s⁻¹)", "1 metre per second", "1 second", "1 joule per second", "Hertz counts cycles each second. 10 Hz means 10 cycles per second.", "That is a speed.", "That is a time, not a rate.", "That is a watt, the unit of power."],
+    ["Which of these is an SI base unit?", "Kelvin", "Newton", "Joule", "Litre", "The seven SI base units are the metre, kilogram, second, ampere, kelvin, mole and candela.", "A newton is built from kg, m and s.", "A joule is built from kg, m and s.", "A litre is a volume. It is built from metres."],
+    ["How many SI base units are there?", "7", "3", "5", "10", "There are seven: metre, kilogram, second, ampere, kelvin, mole and candela."],
+    ["1 m³ is how many cm³?", "1,000,000", "100", "1,000", "10,000", "Cube the length factor. 100 × 100 × 100 = 1,000,000.", "That is the length factor only.", "", "That is 100 squared. That is for area."],
+    ["You double every side of a room. What happens to the floor area?", "It gets 4 times bigger", "It gets 2 times bigger", "It gets 8 times bigger", "It gets 6 times bigger", "Area uses two lengths. 2 × 2 = 4.", "That is what happens to one side.", "That is what happens to volume."],
+    ["You double every side of a box. What happens to its volume?", "It gets 8 times bigger", "It gets 2 times bigger", "It gets 4 times bigger", "It gets 6 times bigger", "Volume uses three lengths. 2 × 2 × 2 = 8.", "That is what happens to one side.", "That is what happens to area."],
+    ["1 inch is 2.54 cm. How many cm² are in 1 square inch?", "About 6.45 cm²", "2.54 cm²", "5.08 cm²", "About 16.4 cm²", "Square the factor. 2.54 × 2.54 is about 6.45.", "That is the length factor. For area you square it.", "That doubles it. Squaring means 2.54 × 2.54.", "That is 2.54 cubed. It gives cm³ in a cubic inch."],
+    ["Water has a density of 1 g/cm³. What is that in kg/m³?", "1,000 kg/m³", "1 kg/m³", "100 kg/m³", "1,000,000 kg/m³", "1 g is 0.001 kg. 1 cm³ is 0.000001 m³. 0.001 ÷ 0.000001 = 1,000."],
+    ["In dimensional analysis, a conversion factor always equals what?", "1", "0", "10", "The starting unit", "A factor like 2.54 cm over 1 in equals 1, because top and bottom are the same length. Multiplying by 1 changes the units, not the size."],
+    ["You want to turn 5 ft into cm. Which factor do you multiply by?", "30.48 cm / 1 ft", "1 ft / 30.48 cm", "12 in / 1 ft", "1 ft / 12 in", "Feet go on the bottom so they cancel. cm stays on top.", "That is upside down. Feet would not cancel.", "That gives inches, not cm.", "That is upside down and gives the wrong unit."],
+    ["60 miles per hour is about how many km/h?", "97 km/h", "37 km/h", "60 km/h", "160 km/h", "1 mile is about 1.6 km. 60 × 1.6 = 96, and the exact figure is 97.", "That divides by 1.6. Km are shorter, so the number goes up.", "Miles and km are not the same length."]
+  ];
+  var REAL = [
+    ["A standard interior door is how tall?", "80 in (6 ft 8 in)", "72 in (6 ft)", "84 in (7 ft)", "96 in (8 ft)", "The standard door height in North America is 80 inches, or 6 ft 8 in. That is about 203 cm."],
+    ["What is the most common ceiling height in houses?", "8 ft", "7 ft", "10 ft", "12 ft", "8 ft, or 96 in, is the usual ceiling. That is about 2.4 m. Newer homes often go to 9 ft."],
+    ["A standard kitchen counter is how high?", "36 in", "30 in", "42 in", "24 in", "Counters sit at 36 inches, or 3 ft. That is about 91 cm. A bar top is closer to 42 in."],
+    ["The standard sheet of plywood is what size?", "4 ft by 8 ft", "3 ft by 6 ft", "5 ft by 10 ft", "2 ft by 8 ft", "4 ft by 8 ft, which is 32 sq ft. Stood on end, one sheet reaches a standard 8 ft ceiling."],
+    ["A queen mattress is what size?", "60 in by 80 in", "54 in by 75 in", "76 in by 80 in", "38 in by 75 in", "Queen is 60 by 80 inches, so 5 ft wide and 6 ft 8 in long.", "That is a double.", "That is a king.", "That is a twin."],
+    ["A standard bathtub is how long?", "60 in (5 ft)", "48 in (4 ft)", "72 in (6 ft)", "84 in (7 ft)", "A standard tub is 60 inches, or 5 ft. That is about 152 cm."],
+    ["A typical front door is how wide?", "36 in (3 ft)", "24 in (2 ft)", "48 in (4 ft)", "60 in (5 ft)", "Front doors are usually 36 inches, or 3 ft. Interior doors are often narrower, around 30 to 32 in."],
+    ["Wall studs are usually spaced how far apart?", "16 in", "10 in", "30 in", "36 in", "Studs are usually 16 inches apart, centre to centre. Some walls use 24 in."],
+    ["One metre is about how long?", "3 ft 3 in", "2 ft 6 in", "3 ft 9 in", "4 ft 2 in", "A metre is 39.4 inches, or about 3 ft 3 in. It is a little longer than a yard."],
+    ["One foot is about how many cm?", "30 cm", "12 cm", "25 cm", "39 cm", "One foot is 30.48 cm. A 30 cm ruler is almost exactly one foot.", "That is the number of inches in a foot."],
+    ["Carpet usually comes in rolls how wide?", "12 ft", "6 ft", "8 ft", "20 ft", "Most carpet rolls are 12 ft wide. A room wider than that needs a seam."],
+    ["A sheet of letter paper is what size?", "8.5 in by 11 in", "8 in by 10 in", "9 in by 12 in", "11 in by 17 in", "Letter paper is 8.5 by 11 inches, about 22 by 28 cm. The long side is just under a foot, so it works as a rough ruler."],
+    ["One square metre is about how many square feet?", "10.8 sq ft", "3.3 sq ft", "9 sq ft", "33 sq ft", "A metre is about 3.28 ft. 3.28 × 3.28 is about 10.8. So a 100 m² home is about 1,076 sq ft.", "That is the length factor. For area you square it."],
+    ["How many square inches are in one square foot?", "144", "12", "24", "100", "A square foot is 12 in by 12 in. 12 × 12 = 144.", "That is the length factor. For area you square it."],
+    ["A dining table is about how high?", "30 in", "24 in", "36 in", "42 in", "Tables sit around 30 inches, about 76 cm. Counters are higher at 36 in."],
+    ["A two by four board actually measures what?", "1.5 in by 3.5 in", "2 in by 4 in", "1 in by 3 in", "2.5 in by 4.5 in", "Two by four is the rough size before drying and planing. The finished board is 1.5 by 3.5 inches."]
+  ];
+  var X = " × ", D = " ÷ ";
+  function fi(n) { var f = Math.floor(n / 12), i = n % 12; return i ? f + " ft " + i + " in" : f + " ft"; }
+  function r1(x) { return String(Math.round(x * 10) / 10); }
+  function nf(x) { return Number(x.toPrecision(10)).toLocaleString("en-CA", { maximumFractionDigits: 6 }); }
+  var P = null;
+  function build(tag, text, right, wrongs, why) {
+    var seen = {}, list = [], notes = {}, pic = P;
+    P = null;
+    seen[right[0]] = 1;
+    wrongs.forEach(function (w) { if (!seen[w[0]] && list.length < 3) { seen[w[0]] = 1; list.push(w); } });
+    if (list.length < 3) return null;
+    var all = shuffle(list.concat([right]));
+    all.forEach(function (o) { notes[o[0]] = o[1] || ""; });
+    return { t: text, tag: tag, text: text, a: right[0], why: why, opts: all.map(function (o) { return o[0]; }), notes: notes, label: text, pic: pic };
+  }
+  function fixed(tag, list) { var f = pick(list); P = PICS[f[0]] || null; return build(tag, f[0], [f[1]], [[f[2], f[6]], [f[3], f[7]], [f[4], f[8]]], f[5]); }
+  function gElem(tag) {
+    var k = ri(0, 4), n;
+    if (k > 2) return fixed(tag, QELEM);
+    if (k === 0) { n = ri(2, 5); P = ["row", 12 * n, "in"]; return build(tag, "How many inches are in " + n + " feet?", [String(12 * n)], [[String(10 * n), "That counts 10 inches per foot. A foot has 12."], [String(12 * n + 12), "That is " + (n + 1) + " feet."], [String(n + 12), "That adds. You need " + n + " groups of 12."]], "Each foot is 12 inches. " + n + X + "12 = " + (12 * n) + "."); }
+    if (k === 1) { n = ri(2, 9); P = ["line", n, "m", "cm", 100]; return build(tag, "How many centimetres are in " + n + " metres?", [nf(100 * n)], [[nf(10 * n), "That counts 10 cm per metre. A metre has 100."], [nf(1000 * n), "That is the number of millimetres."], [nf(n + 100), "That adds. You need " + n + " groups of 100."]], "Each metre is 100 cm. " + n + X + "100 = " + nf(100 * n) + "."); }
+    n = ri(2, 9); P = ["line", n, "yd", "ft", 3]; return build(tag, "How many feet are in " + n + " yards?", [String(3 * n)], [[String(12 * n), "That uses 12. A yard is 3 feet."], [String(n + 3), "That adds. You need " + n + " groups of 3."], [String(10 * n), "That uses 10. A yard is 3 feet."], [String(3 * n + 3), "That is " + (n + 1) + " yards."]], "Each yard is 3 feet. " + n + X + "3 = " + (3 * n) + ".");
+  }
+  function gFtin(tag) {
+    var k = ri(0, 2), f, i, n;
+    function inN(x) { return [x + " in", "That is " + fi(x) + "."]; }
+    function fiN(x) { return [fi(x), "That is " + x + " in."]; }
+    if (k === 0) {
+      f = ri(3, 9); i = ri(1, 11); n = 12 * f + i;
+      P = ["row", n, "in"]; return build(tag, fi(n) + " is how many inches?", [n + " in"], [[(10 * f + i) + " in", "That counts 10 inches per foot. A foot has 12."], inN(n + 12), inN(n - 12), inN(n + 6)],
+        f + " ft is " + f + X + "12 = " + (12 * f) + " in. Add the " + i + " in to get " + n + " in.");
+    }
+    if (k === 1) {
+      n = ri(40, 119); if (n % 12 === 0) n += 1; f = Math.floor(n / 12); i = n % 12;
+      var trap = 12 * Math.floor(n / 10) + (n % 10);
+      P = ["row", n, "in"]; return build(tag, n + " inches is what in feet and inches?", [fi(n)], [[fi(trap), "That splits the digits. It is really " + trap + " in. Divide by 12, not 10."], fiN(n + 12), fiN(n - 12), fiN(n + (i < 6 ? 4 : -4))],
+        "12" + X + f + " = " + (12 * f) + ". That leaves " + n + " − " + (12 * f) + " = " + i + ". So " + fi(n) + ".");
+    }
+    f = ri(4, 20); n = 12 * f;
+    P = ["row", n, "in"]; return build(tag, "A wall is " + n + " inches long. How many feet is that?", [f + " ft"], [[r1(n / 10) + " ft", "That divides by 10. A foot has 12 inches."], [(f + 2) + " ft", "That is " + (12 * (f + 2)) + " in."], [(f - 2) + " ft", "That is " + (12 * (f - 2)) + " in."], [(f + 4) + " ft", "That is " + (12 * (f + 4)) + " in."]],
+      "Divide inches by 12. " + n + D + "12 = " + f + " ft.");
+  }
+  function gMetric(tag) {
+    var k = ri(0, 3), v;
+    if (k === 0) { v = pick([150, 175, 240, 250, 320, 405, 90, 60]); P = ["line", v / 100, "m", "cm", 100]; return build(tag, v + " cm is how many metres?", [nf(v / 100) + " m"], [[nf(v / 10) + " m", "That moves the decimal one place. A metre has 100 cm, so move it two."], [nf(v / 1000) + " m", "That moves it three places. That is for millimetres."], [nf(v * 100) + " m", "That multiplies. Metres are bigger, so the number gets smaller."]], "100 cm make 1 m. " + v + D + "100 = " + nf(v / 100) + " m. Move the decimal two places left."); }
+    if (k === 1) { v = pick([1.5, 2.4, 0.8, 3.2, 1.75, 0.45]); P = ["line", v, "m", "cm", 100]; return build(tag, v + " m is how many centimetres?", [nf(v * 100) + " cm"], [[nf(v * 10) + " cm", "That moves the decimal one place. A metre has 100 cm, so move it two."], [nf(v * 1000) + " cm", "That is the number of millimetres."], [nf(v / 100) + " cm", "That divides. Centimetres are smaller, so the number gets bigger."]], "100 cm make 1 m. " + v + X + "100 = " + nf(v * 100) + " cm. Move the decimal two places right."); }
+    if (k === 2) { v = pick([25, 40, 75, 120, 8, 305]); P = ["line", v / 10, "cm", "mm", 10]; return build(tag, v + " mm is how many centimetres?", [nf(v / 10) + " cm"], [[nf(v / 100) + " cm", "A centimetre has 10 mm, so move the decimal one place only."], [nf(v * 10) + " cm", "That multiplies. Centimetres are bigger, so the number gets smaller."], [nf(v / 1000) + " cm", "That is the number of metres."]], "10 mm make 1 cm. " + v + D + "10 = " + nf(v / 10) + " cm."); }
+    v = pick([1.5, 2, 0.5, 3.2, 10]); P = ["line", v, "km", "m", 1000]; return build(tag, v + " km is how many metres?", [nf(v * 1000) + " m"], [[nf(v * 100) + " m", "A kilometre has 1,000 m, not 100."], [nf(v * 10) + " m", "A kilometre has 1,000 m, not 10."], [nf(v / 1000) + " m", "That divides. Metres are smaller, so the number gets bigger."]], "Kilo means 1,000. " + v + X + "1,000 = " + nf(v * 1000) + " m.");
+  }
+  function gTocm(tag) {
+    var k = ri(0, 2), n, c, f;
+    function cmN(x) { return [x + " cm", "That is about " + fi(Math.round(x / 2.54)) + "."]; }
+    if (k === 0) {
+      n = pick([4, 6, 8, 10, 12, 15, 18, 20, 24, 30, 36, 40, 48, 60, 72]); c = Math.round(n * 2.54);
+      P = ["row", n, "cm"]; return build(tag, n + " inches is about how many cm?", [c + " cm"], [[Math.round(n / 2.54) + " cm", "That divides by 2.5. Going from inches to cm you multiply."], [Math.round(n * 1.5) + " cm", "That is about " + Math.round(n * 1.5 / 2.54) + " in."], [Math.round(n * 4) + " cm", "That is about " + Math.round(n * 4 / 2.54) + " in."], [Math.round(n * 6) + " cm", "That is about " + Math.round(n * 6 / 2.54) + " in."]],
+        "One inch is about 2.5 cm. " + n + X + "2.5 = " + r1(n * 2.5) + ". The exact figure is " + c + " cm.");
+    }
+    if (k === 1) {
+      f = ri(2, 12); c = Math.round(f * 30.48);
+      P = ["row", 12 * f, "cm"]; return build(tag, f + " ft is about how many cm?", [c + " cm"], [[(f * 12) + " cm", "That is the number of inches in " + f + " ft, not cm."], [(f * 100) + " cm", "That is " + f + " metres, about " + fi(Math.round(f * 100 / 2.54)) + "."], cmN(Math.round(f * 15.24)), cmN(Math.round(f * 60.96))],
+        "One foot is about 30 cm. " + f + X + "30 = " + (f * 30) + ". The exact figure is " + c + " cm.");
+    }
+    n = ri(58, 78); if (n % 12 === 0) n += 1; c = Math.round(n * 2.54);
+    P = ["tall", n]; return build(tag, "Someone is " + fi(n) + " tall. About how many cm?", [c + " cm"], [cmN(c - 15), cmN(c + 15), cmN(c - 30)],
+      fi(n) + " is " + n + " in. " + n + X + "2.5 = " + r1(n * 2.5) + ". The exact figure is " + c + " cm. Anchor: 6 ft is 183 cm.");
+  }
+  function gFromcm(tag) {
+    var k = ri(0, 2), c, n, m, h;
+    function fiN(x) { return [fi(x), "That is about " + Math.round(x * 2.54) + " cm."]; }
+    if (k === 0) {
+      c = pick([5, 10, 20, 25, 30, 40, 50, 60, 75, 90, 100, 120, 150, 200]); n = Math.round(c / 2.54); h = Math.max(1, Math.round(n / 2));
+      P = ["row", c / 2.54, "cm"]; return build(tag, c + " cm is about how many inches?", [n + " in"], [[Math.round(c * 2.54) + " in", "That multiplies. Going from cm to inches you divide."], [(n * 2) + " in", "That is about " + Math.round(n * 2 * 2.54) + " cm."], [h + " in", "That is about " + Math.round(h * 2.54) + " cm."], [(n * 3) + " in", "That is about " + Math.round(n * 3 * 2.54) + " cm."]],
+        "One inch is about 2.5 cm, so divide. " + c + D + "2.5 = " + r1(c / 2.5) + ". The exact figure is about " + n + " in.");
+    }
+    if (k === 1) {
+      c = ri(150, 200); n = Math.round(c / 2.54);
+      P = ["tall", c / 2.54]; return build(tag, "Someone is " + c + " cm tall. What is that in feet and inches?", [fi(n)], [fiN(n - 6), fiN(n + 6), fiN(n - 12)],
+        "Rough check: " + c + D + "30 is about " + r1(c / 30) + " ft. Exactly: " + c + D + "2.54 is about " + n + " in, which is " + fi(n) + ".");
+    }
+    m = pick([1.5, 2, 2.4, 2.5, 3, 3.6, 4, 5, 6, 10]); n = Math.round(m * 39.37);
+    P = ["row", m * 39.37, "m"]; return build(tag, m + " m is about how long in feet and inches?", [fi(n)], [[fi(Math.round(m * 12)), "That treats a metre like a foot. A metre is about 3 ft 3 in."], [fi(Math.round(m * 36)), "That treats a metre as exactly 3 ft. A metre is a bit longer."], [fi(Math.round(m * 48)), "That is about " + r1(Math.round(m * 48) * 0.0254) + " m."], [fi(Math.round(m * 60)), "That is about " + r1(Math.round(m * 60) * 0.0254) + " m."]],
+      "One metre is about 3 ft 3 in. " + m + X + "3.28 is about " + r1(m * 3.28) + " ft, which is " + fi(n) + ".");
+  }
+  function gOther(tag) {
+    var k = ri(0, 2), v, r;
+    if (k === 0) { v = pick([5, 10, 25, 50, 60, 100]); r = Math.round(v * 1.609); P = ["line", v, "miles", "km", 1.609]; return build(tag, v + " miles is about how many km?", [r + " km"], [[Math.round(v / 1.609) + " km", "That divides. Kilometres are shorter than miles, so the number goes up."], [(v * 3) + " km", "That is about " + Math.round(v * 3 / 1.609) + " miles."], [Math.round(v * 1.1) + " km", "That is about " + Math.round(v * 1.1 / 1.609) + " miles."]], "1 mile is about 1.6 km. " + v + X + "1.6 = " + r1(v * 1.6) + ". The exact figure is " + r + " km."); }
+    if (k === 1) { v = pick([10, 40, 80, 100, 160]); r = Math.round(v / 1.609); P = ["line", v / 1.609, "miles", "km", 1.609]; return build(tag, v + " km is about how many miles?", [r + " miles"], [[Math.round(v * 1.609) + " miles", "That multiplies. Miles are longer than km, so the number goes down."], [Math.round(v / 3) + " miles", "That is about " + Math.round(Math.round(v / 3) * 1.609) + " km."], [Math.round(v / 1.1) + " miles", "That is about " + Math.round(Math.round(v / 1.1) * 1.609) + " km."]], "1 mile is about 1.6 km, so divide. " + v + D + "1.6 is about " + r + " miles."); }
+    v = pick([5, 10, 20, 50, 70, 80, 100]); r = Math.round(v * 2.205);
+    P = ["line", v, "kg", "lb", 2.205]; return build(tag, v + " kg is about how many pounds?", [r + " lb"], [[Math.round(v / 2.205) + " lb", "That divides. A pound is lighter than a kilogram, so the number goes up."], [(v * 4) + " lb", "That is about " + Math.round(v * 4 / 2.205) + " kg."], [Math.round(v * 1.2) + " lb", "That is about " + Math.round(v * 1.2 / 2.205) + " kg."]], "1 kg is about 2.2 lb. Double it, then add a tenth of that. " + v + X + "2.2 = " + r1(v * 2.2) + " lb.");
+  }
+  function gRooms(tag) {
+    var k = ri(0, 2), a, b, sq, r, mm;
+    if (k === 0) {
+      a = ri(8, 20); b = ri(8, 20);
+      P = ["room", a, b]; return build(tag, "A room is " + a + " ft by " + b + " ft. What is its area?", [(a * b) + " sq ft"], [[(a + b) + " sq ft", "That adds the sides. Area multiplies them."], [(2 * (a + b)) + " sq ft", "That is the distance around the room, in feet."], [(a * b + b + 6) + " sq ft", "Close. Check the multiplying."], [(a * b * 2) + " sq ft", "That is double the area."]],
+        "Area is length times width. " + a + X + b + " = " + (a * b) + " sq ft.");
+    }
+    if (k === 1) {
+      a = ri(8, 20); b = ri(8, 20); mm = function (f) { return r1(a * f) + " m by " + r1(b * f) + " m"; };
+      P = ["room", a, b, 1]; return build(tag, "A room is " + a + " ft by " + b + " ft. About what is that in metres?", [mm(0.3048)], [[mm(3.28), "That multiplies by 3.3. Going from feet to metres you divide."], [mm(0.1524), "That is half the real size."], [mm(0.6096), "That is double the real size."]],
+        "One metre is about 3.3 ft, so divide. " + a + D + "3.3 is about " + r1(a * 0.3048) + ". " + b + D + "3.3 is about " + r1(b * 0.3048) + ". Anchor: 10 ft is about 3 m.");
+    }
+    sq = pick([100, 150, 200, 400, 600, 800, 1000, 1200, 1500, 1800, 2000, 2400]); r = Math.round(sq / 10.764);
+    P = ["sq", 3.28, "1 m", "ft"]; return build(tag, "A space is " + nf(sq) + " sq ft. About how many square metres?", [r + " m²"], [[Math.round(sq / 3.28) + " m²", "That divides by 3.3, which works for length. For area you divide by about 10.8."], [Math.round(sq / 30) + " m²", "That is about " + nf(Math.round(sq / 30 * 10.764 / 10) * 10) + " sq ft."], [(r * 2) + " m²", "That is about " + nf(sq * 2) + " sq ft."], [(r * 5) + " m²", "That is about " + nf(sq * 5) + " sq ft."]],
+      "One square metre is about 10.8 sq ft. Quick way: divide by 10, then take a little off. " + nf(sq) + D + "10.8 is about " + r + " m².");
+  }
+  function gSpeed(tag) {
+    var v = pick([18, 36, 54, 72, 90, 108]);
+    P = ["line", v / 3.6, "m/s", "km/h", 3.6]; return build(tag, v + " km/h is how many metres per second?", [nf(v / 3.6) + " m/s"], [[nf(v * 3.6) + " m/s", "That multiplies by 3.6. Going from km/h to m/s you divide."], [nf(v / 1.8) + " m/s", "That is " + (v * 2) + " km/h."], [nf(v / 36) + " m/s", "That is only " + nf(v / 10) + " km/h."]],
+      "1 km is 1,000 m and 1 hour is 3,600 s. 1,000 ÷ 3,600 is the same as dividing by 3.6. " + v + D + "3.6 = " + nf(v / 3.6) + " m/s.");
+  }
+  function gTemp(tag) {
+    var c = pick([0, 10, 15, 20, 25, 30, 35, 100]), F = Math.round(c * 1.8 + 32);
+    P = ["line", c, "°C", "°F", 1.8, 32]; return build(tag, c + " °C is what in °F?", [F + " °F"], [[Math.round(c * 1.8) + " °F", "That forgets to add 32."], [(c + 32) + " °F", "That adds 32 but skips multiplying by 1.8."], [(F + 18) + " °F", "That is 10 °C too warm."], [(F + 50) + " °F", "That is far too warm."]],
+      c + X + "1.8 = " + r1(c * 1.8) + ". Add 32 to get " + F + " °F. Quick way: double it and add 30.");
+  }
+  function gPrefix(tag) {
+    var k = ri(0, 2), v;
+    if (k === 0) { v = pick([2, 5, 0.5, 3, 12]); return build(tag, v + " mm is how many micrometres (µm)?", [nf(v * 1000) + " µm"], [[nf(v * 100) + " µm", "A millimetre is 1,000 micrometres, not 100."], [nf(v * 10) + " µm", "A millimetre is 1,000 micrometres, not 10."], [nf(v / 1000) + " µm", "That divides. Micrometres are smaller, so the number gets bigger."]], "Milli is 10⁻³ and micro is 10⁻⁶. That is a gap of 1,000. " + v + X + "1,000 = " + nf(v * 1000) + " µm."); }
+    if (k === 1) { v = pick([250, 500, 40, 5, 1500]); return build(tag, nf(v) + " ms is how many seconds?", [nf(v / 1000) + " s"], [[nf(v / 100) + " s", "Milli means one thousandth, so divide by 1,000."], [nf(v / 10) + " s", "Milli means one thousandth, so divide by 1,000."], [nf(v * 1000) + " s", "That multiplies. Seconds are bigger, so the number gets smaller."]], "Milli means one thousandth. " + nf(v) + D + "1,000 = " + nf(v / 1000) + " s."); }
+    v = pick([1, 2, 5, 12]); return build(tag, v + " km is how many centimetres?", [nf(v * 100000) + " cm"], [[nf(v * 1000) + " cm", "That is the number of metres."], [nf(v * 10000) + " cm", "One factor of 10 is missing."], [nf(v * 1000000) + " cm", "That is the number of millimetres."]], "Chain two factors. " + v + " km" + X + "1,000 m per km" + X + "100 cm per m = " + nf(v * 100000) + " cm.");
+  }
+  var GEN = {
+    k: function () { return fixed("Kindergarten", QK); },
+    elem: function () { return gElem("Grades 1 to 3"); },
+    mid: function () { return pick([gFtin, gFtin, gMetric])("Grades 4 to 6"); },
+    jr: function () { return pick([gTocm, gTocm, gFromcm, gFromcm, gOther])("Grades 7 to 9"); },
+    hs: function () { var g = pick([gRooms, gRooms, 0, 0, gSpeed, gTemp]); return g ? g("High school") : fixed("High school", QHS); },
+    uni: function () { return ri(0, 3) ? fixed("University", QUNI) : gPrefix("University"); },
+    home: function () { return ri(0, 3) ? fixed("Home walk through", REAL) : gRooms("Home walk through"); }
+  };
+  var PICS = {
+    "Which one is the longest?": ["row", 12, "in"], "About how wide is your thumb?": ["row", 12, "in"], "About how long is a grown up's shoe?": ["row", 12, "in"],
+    "One giant step is about how long?": ["row", 39.37, "m"], "About how wide is your pinky fingernail?": ["row", 12, "cm"], "Which one is the shortest?": ["row", 12, "cm"],
+    "A door is about how tall?": ["tall", 69], "Which is longer, 1 metre or 1 foot?": ["row", 39.37, "m"], "About how thick is a dime?": ["line", 1, "cm", "mm", 10],
+    "How many inches are in 1 foot?": ["row", 12, "in"], "How many feet are in 1 yard?": ["row", 36, "in"], "How many centimetres are in 1 metre?": ["row", 39.37, "cm"],
+    "How many millimetres are in 1 centimetre?": ["line", 3, "cm", "mm", 10], "How many metres are in 1 kilometre?": ["line", 1, "km", "m", 1000], "Half a foot is how many inches?": ["row", 6, "in"], "Half a metre is how many centimetres?": ["line", 0.5, "m", "cm", 100],
+    "How many square feet are in 1 square yard?": ["sq", 3, "1 yd", "ft"], "1 m² is how many cm²?": ["sq", 10, "1 m", "cm"], "A floor is 3 m by 4 m. What is its area?": ["grid", 4, 3, "m"],
+    "You double every side of a room. What happens to the floor area?": ["dbl", 2], "You double every side of a box. What happens to its volume?": ["dbl", 3], "1 inch is 2.54 cm. How many cm² are in 1 square inch?": ["sq", 2.54, "1 in", "cm"], "60 miles per hour is about how many km/h?": ["line", 60, "mph", "km/h", 1.609],
+    "A standard interior door is how tall?": ["wall", "door"], "What is the most common ceiling height in houses?": ["wall", "ceiling"], "A standard kitchen counter is how high?": ["wall", "counter"], "A dining table is about how high?": ["wall", "table"],
+    "The standard sheet of plywood is what size?": ["grid", 8, 4, "ft"], "A queen mattress is what size?": ["room", 10, 12], "A standard bathtub is how long?": ["row", 60, "cm"], "A typical front door is how wide?": ["row", 36, "cm"],
+    "Wall studs are usually spaced how far apart?": ["row", 16, "cm"], "One metre is about how long?": ["row", 39.37, "m"], "One foot is about how many cm?": ["row", 12, "cm"], "Carpet usually comes in rolls how wide?": ["row", 144, "m"],
+    "A sheet of letter paper is what size?": ["row", 11, "cm"], "One square metre is about how many square feet?": ["sq", 3.28, "1 m", "ft"], "How many square inches are in one square foot?": ["sq", 12, "1 ft", "in"]
+  };
+  var LESSONPIC = { k: ["row", 12, "in"], elem: ["row", 36, "in"], mid: ["row", 68, "in"], jr: ["row", 12, "cm"], hs: ["room", 10, 12], uni: ["sq", 2.54, "1 in", "cm"], home: ["wall", "door"], mixed: ["tall", 69] };
+  function n1(x) { return x.toFixed(1); }
+  function T(x, y, s, cls, anchor) { return '<text x="' + n1(x) + '" y="' + n1(y) + '"' + (cls ? ' class="' + cls + '"' : '') + ' text-anchor="' + (anchor || 'middle') + '">' + s + '</text>'; }
+  function LN(xa, ya, xb, yb, cls) { return '<line x1="' + n1(xa) + '" y1="' + n1(ya) + '" x2="' + n1(xb) + '" y2="' + n1(yb) + '" class="' + cls + '"/>'; }
+  function RC(x, y, w, h, cls, rx) { return '<rect x="' + n1(x) + '" y="' + n1(y) + '" width="' + n1(w) + '" height="' + n1(h) + '" class="' + cls + '"' + (rx ? ' rx="' + rx + '"' : '') + '/>'; }
+  function wrap(h, body, alt) { return '<svg viewBox="0 0 340 ' + Math.ceil(h) + '" role="img" aria-label="' + alt + '">' + body + '</svg>'; }
+  function fm(x) { return Number(x.toPrecision(10)).toLocaleString("en-CA", { maximumFractionDigits: 2 }); }
+  function nice(x) { var p = Math.pow(10, Math.floor(Math.log(x) / Math.LN10)), m = x / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
+  function axis(x0, y, ppu, maxU, dir, unit, cands) {
+    var st = cands[cands.length - 1], mi = 0, i, v, x, out = LN(x0, y, x0 + maxU * ppu, y, 'p-line');
+    for (i = 0; i < cands.length; i++) if (cands[i] * ppu >= 26) { st = cands[i]; break; }
+    for (i = 0; i < cands.length; i++) if (cands[i] < st && cands[i] * ppu >= 4 && Math.abs(st / cands[i] - Math.round(st / cands[i])) < 1e-6) { mi = cands[i]; break; }
+    if (mi) for (v = 0; v <= maxU + 1e-6; v += mi) out += LN(x0 + v * ppu, y, x0 + v * ppu, y + dir * 3, 'p-line');
+    for (v = 0; v <= maxU + 1e-6; v += st) { x = x0 + v * ppu; out += LN(x, y, x, y + dir * 6, 'p-line') + T(x, y + (dir > 0 ? 16 : -9), fm(v)); }
+    return out + T(2, y + (dir > 0 ? 16 : -9), unit, 'p-unit', 'start');
+  }
+  var VE = ' vector-effect="non-scaling-stroke"';
+  function shoe(x, y, w) { return '<g transform="translate(' + n1(x) + ',' + n1(y) + ') scale(' + w.toFixed(2) + ')"><path class="p-obj"' + VE + ' d="M0,0 L1,0 Q1.01,-0.13 0.88,-0.16 L0.58,-0.21 Q0.47,-0.23 0.42,-0.36 L0.1,-0.36 Q0.01,-0.36 0.02,-0.22 Z"/><path class="p-line"' + VE + ' d="M0.01,-0.05 L1,-0.05 M0.5,-0.25 L0.56,-0.3 M0.58,-0.22 L0.64,-0.27"/></g>'; }
+  function person(x, y, h, rot) { return '<g transform="translate(' + n1(x) + ',' + n1(y) + ') rotate(' + rot + ') scale(' + h.toFixed(2) + ')"><rect class="p-obj"' + VE + ' x="-0.17" y="-0.82" width="0.05" height="0.36" rx="0.025"/><rect class="p-obj"' + VE + ' x="0.12" y="-0.82" width="0.05" height="0.36" rx="0.025"/><rect class="p-obj"' + VE + ' x="-0.11" y="-0.47" width="0.095" height="0.47"/><rect class="p-obj"' + VE + ' x="0.015" y="-0.47" width="0.095" height="0.47"/><rect class="p-obj"' + VE + ' x="-0.11" y="-0.84" width="0.22" height="0.4" rx="0.05"/><circle class="p-obj"' + VE + ' cx="0" cy="-0.92" r="0.075"/></g>'; }
+  function thumb(x, y, w) { return '<g transform="translate(' + n1(x) + ',' + n1(y) + ') scale(' + w.toFixed(2) + ')"><rect class="p-hi"' + VE + ' x="0" y="-2.2" width="1" height="2.2" rx="0.45"/><rect class="p-obj2" x="0.2" y="-2" width="0.6" height="0.7" rx="0.25"/></g>'; }
+  function rowScene(L, bu) {
+    var x0 = 26, x1 = 322, ft = L / 12, people = ft > 13, uf = people ? 6 : 1;
+    var count = Math.max(1, Math.ceil(ft / uf - 1e-6)), span = count * uf * 12, px = (x1 - x0) / span;
+    var ow = uf * 12 * px, oh = people ? ow * 0.36 : ow * 0.38, yTop = 36, yObj = yTop + 12 + oh, yBot = yObj + 10, H = yBot + 34, b = '', i;
+    var xm = x0 + L * px, an = xm > 250 ? 'end' : xm < 80 ? 'start' : 'middle';
+    var tt = L < 12 ? (bu === 'in' ? n1(L / 12) + ' ft' : fm(Math.round(L * 10) / 10) + ' in') : fi(Math.round(L));
+    var bt = bu === 'in' ? Math.round(L) + ' in' : bu === 'cm' ? Math.round(L * 2.54) + ' cm' : fm(Math.round(L * 0.254) / 10) + ' m';
+    b += axis(x0, yTop, px * 12, count * uf, -1, 'ft', [1, 2, 5, 6, 10]);
+    for (i = 0; i < count; i++) b += people ? person(x0 + i * ow, yObj - ow * 0.18, ow, 90) : shoe(x0 + i * ow, yObj, ow);
+    if (span === 12) b += thumb(x0 + 9 * px, yObj - 0.2 * ow, px) + T(x0 + 10.25 * px, yObj - 0.2 * ow - 1.3 * px, 'thumb', 'p-acct', 'start') + T(x0 + 10.25 * px, yObj - 0.2 * ow - 1.3 * px + 13, '1 in', 'p-acct', 'start');
+    if (bu === 'in') b += axis(x0, yBot, px, span, 1, 'in', [1, 2, 3, 6, 12, 24, 36, 72]);
+    else if (bu === 'cm') b += axis(x0, yBot, px / 2.54, span * 2.54, 1, 'cm', [1, 2, 5, 10, 20, 50, 100, 200]);
+    else b += axis(x0, yBot, px * 39.37, span / 39.37, 1, 'm', [0.1, 0.25, 0.5, 1, 2, 5]);
+    b += RC(x0, yTop + 3, L * px, 4, 'p-acc') + LN(xm, 16, xm, yBot + 20, 'p-dash') + T(xm, 12, tt, 'p-acct', an) + T(xm, H - 4, bt, 'p-acct', an);
+    return { svg: wrap(H, b, tt + ' drawn to scale'), cap: people ? "Each figure is a 6 ft person lying down. The yellow bar is the length in the question." : span === 12 ? "The shoe is 1 ft long, about a men's size 10.5 on the outside. A thumb is about 1 in wide, so 12 thumbs fit along it." : "Each shoe is 1 ft, about a men's size 10.5. Count the shoes to count the feet. The yellow bar is the length in the question." };
+  }
+  function elevBase(g, k, xl, xr, hiCeil) {
+    var b = LN(xl, g, xr, g, 'p-line') + LN(xl, g, xl, g - 102 * k, 'p-line') + LN(xr, g, xr, g - 102 * k, 'p-line'), i, yy;
+    for (i = 0; i <= 8; i++) { yy = g - 12 * i * k; b += LN(xl - 5, yy, xl, yy, 'p-line') + T(xl - 8, yy + 3, i + (i === 8 ? ' ft' : ''), '', 'end'); }
+    for (i = 0; i <= 250; i += 50) { yy = g - i / 2.54 * k; b += LN(xr, yy, xr + 5, yy, 'p-line') + T(xr + 8, yy + 3, i + (i === 250 ? ' cm' : ''), '', 'start'); }
+    return b + LN(xl, g - 96 * k, xr, g - 96 * k, hiCeil ? 'p-dash' : 'p-dot') + T((xl + xr) / 2, g - 96 * k - 4, '8 ft ceiling', hiCeil ? 'p-acct' : '');
+  }
+  function door(x, g, k, hi) { return RC(x, g - 80 * k, 36 * k, 80 * k, hi ? 'p-hi' : 'p-obj') + RC(x + 8, g - 72 * k, 36 * k - 16, 26 * k, 'p-obj2', 2) + RC(x + 8, g - 40 * k, 36 * k - 16, 32 * k, 'p-obj2', 2) + '<circle cx="' + n1(x + 36 * k - 6) + '" cy="' + n1(g - 36 * k) + '" r="2" class="p-acc"/>'; }
+  function tallScene(L) {
+    var g = 208, k = 186 / 102, xl = 34, xr = 296, y = g - L * k, cm = Math.round(L * 2.54);
+    var b = elevBase(g, k, xl, xr, false) + door(196, g, k, false) + T(196 + 18 * k, g - 86 * k, 'Door 6 ft 8 in') + person(112, g, L * k, 0);
+    b += LN(xl, y, xr, y, 'p-dash') + T(xl + 6, y - 4, fi(Math.round(L)), 'p-acct', 'start') + T(xr - 4, y - 4, cm + ' cm', 'p-acct', 'end');
+    return { svg: wrap(218, b, 'A person beside a door, drawn to scale'), cap: fi(Math.round(L)) + " is " + cm + " cm. The door is 6 ft 8 in (203 cm). The ceiling is 8 ft (244 cm). Feet are on the left ruler, cm on the right." };
+  }
+  function wallScene(hi) {
+    var g = 208, k = 186 / 102, xl = 34, xr = 296, b = elevBase(g, k, xl, xr, hi === 'ceiling');
+    b += person(72, g, 69 * k, 0) + T(72, g - 69 * k - 5, '5 ft 9 in') + door(104, g, k, hi === 'door') + T(104 + 18 * k, g - 80 * k - 5, 'Door 6 ft 8 in', hi === 'door' ? 'p-acct' : '');
+    b += RC(184, g - 36 * k, 50, 36 * k, hi === 'counter' ? 'p-hi' : 'p-obj') + T(209, g - 36 * k - 16, 'Counter', hi === 'counter' ? 'p-acct' : '') + T(209, g - 36 * k - 5, '36 in', hi === 'counter' ? 'p-acct' : '');
+    b += RC(244, g - 30 * k, 46, 4, hi === 'table' ? 'p-hi' : 'p-obj') + RC(248, g - 30 * k + 4, 3, 30 * k - 4, 'p-obj') + RC(283, g - 30 * k + 4, 3, 30 * k - 4, 'p-obj') + T(267, g - 30 * k - 16, 'Table', hi === 'table' ? 'p-acct' : '') + T(267, g - 30 * k - 5, '30 in', hi === 'table' ? 'p-acct' : '');
+    var caps = { door: "A door is 6 ft 8 in tall. A 5 ft 9 in person clears it by 11 inches.", ceiling: "An 8 ft ceiling sits 16 inches above the top of a door.", counter: "A counter is 3 ft high. That is about hip height.", table: "A table is 30 in high. That is 6 inches lower than a counter." };
+    return { svg: wrap(218, b, 'A room wall with a person, door, counter and table drawn to scale'), cap: caps[hi] + " Feet are on the left ruler, cm on the right." };
+  }
+  function lineScene(v, tu, bu, f, off) {
+    off = off || 0;
+    var x0 = 38, x1 = 318, yL = 50, H = 100, st, mx, px, b, t, bst, bmax, s, xm, an;
+    if (off) { mx = Math.max(40, Math.ceil(v * 1.1 / 10) * 10); st = mx > 60 ? 20 : 10; }
+    else { st = nice(v * 1.2 / 4); mx = Math.max(st, Math.ceil(v * 1.1 / st - 1e-9) * st); }
+    px = (x1 - x0) / mx; b = LN(x0, yL, x1, yL, 'p-line');
+    for (t = 0; t <= mx + 1e-9; t += st) b += LN(x0 + t * px, yL, x0 + t * px, yL - 6, 'p-line') + T(x0 + t * px, yL - 10, fm(t));
+    bmax = mx * f + off; bst = nice((bmax - off) / 5);
+    for (s = Math.ceil(off / bst - 1e-9) * bst; s <= bmax + 1e-9; s += bst) b += LN(x0 + (s - off) / f * px, yL, x0 + (s - off) / f * px, yL + 6, 'p-line') + T(x0 + (s - off) / f * px, yL + 17, fm(s));
+    xm = x0 + v * px; an = xm > 250 ? 'end' : xm < 90 ? 'start' : 'middle';
+    b += T(2, yL - 10, tu, 'p-unit', 'start') + T(2, yL + 17, bu, 'p-unit', 'start') + RC(x0, yL - 2, v * px, 4, 'p-acc') + LN(xm, 18, xm, yL + 24, 'p-dash') + '<circle cx="' + n1(xm) + '" cy="' + yL + '" r="4" class="p-acc"/>';
+    b += T(xm, 13, fm(v) + ' ' + tu, 'p-acct', an) + T(xm, H - 6, fm(v * f + off) + ' ' + bu, 'p-acct', an);
+    return { svg: wrap(H, b, fm(v) + ' ' + tu + ' on a double scale'), cap: "One line, two scales. " + tu + " on top, " + bu + " underneath. The marker shows the same amount in both." };
+  }
+  function gridScene(cols, rows, o) {
+    var s = Math.min(250 / cols, 150 / rows, 60), w = cols * s, h = rows * s, x = (340 - w) / 2 + 8, y = 26, b = '', i;
+    for (i = 1; i < cols - 1e-9; i++) b += LN(x + i * s, y, x + i * s, y + h, 'p-grid');
+    for (i = 1; i < rows - 1e-9; i++) b += LN(x, y + i * s, x + w, y + i * s, 'p-grid');
+    if (o.hi) b += RC(x, y, s, s, 'p-hi');
+    if (o.bed) b += RC(x + 1.5 * s, y + 1, 5 * s, 6.67 * s, 'p-obj', 3) + RC(x + 1.8 * s, y + 0.3 * s, 2.1 * s, 1.2 * s, 'p-obj2', 2) + RC(x + 4.1 * s, y + 0.3 * s, 2.1 * s, 1.2 * s, 'p-obj2', 2) + T(x + 4 * s, y + 4 * s, 'Queen bed', 'p-ondark') + T(x + 4 * s, y + 4 * s + 12, '5 ft by 6 ft 8 in', 'p-ondark');
+    b += RC(x, y, w, h, 'p-accs') + T(x + w / 2, 16, o.top, 'p-acct') + '<text class="p-acct" text-anchor="middle" transform="translate(' + n1(x - 8) + ',' + n1(y + h / 2) + ') rotate(-90)">' + o.left + '</text>';
+    return { svg: wrap(y + h + 10, b, o.top + ' by ' + o.left + ' grid'), cap: o.cap };
+  }
+  function dblScene(d) {
+    var b = '', cap;
+    if (d === 2) {
+      b = RC(50, 70, 40, 40, 'p-hi') + T(70, 126, 'Before: 1 square') + RC(180, 30, 80, 80, 'p-accs') + RC(180, 70, 40, 40, 'p-hi') + LN(220, 30, 220, 110, 'p-grid') + LN(180, 70, 260, 70, 'p-grid') + T(220, 126, 'After: 4 squares');
+      cap = "Each side is twice as long. Two rows of two fit, so the area is 4 times bigger.";
+    } else {
+      b = RC(62, 62, 36, 36, 'p-obj') + RC(50, 74, 36, 36, 'p-hi') + T(72, 128, 'Before: 1 block');
+      b += RC(204, 26, 72, 72, 'p-obj') + LN(240, 26, 240, 98, 'p-line') + LN(204, 62, 276, 62, 'p-line') + RC(180, 50, 72, 72, 'p-accs') + RC(180, 86, 36, 36, 'p-hi') + LN(216, 50, 216, 122, 'p-grid') + LN(180, 86, 252, 86, 'p-grid') + T(228, 138, 'After: 2 layers of 4');
+      cap = "Twice as long, twice as wide, twice as tall. The front layer has 4 blocks and the back layer has 4 more. That is 8.";
+    }
+    return { svg: wrap(146, b, 'Before and after doubling each side'), cap: cap };
+  }
+  function renderPic(p) {
+    if (!p) return null;
+    var w, h;
+    if (p[0] === 'row') return rowScene(p[1], p[2]);
+    if (p[0] === 'tall') return tallScene(p[1]);
+    if (p[0] === 'wall') return wallScene(p[1]);
+    if (p[0] === 'line') return lineScene(p[1], p[2], p[3], p[4], p[5]);
+    if (p[0] === 'dbl') return dblScene(p[1]);
+    if (p[0] === 'grid') return gridScene(p[1], p[2], { top: p[1] + ' ' + p[3], left: p[2] + ' ' + p[3], hi: true, cap: "Each square is 1 " + p[3] + " by 1 " + p[3] + ". " + p[1] + " × " + p[2] + " = " + (p[1] * p[2]) + " squares." });
+    if (p[0] === 'room') { w = Math.max(p[1], p[2]); h = Math.min(p[1], p[2]); return gridScene(w, h, { bed: true, top: w + ' ft' + (p[3] ? ' (' + n1(w * 0.3048) + ' m)' : ''), left: h + ' ft' + (p[3] ? ' (' + n1(h * 0.3048) + ' m)' : ''), cap: "Each small square is 1 ft by 1 ft. " + w + " × " + h + " = " + (w * h) + " of them. The queen bed is drawn to scale so you can feel the size." }); }
+    if (p[0] === 'sq') {
+      if (p[1] === 10) return gridScene(10, 10, { top: '1 m = 100 cm', left: '1 m = 100 cm', hi: true, cap: "Each small square is 10 cm by 10 cm, which is 100 cm². There are 100 of them. 100 × 100 = 10,000 cm²." });
+      return gridScene(p[1], p[1], { top: p[2] + ' = ' + p[1] + ' ' + p[3], left: p[2] + ' = ' + p[1] + ' ' + p[3], hi: true, cap: "The big square is " + p[2] + " on each side. The yellow square is 1 " + p[3] + " on each side. About " + fm(Math.round(p[1] * p[1] * 10) / 10) + " of them fit inside." });
+    }
+    return null;
+  }
+  var shot = 0;
+  var $ = function (id) { return document.getElementById(id); };
+  var level = "k", state = "idle", kick = 0, goals = 0, saves = 0, results = [], seen = {}, missed = [], times = [];
+  var q = null, typed = "", t0 = 0, raf = 0, record = {};
+
+  try { record = JSON.parse(localStorage.getItem("cs-record") || "{}") || {}; } catch (e) { record = {}; }
+  try { var l = localStorage.getItem("cs-level"); if (LEVELS[l]) level = l; } catch (e) {}
+
+  var KITS = [["White", "#F3F6EE", "#0A1320"], ["Red", "#E23B3B", "#F3F6EE"], ["Blue", "#2B62D9", "#F3F6EE"], ["Sky", "#6EC1F2", "#0A1320"], ["Orange", "#FF8A2A", "#0A1320"], ["Black", "#1B2330", "#F3F6EE"]];
+  var player = { name: "", num: "10", kit: 0 };
+  try {
+    var saved = JSON.parse(localStorage.getItem("ms-player") || "null");
+    if (saved && typeof saved === "object") {
+      player.name = String(saved.name || "").slice(0, 12);
+      player.num = String(saved.num || "10").replace(/\D/g, "").slice(0, 2) || "10";
+      player.kit = KITS[saved.kit] ? saved.kit : 0;
+    }
+  } catch (e) {}
+  function drawPlayer() {
+    var k = KITS[player.kit];
+    [$("locker"), $("scene")].forEach(function (n) { n.style.setProperty("--shirt", k[1]); n.style.setProperty("--shirt-ink", k[2]); });
+    $("shirtName").textContent = player.name.toUpperCase();
+    $("shirtNum").textContent = player.num;
+    $("backNum").textContent = player.num;
+    var bn = $("backName"); bn.textContent = player.name.toUpperCase();
+    if (player.name.length > 6) { bn.setAttribute("textLength", "20"); bn.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+    else { bn.removeAttribute("textLength"); bn.removeAttribute("lengthAdjust"); }
+    $("youName").textContent = player.name || "You";
+    Array.prototype.forEach.call($("kits").children, function (b, i) { b.setAttribute("aria-pressed", String(i === player.kit)); });
+    try { localStorage.setItem("ms-player", JSON.stringify(player)); } catch (e) {}
+  }
+  KITS.forEach(function (k, i) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "kit"; b.id = "kit-" + i; b.style.background = k[1];
+    b.setAttribute("aria-label", k[0]);
+    b.addEventListener("click", function () { player.kit = i; drawPlayer(); });
+    $("kits").appendChild(b);
+  });
+  $("pName").value = player.name; $("pNum").value = player.num;
+  $("pName").addEventListener("input", function () { player.name = this.value.trim().slice(0, 12); drawPlayer(); });
+  $("pNum").addEventListener("input", function () { player.num = this.value.replace(/\D/g, "").slice(0, 2) || "10"; drawPlayer(); });
+
+  function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function pick(a) { return a[ri(0, a.length - 1)]; }
+
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = ri(0, i), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function makeQ() {
+    var out = null, tries = 0;
+    while (!out && tries++ < 60) out = GEN[level === "mixed" ? pick(Object.keys(GEN)) : level]();
+    return out;
+  }
+  function showQ() {
+    $("qkind").textContent = q.tag; $("qtext").textContent = q.text;
+    for (var i = 0; i < 4; i++) { var b = $("opt" + i); b.className = "opt"; b.querySelector("span").textContent = q.opts[i]; }
+  }
+  function freshQ() {
+    var x, tries = 0;
+    do { x = makeQ(); tries++; } while (seen[x.t] && tries < 20);
+    seen[x.t] = 1;
+    return x;
+  }
+  function solved(x) { return x.a; }
+
+  function show(id) { ["setup", "play", "result"].forEach(function (k) { $(k).hidden = k !== id; }); }
+  function drawBoard() {
+    $("you").textContent = String(goals); $("keep").textContent = String(saves);
+    var d = $("dots"); d.textContent = "";
+    for (var i = 0; i < KICKS; i++) {
+      var s = document.createElement("span");
+      if (results[i]) s.className = results[i];
+      else if (i === kick && state !== "idle" && state !== "done") s.className = "now";
+      d.appendChild(s);
+    }
+  }
+  function drawLevels() {
+    Object.keys(LEVELS).forEach(function (k) {
+      $("lvl-" + k).setAttribute("aria-pressed", String(k === level));
+      $("lvl-" + k).classList.toggle("passed", !!(record[k] && record[k].best >= 4));
+    });
+    $("lesTitle").textContent = "Coach's notes: " + LEVELS[level].name;
+    var ll = $("lesList"); ll.textContent = "";
+    LESSON[level].forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ll.appendChild(li); });
+    var LR = renderPic(LESSONPIC[level]); $("lesPic").innerHTML = LR ? LR.svg : ""; $("lesCap").textContent = LR ? LR.cap : "";
+    var r = record[level], box = $("record"); box.textContent = "";
+    var span = document.createElement("span");
+    if (r) { span.append("Your best on " + LEVELS[level].name + ": "); var b = document.createElement("b"); b.textContent = r.best + " of " + KICKS; span.appendChild(b); span.append(". Wins: " + r.wins); }
+    else span.textContent = "No match played on " + LEVELS[level].name + " yet.";
+    box.appendChild(span);
+  }
+  function banner(cls, big, small) {
+    var b = $("banner"); b.className = "banner" + (cls ? " " + cls : ""); b.textContent = "";
+    if (big) { var x = document.createElement("b"); x.textContent = big; b.appendChild(x); }
+    if (small) { var y = document.createElement("small"); y.textContent = small; b.appendChild(y); }
+  }
+  function place(ballT, keeperT, snap) {
+    var sc = $("scene");
+    if (snap) sc.classList.add("snap");
+    $("ball").style.transform = ballT;
+    $("keeper").style.transform = keeperT;
+    if (snap) { void sc.offsetWidth; sc.classList.remove("snap"); }
+  }
+  function resetScene() {
+    var k = $("kicker"), sc = $("scene");
+    sc.classList.add("snap");
+    k.classList.remove("run", "strike");
+    k.style.transform = "translate(-58px, 3px)";
+    place("translate(180px, 224px) scale(1)", "translate(0px, 0px) rotate(0deg)", true);
+    $("ballShadow").style.opacity = "1";
+    $("flame").style.transform = "rotate(0deg) scale(.8)";
+    $("spin").classList.remove("fly");
+    ["trail1", "trail2", "trail3"].forEach(function (id) { $(id).setAttribute("d", ""); });
+    banner("", "", "");
+  }
+  var embers = [], emberAt = 0;
+  for (var e = 0; e < 16; e++) {
+    var c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("class", "ember"); c.setAttribute("r", e % 3 ? "2" : "3"); c.setAttribute("cx", "0"); c.setAttribute("cy", "0");
+    $("embers").appendChild(c); embers.push(c);
+  }
+  function setBall(x, y, s) { $("ball").style.transform = "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px) scale(" + s.toFixed(3) + ")"; }
+  function restart(node, cls) { node.classList.remove(cls); void node.getBoundingClientRect(); node.classList.add(cls); }
+  function impact(x, y, good) {
+    var ring = $("ring");
+    ring.setAttribute("cx", x); ring.setAttribute("cy", y);
+    ring.setAttribute("stroke", good ? "#3DDC84" : "#FF5A4F");
+    if (calm) return;
+    restart(ring, "pop");
+    if (good) restart($("scene"), "shake");
+  }
+  function flyBall(tx, ty, dur, bend, good) {
+    var sx = 180, sy = 224, cx = (sx + tx) / 2 + bend, cy = (sy + ty) / 2 - 30;
+    function pt(t) { var u = 1 - t; return [u * u * sx + 2 * u * t * cx + t * t * tx, u * u * sy + 2 * u * t * cy + t * t * ty]; }
+    function seg(from, to) {
+      var d = "";
+      for (var i = 0; i <= 10; i++) { var p = pt(from + (to - from) * i / 10); d += (i ? " L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }
+      return d;
+    }
+    var trails = [["trail1", .5], ["trail2", .3], ["trail3", .14]];
+    $("ballShadow").style.opacity = "0";
+    if (calm) { setBall(tx, ty, .6); impact(tx, ty, good); return; }
+    trails.forEach(function (tr) { $(tr[0]).style.opacity = "1"; });
+    $("spin").classList.add("fly");
+    var start = performance.now();
+    (function step(now) {
+      var raw = Math.min(1, Math.max(0, (now - start) / dur)), t = 1 - Math.pow(1 - raw, 2);
+      var p = pt(t);
+      setBall(p[0], p[1], 1 - .4 * t);
+      var vx = 2 * (1 - t) * (cx - sx) + 2 * t * (tx - cx), vy = 2 * (1 - t) * (cy - sy) + 2 * t * (ty - cy);
+      $("flame").style.transform = "rotate(" + (Math.atan2(-vy, -vx) * 180 / Math.PI + 90).toFixed(1) + "deg) scale(1.15, 1.7)";
+      var em = embers[emberAt++ % embers.length];
+      em.setAttribute("cx", (p[0] + ri(-5, 5)).toFixed(1)); em.setAttribute("cy", (p[1] + ri(-4, 4)).toFixed(1));
+      em.style.setProperty("--dx", ri(-10, 10) + "px");
+      restart(em, "live");
+      trails.forEach(function (tr) { $(tr[0]).setAttribute("d", seg(Math.max(0, t - tr[1]), t)); });
+      if (raw < 1) { requestAnimationFrame(step); return; }
+      trails.forEach(function (tr) { $(tr[0]).style.opacity = "0"; });
+      $("spin").classList.remove("fly");
+      $("flame").style.transform = "rotate(0deg) scale(.8)";
+      impact(tx, ty, good);
+    })(start);
+  }
+  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function runUp(then) {
+    var k = $("kicker");
+    if (calm) { k.style.transform = "translate(10px, 0px)"; then(); return; }
+    k.classList.add("run");
+    k.style.transform = "translate(10px, 0px)";
+    setTimeout(function () {
+      k.classList.remove("run"); k.classList.add("strike");
+      setTimeout(then, 120);
+    }, 520);
+  }
+
+  function drawAnswer() {}
+  function setPad(on) { Array.prototype.forEach.call($("pad").querySelectorAll("button"), function (b) { b.disabled = !on; }); }
+
+  function tick() {
+    if (state !== "ask") return;
+    var left = 1 - (performance.now() - t0) / (LEVELS[level].secs * 1000);
+    var bar = $("clock");
+    bar.style.transform = "scaleX(" + Math.max(0, left) + ")";
+    bar.className = left < 0.3 ? "low" : "";
+    if (left <= 0) { settle("late"); return; }
+    raf = requestAnimationFrame(tick);
+  }
+  function line(node, label, text) {
+    node.textContent = "";
+    var b = document.createElement("b"); b.textContent = label;
+    node.appendChild(b); node.append(text);
+  }
+  function explain(kind, asked, picked) {
+    state = "explain";
+    var h = $("exHead");
+    h.className = kind === "goal" ? "g" : "s";
+    h.textContent = kind === "goal" ? "Goal! You picked " + picked + "."
+      : kind === "late" ? "Out of time. No stress. Here is how it works."
+      : "Saved this time. You picked " + picked + ".";
+    line($("exRight"), kind === "goal" ? "How it works" : "Right answer: " + asked.a, asked.why);
+    var R = renderPic(asked.pic); $("exPic").hidden = $("exCap").hidden = !R;
+    if (R) { $("exPic").innerHTML = R.svg; $("exCap").textContent = R.cap; }
+    var pk = $("exPick");
+    if (kind === "saved" && asked.notes[picked]) { pk.hidden = false; line(pk, "Your pick: " + picked, asked.notes[picked]); }
+    else pk.hidden = true;
+    $("nextBtn").textContent = kick >= KICKS ? "See the result" : "Next kick";
+    $("explain").hidden = false;
+    $("clock").parentNode.hidden = true;
+    try { $("explain").scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" }); } catch (e) {}
+    $("nextBtn").focus({ preventScroll: true });
+  }
+  function advance() {
+    if (state !== "explain") return;
+    if (kick >= KICKS) finish(); else nextKick();
+  }
+  function nextKick() {
+    $("explain").hidden = true; $("clock").parentNode.hidden = false;
+    resetScene();
+    q = freshQ(); typed = ""; state = "ask";
+    showQ();
+    drawAnswer(); setPad(true); drawBoard();
+    t0 = performance.now(); raf = requestAnimationFrame(tick);
+  }
+  function settle(kind) {
+    if (state !== "ask") return;
+    state = "wait"; cancelAnimationFrame(raf); setPad(false);
+    if (kind === "late") shot = ri(0, 3);
+    for (var oi = 0; oi < 4; oi++) {
+      if (q.opts[oi] === q.a) $("opt" + oi).classList.add("right");
+      else if (oi === shot && kind === "saved") $("opt" + oi).classList.add("wrong");
+    }
+    var took = (performance.now() - t0) / 1000;
+    var corner = [[85, 62], [275, 62], [85, 132], [275, 132]][shot], tx = corner[0], ty = corner[1], side = tx < 180 ? -1 : 1, high = ty < 100;
+    function dive(s) { return "translate(" + (s * 62) + "px, " + (high ? -28 : 8) + "px) rotate(" + (s * (high ? 55 : 80)) + "deg)"; }
+    var asked = q;
+    runUp(function () {
+      var cls, big, curl = pick([-1, 1]) * ri(26, 44);
+      if (kind === "goal") {
+        goals++; results[kick] = "g"; times.push(took);
+        $("keeper").style.transform = dive(-side);
+        flyBall(tx, ty, 460, curl, true);
+        cls = "g"; big = "GOAL";
+      } else if (kind === "late") {
+        saves++; results[kick] = "s"; missed.push(asked);
+        flyBall(180, 118, 640, 0, false);
+        cls = "s"; big = "TIME UP";
+      } else {
+        saves++; results[kick] = "s"; missed.push(asked);
+        $("keeper").style.transform = dive(side);
+        flyBall(tx - side * 14, ty + (high ? 6 : 0), 440, curl, false);
+        cls = "s"; big = "SAVED";
+      }
+      kick++;
+      var picked = kind === "late" ? null : asked.opts[shot];
+      setTimeout(function () { banner(cls, big, solved(asked)); drawBoard(); }, calm ? 0 : (kind === "late" ? 700 : 520));
+      setTimeout(function () { explain(kind, asked, picked); }, calm ? 0 : (kind === "late" ? 1300 : 1100));
+    });
+  }
+  function finish() {
+    state = "done"; drawBoard(); resetScene();
+    $("wrap").classList.remove("in-match");
+    var won = goals > saves;
+    banner(won ? "g" : "s", won ? "YOU WIN" : "KYLE WINS", goals + " to " + saves);
+    $("resHead").textContent = won ? "You beat Kyle Mathewson " + goals + " to " + saves + "." : "Kyle Mathewson wins " + saves + " to " + goals + ".";
+    var r = record[level] || { best: 0, wins: 0 };
+    var isBest = goals > r.best;
+    r.best = Math.max(r.best, goals); if (won) r.wins++;
+    record[level] = r;
+    try { localStorage.setItem("cs-record", JSON.stringify(record)); } catch (e) {}
+    var st = $("resStats"); st.textContent = "";
+    function stat(label, val) { var s = document.createElement("span"); s.append(label + " "); var b = document.createElement("b"); b.textContent = val; s.appendChild(b); st.appendChild(s); }
+    stat("Level", LEVELS[level].name);
+    if (times.length) stat("Average scoring time", (times.reduce(function (a, b) { return a + b; }, 0) / times.length).toFixed(1) + " s");
+    stat("Best", r.best + " of " + KICKS + (isBest ? " (new)" : ""));
+    var ul = $("missed"); ul.textContent = "";
+    missed.forEach(function (m) {
+      var li = document.createElement("li"); var a = document.createElement("span"); a.textContent = m.label;
+      var b = document.createElement("b"); b.textContent = m.a;
+      li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+    });
+    ul.hidden = !missed.length;
+    var nxt = ORDER[ORDER.indexOf(level) + 1], passed = goals >= 4, onLadder = ORDER.indexOf(level) >= 0;
+    $("resNote").textContent = passed
+      ? (onLadder && nxt ? "You passed " + LEVELS[level].name + ". Ready for " + LEVELS[nxt].name + "?" : onLadder ? "You passed the top level. That is the whole ladder." : "Strong round. 4 or more is a pass.")
+      : "Score 4 of 5 to pass. Your misses are listed here with the right answers. Have another go.";
+    var nb = $("nextLvl"); nb.hidden = !(passed && onLadder && nxt);
+    if (!nb.hidden) nb.textContent = "Next level: " + LEVELS[nxt].name;
+    show("result");
+  }
+  function startMatch() {
+    $("explain").hidden = true; $("clock").parentNode.hidden = false;
+    kick = 0; goals = 0; saves = 0; results = []; seen = {}; missed = []; times = [];
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    $("wrap").classList.add("in-match");
+    show("play"); nextKick();
+  }
+  function press(k) {
+    if (state !== "ask") return;
+    var i = Number(k);
+    if (!(i >= 0 && i < 4)) return;
+    shot = i;
+    settle(q.opts[i] === q.a ? "goal" : "saved");
+  }
+
+  $("pad").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) press(b.getAttribute("data-k")); });
+  document.addEventListener("keydown", function (e) {
+    if (state !== "ask" || (e.target && e.target.tagName === "INPUT")) return;
+    var ix = "abcd".indexOf(e.key.toLowerCase()); if (ix < 0) ix = "1234".indexOf(e.key);
+    if (ix >= 0) { press(String(ix)); e.preventDefault(); }
+  });
+  Object.keys(LEVELS).forEach(function (k) {
+    $("lvl-" + k).addEventListener("click", function () {
+      level = k; try { localStorage.setItem("cs-level", k); } catch (e) {}
+      drawLevels();
+    });
+  });
+  $("nextBtn").addEventListener("click", advance);
+  $("nextLvl").addEventListener("click", function () {
+    var nxt = ORDER[ORDER.indexOf(level) + 1];
+    if (!nxt) return;
+    level = nxt; try { localStorage.setItem("cs-level", nxt); } catch (e) {}
+    $("change").click();
+  });
+  $("kickoff").addEventListener("click", startMatch);
+  $("again").addEventListener("click", startMatch);
+  $("change").addEventListener("click", function () { state = "idle"; results = []; goals = 0; saves = 0; kick = 0; resetScene(); drawBoard(); drawLevels(); show("setup"); });
+
+  drawBoard(); drawLevels(); drawPlayer();
+})();
+</script>
+</body>
+</html>

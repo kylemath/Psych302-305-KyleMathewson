@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Love in Sign | ASL Sign Practice</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/common.css">
+  <link rel="stylesheet" href="styles/tracker.css?v=colors-ordered-v1">
+</head>
+<body>
+  <a id="homeButton" href="index.html?v=live-spelling-v8">← Back to home</a>
+  <h2>ASL sign practice</h2>
+  <section id="alphabetLesson" style="display:none">
+    <h3>Step 1: Watch the ASL alphabet lesson</h3>
+    <p>Watch the complete video to unlock the guided A–Z practice.</p>
+    <div class="videobox" id="alphabetVideoBox">
+      <div id="alphabetVideoPlayer" title="ASL alphabet lesson"></div>
+    </div>
+    <p id="alphabetVideoStatus" aria-live="polite">The lesson must finish before practice unlocks.</p>
+    <p id="alphabetLessonError"></p>
+    <p><a href="https://www.youtube.com/watch?v=tkMg8g8vVUo" target="_blank" rel="noopener">Open the lesson on YouTube</a></p>
+    <button class="alphabet-action" id="confirmAlphabetVideo" type="button" style="display:none">
+      I watched the full video
+    </button>
+    <button class="alphabet-action" id="startAlphabet" type="button" disabled>
+      Finish the video to unlock practice
+    </button>
+  </section>
+  <section id="alphabetComplete" style="display:none" aria-live="polite">
+    <h3>Congratulations! You completed the ASL alphabet!</h3>
+    <p>You can now choose any letter to practice whenever you want, or continue with these activities.</p>
+    <div class="alphabet-next-activities">
+      <div class="live-spell-launch">
+        <h3>Fingerspell a word</h3>
+        <p>Make a letter with one hand, then pinch your thumb and index finger on the other hand to add it.</p>
+        <button class="alphabet-action" id="startLiveSpelling" type="button">Start live fingerspelling</button>
+      </div>
+      <div>
+        <h3>Fingerspelling quiz</h3>
+        <p>Watch the handshapes, recognize a word, and type your answer.</p>
+        <a class="alphabet-action alphabet-action-link" href="./fingerspell-quiz.html">Start the quiz</a>
+      </div>
+    </div>
+  </section>
+  <section id="colorLesson" style="display:none">
+    <h3>Step 1: Watch the ASL colors lesson</h3>
+    <p>Watch the complete video to unlock the guided color practice.</p>
+    <div class="videobox" id="colorVideoBox">
+      <div id="colorVideoPlayer" title="ASL colors lesson"></div>
+    </div>
+    <p id="colorVideoStatus" aria-live="polite">The lesson must finish before practice unlocks.</p>
+    <p id="colorLessonError"></p>
+    <p><a href="https://www.youtube.com/watch?v=2nu6BFA_F0U" target="_blank" rel="noopener">Open the lesson on YouTube</a></p>
+    <button class="alphabet-action" id="confirmColorVideo" type="button" style="display:none">
+      I watched the full video
+    </button>
+    <button class="alphabet-action" id="startColorPractice" type="button" disabled>
+      Finish the video to unlock practice
+    </button>
+  </section>
+  <section id="colorComplete" style="display:none" aria-live="polite">
+    <h3>Congratulations! You completed all ASL colors!</h3>
+    <p>You can now choose any color to review whenever you want.</p>
+  </section>
+  <div class="tabs" id="signTabs">
+    <button id="tab-hello">Hello</button>
+    <button id="tab-goodbye">Goodbye</button>
+    <button id="tab-thankyou">Thank you</button>
+    <button id="tab-water">Water</button>
+    <button id="tab-yes">Yes</button>
+    <button id="tab-no">No</button>
+    <button id="tab-please">Please</button>
+    <button id="tab-sorry">Sorry</button>
+    <button id="tab-help">Help</button>
+  </div>
+  <button id="backToAlphabet" type="button">← Alphabet menu</button>
+  <button id="backToColors" type="button">← Colors menu</button>
+  <div class="alphabet-grid" id="alphabetGrid" aria-label="ASL alphabet"></div>
+  <div class="color-grid" id="colorGrid" aria-label="ASL colors"></div>
+  <p id="choose">Choose a sign above to start.</p>
+
+  <div id="panel">
+    <section id="tutorialSection">
+      <h3>Step 1: Watch how it's done</h3>
+      <div class="videobox">
+        <iframe id="tutorial" src="" title="ASL tutorial video" allowfullscreen
+                allow="accelerometer; encrypted-media; picture-in-picture"></iframe>
+      </div>
+      <details class="credit-disclosure">
+        <summary>Credits</summary>
+        <p class="credit" id="credit"></p>
+      </details>
+    </section>
+
+    <section id="alphabetReference">
+      <h3>Step 2: Alphabet chart</h3>
+      <p>Keep this chart above the camera as a reference while you practice.</p>
+      <img id="alphabetChart" src="assets/asl-alphabet-chart.png"
+        alt="ASL handshape chart showing the manual alphabet, letters A through Z">
+      <details class="credit-disclosure">
+        <summary>Credits</summary>
+        <p class="credit" id="alphabetCredit"></p>
+      </details>
+    </section>
+
+    <section id="colorReference" style="display:none">
+      <h3>Color sign reference</h3>
+      <p>Use this visual guide while you practice each color with the camera.</p>
+      <img id="colorChart" src="assets/asl-colors-chart.png"
+        alt="ASL signs for red, orange, yellow, green, blue, purple, pink, brown, gray, black, and white">
+    </section>
+
+    <section id="goodbyeReference" class="sign-reference" style="display:none">
+      <h3>Step 1: Goodbye sign reference</h3>
+      <p>Notice the open hand, palm direction, and finger movement shown below.</p>
+      <img src="assets/asl-goodbye-reference.png"
+        alt="Illustration showing the ASL sign for Goodbye">
+    </section>
+
+    <section id="liveSpellPhotoGuide" class="live-spell-photo-guide" style="display:none">
+      <h3>Step 1: Alphabet photo guide</h3>
+      <p>These are the same handshape photos used in the Fingerspelling Quiz. Choose a letter to preview it.</p>
+      <details class="live-spell-reference">
+        <summary>Open A–Z photo guide</summary>
+        <div class="live-spell-reference-preview">
+          <img id="liveSpellReferenceImage" alt="" hidden>
+          <p id="liveSpellReferencePrompt">Choose a letter to preview its handshape.</p>
+        </div>
+        <div id="liveSpellReferenceGrid" class="live-spell-reference-grid" aria-label="ASL handshape photos"></div>
+      </details>
+    </section>
+
+    <section>
+      <h3 id="instructionsHeading">Step 2: Instructions</h3>
+      <ol id="instructions"></ol>
+    </section>
+
+    <section>
+      <h3 id="cameraHeading">Step 3: Try it</h3>
+      <button id="toggle">Turn camera on</button>
+      <div id="wrap">
+        <div id="placeholder">Camera is off</div>
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas"></canvas>
+        <div id="liveSpellOverlay" class="live-spell-overlay" aria-hidden="true" style="display:none"></div>
+      </div>
+      <div id="info">
+        <div id="status"></div>
+        <section id="liveSpellPanel" class="live-spell-panel" style="display:none" aria-label="Live fingerspelling">
+          <h3>Live spelling controls</h3>
+          <p>Current letter: <strong id="liveSpellPreview">Waiting for a hand...</strong></p>
+          <p id="liveSpellText" class="visually-hidden" role="status" aria-live="polite"></p>
+          <div class="live-spell-actions">
+            <button id="liveSpellBackspace" type="button" disabled>Delete last letter</button>
+            <button id="liveSpellClear" type="button" disabled>Clear text</button>
+          </div>
+          <p id="liveSpellStatus" aria-live="polite">Hold a letter with one hand and pinch with the other to add it.</p>
+        </section>
+        <div id="error"></div>
+        <div id="hint"></div>
+        <div id="sign"></div>
+        <div id="alphabetPrediction" aria-live="polite"></div>
+        <div class="letter-navigator" id="letterNavigator" aria-label="Letter practice navigation">
+          <button id="previousLetter" type="button">← Previous</button>
+          <span id="letterProgress" aria-live="polite"></span>
+          <button id="nextLetter" type="button" disabled>Next →</button>
+        </div>
+        <div class="letter-navigator" id="colorNavigator" aria-label="Color practice navigation">
+          <button id="previousColor" type="button">← Previous</button>
+          <span id="colorProgress" aria-live="polite"></span>
+          <button id="nextColor" type="button" disabled>Next →</button>
+        </div>
+        <div id="steps"></div>
+        <div id="debug"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <details class="credit-disclosure">
+      <summary>Credits</summary>
+      <p>
+        Hand, face and body tracking by
+        <a href="https://developers.google.com/edge/mediapipe/solutions/guide" target="_blank">Google MediaPipe</a>
+        (Hand Landmarker, Face Landmarker and
+        <a href="https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker" target="_blank">Pose Landmarker</a>).
+        Tutorial videos: "Hello", "WATER" by Dr. Bill Vicars
+        (<a href="https://www.lifeprint.com" target="_blank">Lifeprint.com</a>) and "THANK-YOU!",
+        all from the YouTube channel Signs.
+        Alphabet predictions use an experimental on-device model; camera video is not uploaded.
+        Live fingerspelling was inspired by
+        <a href="https://sign-a-photo.izack.dev/" target="_blank" rel="noopener">sign-a-photo.jpg by izack.dev</a>.
+        Classifier and chart credits are in <a href="assets/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener">third-party notices</a>.
+        This is a small student demo and can make mistakes.
+      </p>
+    </details>
+  </footer>
+
+  <script type="module" src="scripts/tracker.js?v=colors-ordered-v1"></script>
+</body>
+</html>

@@ -1,0 +1,214 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Reaction Time Project</title>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+</head>
+
+<body>
+  <h1>Reaction Time Experiment</h1>
+
+  <p>This project compares simple and choice reaction times.</p>
+
+  <button onclick="selectCondition('simple')">Simple RT</button>
+  <button onclick="selectCondition('choice')">Choice RT</button>
+
+  <p id="instructions">Select a condition.</p>
+
+  <button onclick="startTask()">Start Trial</button>
+
+  <p id="message">Ready to begin.</p>
+
+<button onclick="downloadCSV()">Download CSV</button>
+
+<p id="trialCount">Completed trials: 0</p>
+<p id="simpleMean">Simple RT average: --</p>
+<p id="choiceMean">Choice RT average: --</p>
+  <script>
+    let condition = "simple";
+    let waiting = false;
+    let stimulusVisible = false;
+    let stimulusColor = "green";
+    let startTime = 0;
+    let reactionTime = 0;
+    let results = [];
+    let timer;
+
+    function setup() {
+      createCanvas(500, 300);
+      selectCondition("simple");
+    }
+
+    function draw() {
+      background(230);
+
+      if (stimulusVisible) {
+        fill(stimulusColor);
+        rect(200, 100, 100, 100);
+
+        if (startTime === 0) {
+          startTime = performance.now();
+        }
+      }
+    }
+
+    function selectCondition(newCondition) {
+      if (waiting || stimulusVisible) return;
+
+      condition = newCondition;
+
+      if (condition === "simple") {
+        document.getElementById("instructions").textContent =
+          "Press SPACE when the green square appears.";
+      } else {
+        document.getElementById("instructions").textContent =
+          "Press F for red and J for blue.";
+      }
+
+      document.getElementById("message").textContent =
+        "Ready to begin.";
+    }
+
+    function startTask() {
+      if (waiting || stimulusVisible) return;
+
+      waiting = true;
+      startTime = 0;
+
+      document.getElementById("message").textContent =
+        "Wait for the square...";
+
+      if (condition === "simple") {
+        stimulusColor = "green";
+      } else {
+        stimulusColor = random(["red", "blue"]);
+      }
+
+      timer = setTimeout(function() {
+        waiting = false;
+        stimulusVisible = true;
+      }, random(1000, 3000));
+    }
+
+    function keyPressed(event) {
+      let pressed = key.toLowerCase();
+
+      if (event.repeat) return false;
+
+      if (pressed !== " " && pressed !== "f" && pressed !== "j") {
+        return;
+      }
+
+      if (waiting) {
+        clearTimeout(timer);
+        waiting = false;
+
+        document.getElementById("message").textContent =
+          "Too early! Start another trial.";
+
+        return false;
+      }
+
+      if (!stimulusVisible || startTime === 0) return false;
+
+      reactionTime = Math.round(performance.now() - startTime);
+
+      let correct = false;
+
+      if (condition === "simple" && pressed === " ") {
+        correct = true;
+      }
+
+      if (condition === "choice") {
+        if (stimulusColor === "red" && pressed === "f") {
+          correct = true;
+        }
+
+        if (stimulusColor === "blue" && pressed === "j") {
+          correct = true;
+        }
+      }
+
+      results.push({
+        condition: condition,
+        color: stimulusColor,
+        reactionTime: reactionTime,
+        correct: correct
+      });
+
+      stimulusVisible = false;
+
+      if (correct) {
+        document.getElementById("message").textContent =
+          "Reaction time: " + reactionTime + " ms";
+      } else {
+        document.getElementById("message").textContent =
+          "Incorrect response!";
+      }
+
+      console.log(results);
+updateStats();;
+
+      return false;
+    }
+    function updateStats() {
+  let simple = results.filter(
+    r => r.condition === "simple" && r.correct
+  );
+
+  let choice = results.filter(
+    r => r.condition === "choice" && r.correct
+  );
+
+  document.getElementById("trialCount").textContent =
+    "Completed trials: " + results.length;
+
+  if (simple.length > 0) {
+    let mean = simple.reduce(
+      (sum, r) => sum + r.reactionTime, 0
+    ) / simple.length;
+
+    document.getElementById("simpleMean").textContent =
+      "Simple RT average: " + Math.round(mean) + " ms";
+  }
+
+  if (choice.length > 0) {
+    let mean = choice.reduce(
+      (sum, r) => sum + r.reactionTime, 0
+    ) / choice.length;
+
+    document.getElementById("choiceMean").textContent =
+      "Choice RT average: " + Math.round(mean) + " ms";
+  }
+}
+
+function downloadCSV() {
+  let csv = "trial,condition,color,rt_ms,correct\n";
+
+  results.forEach(function(r, i) {
+    csv += [
+      i + 1,
+      r.condition,
+      r.color,
+      r.reactionTime,
+      r.correct
+    ].join(",") + "\n";
+  });
+
+  let blob = new Blob([csv], {type: "text/csv"});
+  let url = URL.createObjectURL(blob);
+
+  let link = document.createElement("a");
+  link.href = url;
+  link.download = "reaction-time-results.csv";
+  link.click();
+
+  URL.revokeObjectURL(url);
+}
+  </script>
+  
+</body>
+</html>

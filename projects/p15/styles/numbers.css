@@ -1,0 +1,148 @@
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: "DM Sans", sans-serif;
+  line-height: 1.5;
+  margin: 0 auto;
+  max-width: 860px;
+  padding: 28px 22px;
+}
+body::before {
+  display: none;
+}
+h1 {
+  color: var(--ink);
+  font-size: clamp(2.6rem, 6vw, 4rem);
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+  margin: 12px 0 20px;
+}
+h2 { color: var(--teal-dark); margin-top: 0; }
+section {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 24%);
+  margin-bottom: 20px;
+  padding: 24px;
+}
+a { color: var(--teal-dark); font-weight: 600; }
+#homeButton, .action {
+  background: var(--coral);
+  border: 0;
+  border-radius: 999px;
+  color: #111115;
+  cursor: pointer;
+  display: inline-block;
+  font: inherit;
+  font-weight: 800;
+  padding: 10px 17px;
+  text-decoration: none;
+}
+#homeButton:hover, .action:hover { background: var(--coral-dark); color: var(--ink); }
+.action:disabled { background: #303137; color: #85858b; cursor: not-allowed; }
+.video-box {
+  background: #09090a;
+  border-radius: 14px;
+  overflow: hidden;
+  padding-top: 56.25%;
+  position: relative;
+}
+.video-box iframe, #numberVideoPlayer {
+  border: 0;
+  height: 100%;
+  inset: 0;
+  position: absolute;
+  width: 100%;
+}
+#videoStatus, #status { color: var(--teal-dark); font-weight: 700; }
+#videoError, #error { color: #ff9a91; font-weight: 700; }
+#numberComplete { background: #17203a; border-color: #354a7d; }
+#numberComplete h2 { color: var(--teal-dark); }
+.number-grid {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
+  margin: 20px 0;
+}
+.number-grid button {
+  background: var(--paper);
+  border: 2px solid var(--teal);
+  border-radius: 12px;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 800;
+  min-height: 52px;
+}
+.number-grid button.active { background: var(--teal); color: #101115; }
+.number-grid button:disabled { background: #202126; border-color: #35363c; color: #777980; cursor: not-allowed; }
+.number-nav { align-items: center; display: none; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin: 16px 0; }
+.number-nav button {
+  background: var(--teal);
+  border: 0;
+  border-radius: 999px;
+  color: #101115;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+  padding: 10px 15px;
+}
+.number-nav button:disabled { background: #303137; color: var(--muted); cursor: not-allowed; }
+#progress { color: var(--muted); font-weight: 800; text-align: center; }
+#backToNumbers {
+  background: transparent;
+  border: 0;
+  color: var(--teal-dark);
+  cursor: pointer;
+  display: none;
+  font: inherit;
+  font-weight: 800;
+  margin: 8px 0;
+  padding: 0;
+}
+#instruction { font-size: 1.1rem; font-weight: 700; }
+.palm-guidance {
+  background: #1b2030;
+  border-left: 5px solid var(--yellow);
+  border-radius: 10px;
+  margin: 12px 0;
+  padding: 12px 16px;
+}
+.palm-guidance p { margin: 4px 0 0; }
+.number-reference {
+  background: #0a0a0b;
+  border-radius: 14px;
+  margin: 16px 0;
+  padding: 10px;
+}
+.number-reference img { border-radius: 8px; display: block; height: auto; width: 100%; }
+.number-reference figcaption { color: #fff; font-weight: 700; padding: 8px 4px 2px; }
+#cameraWrap {
+  aspect-ratio: 4 / 3;
+  background: #09090a;
+  border: 8px solid #09090a;
+  border-radius: 18px;
+  margin-top: 16px;
+  max-width: 100%;
+  overflow: hidden;
+  position: relative;
+  width: 640px;
+}
+#placeholder { align-items: center; color: var(--muted); display: flex; font-size: 1.1rem; inset: 0; justify-content: center; position: absolute; }
+#cameraVideo { height: 100%; left: 0; opacity: 0; pointer-events: none; position: absolute; top: 0; width: 100%; }
+#cameraCanvas { height: 100%; left: 0; position: absolute; top: 0; transform: scaleX(-1); width: 100%; }
+#feedback { font-size: 1.1rem; font-weight: 800; min-height: 32px; }
+#feedback.correct { color: var(--teal-dark); }
+#feedback.try-again { color: var(--yellow); }
+footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; margin-top: 28px; padding-top: 16px; }
+@media (max-width: 560px) {
+  body { padding: 24px 14px; }
+  section { padding: 18px; }
+  .number-nav { gap: 6px; }
+  .number-nav button { font-size: .9rem; padding: 9px 11px; }
+  #progress { flex: 1; font-size: .85rem; }
+}

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Random choice logger · PSYCH 302 / 305</title>
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+    <style>
+      html, body { margin: 0; background: #0b0f14; color: #f3efe6; font-family: Georgia, serif; }
+      p { max-width: 640px; margin: 16px auto; color: #b7b1a4; padding: 0 16px; }
+      a { color: #e8b86d; }
+      canvas { display: block; margin: 0 auto 24px; }
+    </style>
+  </head>
+  <body>
+    <p>
+      Be as random as you can: press <strong>F</strong> or <strong>J</strong>.
+      <strong>No feedback:</strong> you just press. <strong>Mind-reader:</strong>
+      the computer secretly guesses each choice before you make it and shows its
+      score. Each mode stops after 500 choices. Click Download when you finish a
+      session, move the CSV into <code>week10-project/data/</code>, then reload
+      the page for the next session.
+    </p>
+    <script>
+let mode = "no-feedback";
+let results = [];
+let startTime = 0;
+let note = "Pick a mode, then press F or J.";
+let last = "";
+let lastGuess = "";
+let sessionLength = 500; // choices per mode in one session
+
+function fitWidth() {
+  return Math.max(320, Math.min(640, windowWidth));
+}
+
+function setup() {
+  createCanvas(fitWidth(), 360);
+  textFont("Menlo, Consolas, monospace");
+  startTime = millis();
+}
+
+function windowResized() {
+  resizeCanvas(fitWidth(), 360);
+}
+
+function draw() {
+  background(244, 240, 232);
+  drawButtons();
+
+  textAlign(CENTER, CENTER);
+  textSize(96);
+  fill(196, 62, 122);
+  text(last, width / 2, height / 2 + 20);
+
+  if (mode === "mind-reader" && lastGuess) {
+    const caught = lastGuess === last;
+    textSize(18);
+    fill(caught ? color(196, 62, 122) : color(42, 120, 214));
+    text("It guessed " + lastGuess + (caught ? ". Caught you!" : ". You fooled it."), width / 2, height - 50);
+  }
+
+  textAlign(LEFT, TOP);
+  textSize(14);
+  fill(44, 48, 56);
+  text(note, 16, 66);
+  fill(96, 100, 108);
+  text(countLabel(), 16, 88);
+}
+
+function countLabel() {
+  const mine = results.filter((row) => row.mode === mode);
+  let label = "Mode: " + mode + " · n = " + mine.length + " / " + sessionLength;
+  if (mode !== "mind-reader") return label; // no-feedback mode shows nothing about how random you are
+  const guessed = mine.filter((row) => row.guess);
+  if (!guessed.length) return label;
+  const hits = guessed.filter((row) => row.guess === row.choice).length;
+  return label + " · caught " + hits + " of " + guessed.length + " (" + Math.round((100 * hits) / guessed.length) + "%, chance is 50%)";
+}
+
+// Same method as analyze.py: look at what followed the last 3, 2 or 1 choices
+// earlier in this session, and use the longest pattern that has happened before.
+function guessNext(seq) {
+  for (let k = Math.min(3, seq.length); k > 0; k--) {
+    const pattern = seq.slice(-k);
+    const counts = {};
+    for (let i = k; i < seq.length; i++) {
+      if (seq.slice(i - k, i) === pattern) counts[seq[i]] = (counts[seq[i]] || 0) + 1;
+    }
+    const seen = Object.keys(counts);
+    if (seen.length) return seen.reduce((a, b) => (counts[b] > counts[a] ? b : a));
+  }
+  return "";
+}
+
+function btnW() {
+  return Math.min(160, (width - 48) / 3);
+}
+
+function drawButtons() {
+  const bw = btnW();
+  pill(16, 16, bw, 36, "No feedback", mode === "no-feedback");
+  pill(16 + bw + 10, 16, bw, 36, "Mind-reader", mode === "mind-reader");
+  pill(16 + 2 * (bw + 10), 16, bw, 36, "Download", false);
+}
+
+function pill(x, y, w, h, label, on) {
+  const over = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
+  const lit = over || on;
+  noStroke();
+  fill(lit ? 196 : 224, lit ? 62 : 216, lit ? 122 : 206);
+  rect(x, y, w, h, 8);
+  fill(lit ? 250 : 60, lit ? 246 : 64, lit ? 248 : 70);
+  textAlign(CENTER, CENTER);
+  textSize(14);
+  text(label, x + w / 2, y + h / 2);
+  textAlign(LEFT, TOP);
+}
+
+function hitButtons() {
+  const bw = btnW();
+  if (mouseY < 16 || mouseY > 52) return null;
+  if (mouseX >= 16 && mouseX <= 16 + bw) return "no-feedback";
+  if (mouseX >= 16 + bw + 10 && mouseX <= 16 + 2 * bw + 10) return "mind-reader";
+  if (mouseX >= 16 + 2 * (bw + 10) && mouseX <= 16 + 3 * bw + 20) return "export";
+  return null;
+}
+
+function mousePressed() {
+  const hit = hitButtons();
+  if (hit === "no-feedback" || hit === "mind-reader") {
+    mode = hit;
+    last = "";
+    lastGuess = "";
+    note = hit === "no-feedback" ? "No feedback: press F or J." : "Mind-reader: press F or J. Try to fool it.";
+  }
+  if (hit === "export") exportCsv();
+}
+
+function keyPressed() {
+  const k = key.toLowerCase();
+  if (k === "f" || k === "j") {
+    record(k.toUpperCase());
+    return false;
+  }
+}
+
+function record(choice) {
+  const mine = results.filter((row) => row.mode === mode);
+  if (mine.length >= sessionLength) {
+    note = "Done: " + sessionLength + " in " + mode + ". Download, then reload the page for a new session.";
+    return;
+  }
+  // the guess is made from earlier choices only, and saved in both modes (shown only in mind-reader)
+  const guess = guessNext(mine.map((row) => row.choice).join(""));
+  results.push({ mode: mode, trial: mine.length + 1, choice: choice, guess: guess, time_ms: Math.round(millis() - startTime) });
+  last = choice;
+  lastGuess = guess;
+}
+
+function exportCsv() {
+  if (!results.length) {
+    note = "Nothing to download yet.";
+    return;
+  }
+  const header = "mode,trial,choice,guess,time_ms";
+  const lines = results.map((row) => [row.mode, row.trial, row.choice, row.guess, row.time_ms].join(","));
+  const blob = new Blob([header + "\n" + lines.join("\n") + "\n"], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "choices-" + new Date().toISOString().slice(0, 16).replace(":", "") + ".csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  note = "CSV downloaded. Move it into week10-project/data/, then reload for a new session.";
+}
+    </script>
+  </body>
+</html>

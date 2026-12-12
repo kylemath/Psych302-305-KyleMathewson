@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eye Tracker Build Journal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div style="background:#1d2a33;color:#e8eef5;font:14px/1.5 system-ui,sans-serif;padding:10px 16px;border-bottom:2px solid #f2c14e">🔧 <b>About this page:</b> this project is a home-made wearable eye tracker with a skin sensor. It is real hardware, so it cannot run in a web browser. Instead, here is the student's own build journal, with photos and screen recordings of the tracker working.</div>
+
+<header>
+  <h1>Eye Tracker Build Journal</h1>
+  <p>PSYCH 302: building a wearable eye tracker and physiology rig.</p>
+
+  <!-- Filter buttons. To add a new section, add a button here with
+       data-filter="yourtag", and use the same tag on your entries. -->
+  <nav>
+    <button data-filter="all" class="on">All</button>
+    <button data-filter="cadcam">CAD/CAM</button>
+    <button data-filter="camera">Camera</button>
+    <button data-filter="hardware">Hardware</button>
+    <button data-filter="firmware">Firmware</button>
+    <button data-filter="analysis">Analysis</button>
+    <button data-filter="research">Research</button>
+  </nav>
+</header>
+
+<main>
+
+<article data-tags="analysis">
+  <time>Dec 1, 2026</time>
+  <h2>Analyzer playback: basement recording with skin conductance</h2>
+  <p>This is a screen recording of the Gaze Analyzer playing all 43 seconds of the Nov 30 recording at
+     normal speed. SAM 2 tracks two objects in the scene, the laptop and an area I named The Great
+     Abyss. The video also shows the SAM 2 pupil outline on the eye view, pupil size, skin conductance,
+     and a timeline of when gaze was on each object. I was trying to show skin conductance since my basement scares me usually, 
+    but I didn't see any results - likely due to the fact that I knew what response I was trying to induce. This video also shows nicely how well the IR led works.</p>
+  <div class="media">
+    <figure>
+      <video src="media/analyzer_playback_205518.mp4" controls muted playsinline></video>
+      <figcaption>The analyzer playing recording 20261130-205518.</figcaption>
+    </figure>
+  </div>
+  <div class="tags"><span class="analysis">Analysis</span></div>
+</article>
+
+
+<!-- ============ Dec 1 (video a) ============ -->
+<article data-tags="analysis">
+  <time>Dec 1, 2026</time>
+  <h2>Analyzer playback: living room recording with three objects</h2>
+  <p>This is a screen recording of the Gaze Analyzer playing all 16 seconds of the Nov 8 recording at
+     normal speed. SAM 2 tracks three objects, Cat, Television and Eye On Laptop, through the scene
+     video. The pupil chart and timeline show when gaze was on each one. This recording was made
+     before the skin conductance sensor was added. This recording also has significant pupil jitter since it was made
+    before the upgrade of the pupil tracking to SAM2.</p>
+  <div class="media">
+    <figure>
+      <video src="media/analyzer_playback_154257.mp4" controls muted playsinline></video>
+      <figcaption>The analyzer playing recording 20261108-154257.</figcaption>
+    </figure>
+  </div>
+  <div class="tags"><span class="analysis">Analysis</span></div>
+</article>
+
+<!-- ============ Dec 1 ============ -->
+<article data-tags="analysis camera hardware">
+  <time>Dec 1, 2026</time>
+  <h2>Where the project stands</h2>
+  <p>This is a good place to end for the class. The headset can record both cameras and skin conductance, and the
+     analyzer shows gaze, pupil size and skin conductance together for each object. The whole process
+     works, but <strong>the measurements probably aren't ready for a real study yet</strong>. I also need to improve the 
+    design of the headgear, as it's pretty uncomfortable and awkward to wear currently.</p>
+  <h3>What works</h3>
+  <ul>
+    <li><strong>Recording:</strong> in a 43-second recording on Nov 30, the cameras captured 1,085 eye
+       frames and 1,086 scene frames, and none of the 2,172 skin conductance readings were missing.</li>
+    <li><strong>Pupil tracking:</strong> after recording, SAM 2 tracks the pupil in frames where the
+       live detector fails.</li>
+    <li><strong>Calibration:</strong> gaze can be recalculated after recording, even if the live
+       detector misses every calibration point.</li>
+    <li><strong>Analysis:</strong> all the results are lined up on one timeline and can be exported
+       as CSV files.</li>
+  </ul>
+  <div class="tags"><span class="analysis">Analysis</span><span class="camera">Camera</span><span class="hardware">Hardware</span></div>
+</article>
+
+
+<!-- ============ Nov 30 (g) ============ -->
+<article data-tags="analysis">
+  <time>Nov 30, 2026</time>
+  <h2>Skin conductance for each object, and a simpler analyzer</h2>
+  <p>The analyzer already measured how pupil size changed after each look at an object. Now it does
+     the same for skin conductance. <strong>GSR Δ</strong> compares the second before a visit with
+     1–5 seconds after it starts. Pupil size uses 0.5–2 seconds, but skin responds more slowly: a
+     response usually starts 1–4 seconds after whatever causes it.</p>
+  <p>That delay causes a problem. If someone looks at two things within a few seconds, one skin
+     response can count towards both. The analyzer marks visits that start within 5 seconds of each
+     other, including repeat visits to the same object.</p>
+  <div class="media">
+    <figure>
+      <img src="media/analyzer_gsr_metrics.jpg" alt="The Gaze Analyzer with an area called The Great Abyss outlined in the scene, pupil and skin conductance charts below, and a By Object table with Pupil Δ and GSR Δ columns">
+      <figcaption>Pupil and skin conductance changes for each object (right).</figcaption>
+    </figure>
+  </div>
+  <p>In this recording, GSR Δ was +0.04 µS for the laptop and +0.03 µS for "The Great Abyss".
+     <strong>That doesn't show a difference between them.</strong> All 14 visits with enough data
+     overlapped another visit. The changes were also tiny, and skin conductance rose slowly during
+     the recording, which could explain them.</p>
+  <p>The calculation gave the expected answers on simulated data. A separate calculation for the
+     laptop also closely matched the analyzer (0.0416 and 0.0414 µS). Values are left blank if there's
+     no calibration or not enough usable data.</p>
+  <div class="tags"><span class="analysis">Analysis</span></div>
+</article>
+
+
+<!-- ============ Nov 30 (f) ============ -->
+<article data-tags="analysis camera">
+  <time>Nov 30, 2026</time>
+  <h2>Redoing the gaze calibration after recording</h2>
+  <p>Better pupil tracking doesn't improve gaze unless the calibration uses it too. Each tracker can
+     place the centre of the pupil slightly differently, so mixing them could shift the gaze. The old
+     calibration file only saved average pupil positions, so it couldn't be redone later.</p>
+  <p>Now <code>dual.py</code> saves about one second of eye frames for every calibration point,
+     <strong>even if the live detector misses the pupil</strong>. The analyzer tracks the pupil in
+     those frames and the recording with SAM 2, then recalculates the gaze. If it can't, it keeps the
+     recorded gaze and explains why. Older recordings don't have these frames, so their gaze can't be
+     recalculated.</p>
+  <p>In a simulated test with nine well-spread points, the recalculated gaze was within 0.6 px of the
+     right answer. That checks the maths, not how accurate the gaze is in real use.</p>
+  <h3>First real test</h3>
+  <p>The live detector missed all nine calibration points. SAM 2 found the pupil in every one, so this
+     recording has gaze data it wouldn't have had before.</p>
+  <div class="media">
+    <figure>
+      <img src="media/track_pupil.jpg" alt="The analyzer's Track the pupil with SAM 2 window: an IR-lit eye with a green outline around the pupil, next to the tracking and calibration results">
+      <figcaption>Pupil tracking and calibration results. The asterisks show that the live detector
+        missed all nine points. The last column shows each point's error when it's left out.</figcaption>
+    </figure>
+  </div>
+  <div class="tags"><span class="analysis">Analysis</span><span class="camera">Camera</span></div>
+</article>
+
+
+<!-- ============ Nov 30 (e) ============ -->
+<article data-tags="analysis camera">
+  <time>Nov 30, 2026</time>
+  <h2>Tracking the pupil with SAM 2</h2>
+  <p>Even with the IR light on, the old detector struggled because it relies on one brightness cutoff.
+     First, I tried adjusting it on the first IR recording (567 frames). Re-running the original
+     setting (+20) gave confident results in 9.9% of frames, compared with 13.4% live; I don't know why
+     they differ. Changing it to +12 raised this to 70.5%, and trying several cutoffs and keeping the
+     best result gave 81.8%. But a confident result can still be wrong, and a setting that suits one
+     recording might fail when the lighting changes.</p>
+  <p>The analyzer already used SAM 2 to track objects in the scene, so I tried it on the eye video.
+     <a href="https://arxiv.org/html/2410.08926v3">A study of more than 14 million eye images</a> used
+     the same small SAM 2 model with one click per video and no extra training. Its average overlap
+     with the correct pupil outlines (mIoU) was about 88–93%, depending on the dataset.
+     <a href="https://arxiv.org/html/2603.17715v1">Another study</a> found that the newer SAM 3 usually
+     didn't do better, so I stayed with SAM 2.</p>
+  <div class="media">
+    <figure>
+      <img src="media/pupil_old_vs_sam2.jpg" alt="Six eye camera frames shown twice. In the top row, the old detector finds nothing in four frames and draws large, wrong outlines in two. In the bottom row, SAM 2 has a green outline around the pupil in all six">
+      <figcaption>The same six frames from a later IR recording, with the old detector re-run on them
+        (top) and SAM 2 (bottom). The old detector found nothing in four frames. Its outlines in the
+        other two (orange) were low-confidence and wrong.</figcaption>
+    </figure>
+  </div>
+  <h3>How it works</h3>
+  <ol>
+    <li>I click the pupil on a clear frame, then check and save the outline.</li>
+    <li>SAM 2 tracks the pupil through the calibration frames and the recording. If it goes wrong, I
+       mark that frame and track again.</li>
+    <li>The analyzer fits an ellipse to each outline and checks how much of the ellipse's edge the
+       outline follows. Clear pupils are used for size and gaze, partly hidden ones for gaze only,
+       and poor fits aren't used.</li>
+  </ol>
+  <p>There was one problem to fix first. Without IR light, one click could select the whole iris, and
+     SAM 2 would then track that instead. SAM 2 suggests three outlines for each click, and the pupil
+     was the <strong>smallest</strong> in all 18 test clicks. The analyzer now picks the smallest
+     outline that fits the clicks, but it still needs checking before it's saved.</p>
+  <h3>Results</h3>
+  <ul>
+    <li><strong>First IR recording (567 frames, one marked frame):</strong> 484 were good enough for
+       size and gaze, 52 for gaze only, and 31 were rejected.</li>
+    <li><strong>No-IR recording (607 frames, one marked frame):</strong> 553 for size and gaze, 31 for
+       gaze only, 12 rejected, and 11 with no pupil found.</li>
+    <li><strong>Later IR recording (1,085 frames, six marked frames):</strong> 919 for size and gaze,
+       118 for gaze only, 19 rejected, and 29 with no pupil found. The live detector wasn't confident
+       in any of these frames.</li>
+  </ul>
+  <p>These are the analyzer's own ratings, not a measure of accuracy, so they can't be compared
+     directly with the old detector's confidence scores. Pupil size also gets another clean-up, which
+     left about 69%, 78% and 68% of frames, in the same order.</p>
+  <p>For a quick accuracy check, Claude (the AI assistant I worked with) labelled seven clear frames
+     by eye, to within about 3 px. SAM 2's pupil centres were <strong>0.1–1.7 px</strong> from those
+     labels. Its widths and heights were within 2% with IR light and 8% without. The analyzer also
+     correctly rejected the size in four frames where the pupil was partly hidden. It's only a small
+     check. The labels weren't made by a person, and Claude had already seen SAM 2's outlines on some
+     of the frames.</p>
+  <p>SAM 2 tracks about <strong>6 frames per second</strong> on my M4 laptop, but the camera records
+     25. That's why it runs after recording, while the old detector stays as a live preview. If the
+     laptop goes to sleep, tracking pauses.</p>
+  <div class="tags"><span class="analysis">Analysis</span><span class="camera">Camera</span></div>
+</article>
+
+
+<!-- ============ Nov 30 (d) ============ -->
+<article data-tags="camera analysis hardware">
+  <time>Nov 30, 2026</time>
+  <h2>Pupil tracking needs the IR light</h2>
+  <p>After I adjusted the mount and refocused the eye camera, the pupil was easy to see, but the
+     tracker still couldn't find it. Only <strong>2.6%</strong> of the 607 eye frames in a test
+     recording reached the confidence cutoff.</p>
+  <p>The cause was the lighting, not the focus. <code>dual.py</code> never turned on the IR LED, so
+     the eye camera only had room light. In the frames where the pupil could be measured, the area
+     around it was only about 18 grey levels brighter. The detector includes anything up to 20 levels
+     brighter than the darkest patch, so its outlines spread into the iris and eyelid shadow.
+     Changing that cutoff or using the project's other detector didn't help: at most 2.5% of
+     frames passed.</p>
+  <div class="media">
+    <figure>
+      <img src="media/pupil_no_ir.jpg" alt="Twelve eye camera frames without IR light. Most of the detector's outlines are too large and spread beyond the pupil">
+      <figcaption>Without the IR light: the pupil is clear to a person, but the detector's outlines
+        (orange = low confidence, green = passed) spread past it. Even the green one is too big.</figcaption>
+    </figure>
+  </div>
+  <p>Adding the LED gave the eye its own light. In <code>dual.py</code>, <code>i</code> now turns it on and
+     off, or <code>--ir</code> starts with it on. It's switched off when the program quits normally.
+     Each recording saves the light's setting in <code>ir.csv</code>, because it changes how the
+     pupil looks.</p>
+  <p>But the light alone didn't fix the live detector. It was confident in 13.4% of frames in one
+     recording with the LED on, and in <strong>none of the 1,085 frames</strong> in a later one. The
+     LED lights the cheek more than the eye. In the first recording, the darkest patch was often in
+     shadow instead of the pupil. In the later one, the area around the pupil was typically only 14
+     grey levels brighter than the darkest patch, so the 20-level cutoff still included much of the
+     iris.</p>
+  <p>So I changed the tracking method as well: see "Tracking the pupil with SAM 2", above.</p>
+  <div class="media">
+    <figure>
+      <img src="media/pupil_ir_sam2.jpg" alt="Twelve eye camera frames with the IR light on. Eleven have a green outline around the pupil. One, where the pupil is cut off by the edge of the image, has an orange outline">
+      <figcaption>With the IR light on: 12 evenly spaced frames from the later recording. The outlines
+        are from SAM 2, not the live detector (green = size and position used, orange = position
+        only). In the orange frame, the edge of the image cuts off the pupil.</figcaption>
+    </figure>
+  </div>
+  <div class="tags"><span class="camera">Camera</span><span class="analysis">Analysis</span><span class="hardware">Hardware</span></div>
+</article>
+
+
+<!-- ============ Nov 30 (c) ============ -->
+<article data-tags="camera">
+  <time>Nov 30, 2026</time>
+  <h2>Straightening the camera views</h2>
+  <p>The better mount means that the cameras can be at a variety of angles. This allowed me to adjust the whole camera arm at a time. 
+    After my first tweaks, the scene camera needed to turn about 55°,
+     but <code>dual.py</code> couldn't rotate that view at all, and could only turn the eye view in
+     90° steps. Now either view can be turned to any angle, with keys that move it 5° at a time.
+     The angles set with those keys are remembered, and each recording saves the angles in use.</p>
+  <p>Only the live view and the <code>sync_video.py</code> output are turned. The saved frames, gaze
+     points and calibration stay in the camera's original coordinates, so clicks on the turned
+     picture have to be converted back. On test images, marks landed within 0.1 px of where they
+     should. In a test with both boards, a simulated click was off by 0.6 px.</p>
+  <div class="media">
+    <figure>
+      <img src="media/scene_rotation.jpg" alt="Left: a tilted scene camera view of a desk and laptop. Right: the same view turned 55 degrees so the laptop is level">
+      <figcaption>The scene camera's original view (left), and turned 55° clockwise (right)</figcaption>
+    </figure>
+  </div>
+  <p>The starting angles are now 90° for the scene camera and 270° for the eye camera. Quarter turns
+     fill the view without blank corners, and keep the live picture a little sharper.</p>
+  <p><strong>Update:</strong> the analyzer can now turn both views too. It starts at the angles saved
+     with each recording. In a later recording, both views were the right way up at these angles. I
+     also recalibrated after moving the cameras, but the gaze still isn't accurate (see
+     "Redoing the gaze calibration after recording").</p>
+  <div class="tags"><span class="camera">Camera</span></div>
+</article>
+
+
+<!-- ============ Nov 30 (b) ============ -->
+<article data-tags="hardware analysis">
+  <time>Nov 30, 2026</time>
+  <h2>First skin conductance recording</h2>
+  <p>First I tested both boards together through a USB hub. Once both were connected, a 60-second test recorded
+     <strong>1,501 frames from each camera (25 fps) and 3,000 GSR readings (50 per second), with none
+     missing</strong>.</p>
+  <div class="media">
+    <figure>
+      <img src="media/dual_gsr_panel.jpg" alt="The dual.py window with both camera views and a GSR panel below showing an out-of-range warning">
+      <figcaption>The two-board test, with the new GSR panel along the bottom. With nothing across the
+        electrode contacts, it correctly warns that the reading is out of range, so the µS value shown
+        isn't a real measurement. The cameras weren't being worn.</figcaption>
+    </figure>
+  </div>
+  <p>Then I put the electrodes on for the first recording from real skin. It was meant to be 2 minutes
+     of rest followed by three deep breaths, but it stopped after 69.5 seconds, before the first
+     breath. All 3,475 readings were there and in range. After averaging over half a second,
+     conductance stayed between <strong>3.6 and 4.2 µS</strong>. It started around 4.1 µS and drifted
+     down to 3.7 µS.</p>
+  <div class="media">
+    <figure>
+      <img src="media/gsr_first_skin.png" alt="Line chart of skin conductance over 70 seconds, falling from about 4.1 to 3.7 microsiemens with small rises">
+      <figcaption>The first skin recording. The vertical axis starts at 3.5 µS so the small changes
+        are visible.</figcaption>
+    </figure>
+  </div>
+  <p>A slow fall like this is common as someone settles, but changing electrode contact can look
+     similar. The small rises could be skin responses or hand movement. This recording
+     shows that the sensor works on skin, but <strong>not yet that it picks up arousal</strong>.
+     The scene camera also averaged 22 fps instead of 25. The slower frames were larger on average,
+     so a more detailed scene is the likely cause, but I haven't ruled out the hub.</p>
+  <p>The analyzer now shows skin conductance along with the video, gaze and pupil size. It uses the
+     scene board's clock to line the readings up with the video. In a later 43-second
+     recording, all 2,172 readings were there and in range. After averaging over half a
+     second, conductance rose slowly from about 1.6 to 2.0 µS, with a short peak of <strong>2.5 µS at
+     36.5 seconds</strong>.</p>
+  <div class="media">
+    <figure>
+      <img src="media/analyzer_gsr.jpg" alt="The Gaze Analyzer at 36.46 seconds. The scene and eye views are at the top, with pupil size and a purple skin conductance line peaking at 2.51 microsiemens below, and the full timeline at the bottom">
+      <figcaption>The analyzer at the peak. Skin conductance (purple) is shown below pupil size and on the
+        full timeline. The red gaze marker isn't accurate yet.</figcaption>
+    </figure>
+  </div>
+  <h3>Testing Skin Conductance</h3>
+  <p>The method was set before the recording: take the highest conductance (0.5-second average)
+     1–10 seconds after each prompt, then subtract the average from the 2 seconds before it. For
+     comparison, 80 overlapping windows during rest were measured the same way. Their middle value
+     was 0.03 µS, and the largest was 0.11 µS.</p>
+  <ul>
+    <li><strong>Prompt 1: +0.04 µS.</strong> No clear response: 30 of the 80 rest windows rose at
+       least as much. Afterwards, once I knew there was no clear response, I thought I might have
+       missed this prompt. I can't confirm that, so it stays in the results.</li>
+    <li><strong>Prompt 2: +0.48 µS.</strong> More than four times the largest rise at rest.</li>
+    <li><strong>Prompt 3: +0.37 µS.</strong> More than three times the largest rise at rest.
+       Conductance hadn't fully settled after prompt 2, so it started higher.</li>
+  </ul>
+  <div class="media">
+    <figure>
+      <img src="media/gsr_breathing.png" alt="Line chart of skin conductance over 210 seconds. It stays near 3.1 microsiemens during rest and after prompt 1, rises to about 3.7 after prompt 2, partly falls, then rises to about 3.9 after prompt 3">
+      <figcaption>The first full run. Dashed lines show when each prompt appeared, not when each
+        breath started. The vertical axis starts at 2.9 µS so the changes are visible.</figcaption>
+    </figure>
+  </div>
+  <p><strong>The 10-second window was too short.</strong> Conductance was still rising when it ended
+     after prompts 2 and 3, so those numbers miss the peaks. I checked the full rises after seeing
+     the data: they were about <strong>0.66 µS at 14.8 seconds</strong> and <strong>0.44 µS at 13.1
+     seconds</strong> after the prompts. During the whole rest period, conductance only varied by
+     0.22 µS.</p>
+  <p>Conductance first rose more than 0.05 µS above its starting level 4.6 seconds after prompt 2 and
+     6.9 seconds after prompt 3. A skin response usually starts 1–4 seconds after its cause, but the
+     test didn't record when each breath started, so I can't work out the real delay.</p>
+  <h3>Update, Dec 1: breathing test, second run</h3>
+  <p>I repeated the test wearing the glasses, with the IR light off. Each prompt filled the window in
+     yellow for 8 seconds, and I was asked to press Space as I started each breath. The prompts were
+     <strong>45 seconds apart</strong>. The measuring window was changed to <strong>1–20
+     seconds</strong> after the first run, but before this one. All 12,751 skin conductance readings
+     were there and in range. Both cameras recorded at 25 fps with no gaps in the frame numbers.</p>
+  <p>Measured the same way, 99 overlapping windows during rest had a middle value of 0.02 µS. But
+     some were much higher, up to <strong>0.41 µS</strong>, because conductance also rose twice
+     during rest, at about 70 and 110 seconds.</p>
+  <ul>
+    <li><strong>Prompt 1: +0.36 µS.</strong> 13 of the 99 rest windows rose at least as much. Space
+       was pressed twice, 1.6 and 3.1 seconds after the prompt, so the start of this breath is less
+       certain.</li>
+    <li><strong>Prompt 2: +0.36 µS.</strong> 14 of the 99 rest windows rose at least as much.</li>
+    <li><strong>Prompt 3: +0.78 µS.</strong> None of the rest windows rose as much; this was almost
+       twice the largest.</li>
+  </ul>
+  <div class="media">
+    <figure>
+      <img src="media/gsr_breathing_2.png" alt="Line chart of skin conductance over 255 seconds. It falls from about 4.1 to 3.7 microsiemens with two rises to about 4.0 during rest, rises to between 4.2 and 4.3 after prompts 1 and 2 and to 4.7 after prompt 3, then rises again to about 4.6 near 243 seconds with no prompt">
+      <figcaption>The second run. Dashed lines show when each prompt appeared. "No prompt" marks the
+        clearest rises that didn't follow a prompt. The vertical axis starts at 3.5 µS, and its range
+        is different from the first chart's.</figcaption>
+    </figure>
+  </div>
+  <p>Conductance first rose more than 0.05 µS above its starting level 4.3, 4.0 and 3.2 seconds after
+     the prompts. That was 2.7, 3.3 and 2.1 seconds after Space was first pressed, which fits the
+     usual 1–4 second delay. I chose this timing check after the first run, and it wasn't part of the
+     planned measurement. The key presses show when I responded, but they don't measure breathing.</p>
+  <p>Conductance also rose again about 30 seconds after prompt 3, without a new prompt. The scene
+     camera filmed all three prompts and both hands. Its view shifts after the prompts, so my head
+     moved, but the video isn't clear enough to rule out small movements of the electrodes.</p>
+  <div class="tags"><span class="hardware">Hardware</span><span class="analysis">Analysis</span></div>
+</article>
+
+
+<!-- ============ Nov 30 (a) ============ -->
+<article data-tags="hardware firmware">
+  <time>Nov 30, 2026</time>
+  <h2>Adding skin conductance (GSR) to the scene board</h2>
+  <p>The scene board now reads a Grove GSR v1.2 sensor, which measures skin
+     <strong>conductance</strong>. Sweat makes skin conduct better, so conductance can rise with
+     arousal.</p>
+
+  <h3>Wiring</h3>
+  <ul>
+    <li><strong>Connections:</strong> GND to GND, VCC to <strong>3.3V</strong> (not 5V, which could
+       push the signal above what the ESP32 pin can take), and SIG to IO1.</li>
+    <li><strong>TP4:</strong> left unconnected. Seeed's v1.2 design files show that it's the raw
+       electrode input, not an output.</li>
+    <li><strong>Why IO1:</strong> the signal passes through a 1 MΩ resistor, so even a small load on
+       the pin throws off the reading. The earlier pin tests ruled out IO2, IO4, IO5 and IO6.</li>
+  </ul>
+
+  <h3>Firmware</h3>
+  <ul>
+    <li><strong>Roles:</strong> both boards can run the same code, but IO1 is the GSR input on the
+       scene board and the IR LED on the eye board. Each board now saves a role
+       (<code>scene</code> or <code>eye</code>), and the scene board ignores the IR commands. So far
+       only the scene board has the new firmware. The eye board will need its role set when it's
+       updated, or its LED won't turn on.</li>
+    <li><strong>Sampling:</strong> the board takes 50 readings per second, each averaged from 16. It
+       sends them between video frames, with a checksum to catch damaged data.</li>
+    <li><strong>Timing:</strong> GSR readings and scene video use the same clock on the board, so
+       they can be lined up later.</li>
+    <li><strong>Recording:</strong> <code>dual.py</code> shows GSR live and saves the raw millivolts,
+       plus a copy of the calibration, so µS can be recalculated later.</li>
+  </ul>
+  <p>In a 3-minute test, the scene board sent 4,502 video frames and 8,997 GSR readings, with none
+     missing. The scene camera hadn't started at first, even on the old firmware. It worked again
+     after the board was unplugged and the camera reconnected.</p>
+
+  <h3>Setting the dial and calibrating</h3>
+  <p>Seeed says to turn the sensor's dial until the reading is lowest. From the schematic, I worked
+     out that anything above about 5 µS would then read as zero, and typical skin is roughly 1–20 µS.
+     With the electrodes unplugged, I swept the dial. The output stopped rising at about 2.0 V,
+     although the schematic predicts up to 3.3 V. The op-amp is the likely limit, so I
+     set the dial using a 220 kΩ resistor instead: 0.912 V, close to the 0.904 V target.</p>
+  <p>I fitted a curve using four known resistors, then checked it with three others <em>without
+     changing the fit</em>:</p>
+  <ul>
+    <li>82 kΩ (12.20 µS): measured 12.23 µS, <strong>+0.3%</strong></li>
+    <li>150 kΩ (6.67 µS): measured 6.60 µS, <strong>−1.0%</strong></li>
+    <li>680 kΩ (1.47 µS): measured 1.45 µS, <strong>−1.6%</strong></li>
+  </ul>
+  <div class="media">
+    <figure>
+      <img src="media/gsr_calibration.png" alt="Calibration curve of sensor millivolts against conductance, with four fitted resistors and three check resistors all close to the curve">
+      <figcaption>Blue circles were used for the fit (100, 220, 330 and 470 kΩ). Orange diamonds are
+        the separate check (82, 150 and 680 kΩ).</figcaption>
+    </figure>
+  </div>
+  <p>That checks the calibration from <strong>1.5 to 12.2 µS</strong>. The curve's slope was 3,303 mV,
+     and the schematic predicts 3,300 mV. Seeed's published formula doesn't match: its resistance
+     values are 10 times lower than the schematic's. I used the resistors' labelled values, so
+     the true accuracy also depends on how accurate they are. The calibration only applies to this
+     dial position, so if the dial moves, I'll need to recalibrate.</p>
+   <div class="media">
+    <figure>
+      <img src="media/cap-setup.png" alt="">
+      <figcaption>Calibration the GSR sensors</figcaption>
+    </figure>
+    </div>
+  <p>Sources: <a href="https://wiki.seeedstudio.com/Grove-GSR_Sensor/">Seeed's GSR sensor guide</a>
+     and <a href="https://files.seeedstudio.com/wiki/Grove-GSR_Sensor/res/Grove-GSR_Eagle_File_V1.2.zip">v1.2 design files</a>.</p>
+  <div class="tags"><span class="hardware">Hardware</span><span class="firmware">Firmware</span></div>
+</article>
+
+
+<!-- ============ Nov 25 ============ -->
+<article data-tags="hardware firmware">
+  <time>Nov 25, 2026</time>
+  <h2>Checking the boards for solder bridges</h2>
+  <p>The W11 pads are tiny, so after soldering I wrote <code>bridge_test.ino</code> to check every
+     reachable GPIO for shorts to another pin, to GND, or to 3.3V. It only pulls pins low through a
+     weak open-drain driver and never drives them high, so it is safe to run with the camera still
+     attached.</p>
+  <div class="tags"><span class="hardware">Hardware</span><span class="firmware">Firmware</span></div>
+</article>
+
+
+<!-- ============ Nov 23 ============ -->
+<article data-tags="firmware">
+  <time>Nov 23, 2026</time>
+  <h2>Heart rate over Bluetooth</h2>
+  <p><code>hr_strap.ino</code> lets a W11 read any chest strap that uses the standard Bluetooth
+     Heart Rate Service (Polar, Garmin, Wahoo, Coospo and others). It prints one line per beat
+     notification with the board's timestamp, BPM, skin contact, and the beat-to-beat (RR)
+     intervals, so heart rate lands on the same clock as the video. It remembers the last strap it
+     connected to, so it reconnects after a reboot.</p>
+  <p class="todo">The HR strap I got was kindof a piece of garbage and I didn't feel like syncing my running watch to the baords. So this was put on hold for now. It's trivial to integrate when I feel like it.</p>
+  <div class="tags"><span class="firmware">Firmware</span></div>
+</article>
+
+
+<!-- ============ Nov 18 ============ -->
+<article data-tags="analysis">
+  <time>Nov 18, 2026</time>
+  <h2>On-computer software: the Gaze Analyzer</h2>
+  <p>All the heavy work happens on the laptop after recording. The Gaze Analyzer is a local web
+     app that opens a recording and shows the scene video, the eye
+     video, and the gaze point together on one timeline.</p>
+  <ul>
+    <li><strong>Objects (areas of interest):</strong> I click on something in the scene, like the cat
+       or the TV, and SAM 2 draws its outline. The outline is then tracked through every frame
+       of the video.</li>
+    <li><strong>Gaze on objects:</strong> each gaze sample is checked against the outlines on that
+       frame. If gaze is just outside an outline (within a set number of pixels), it still counts,
+       because gaze is only accurate to about 1–3°. Short dropouts like blinks don't end a visit.</li>
+    <li><strong>Fixations:</strong> found with a dispersion-threshold method (I-DT) and labelled
+       with the object they land on.</li>
+    <li><strong>Pupil size:</strong> measured from the eye video, then cleaned following
+       Kret &amp; Sjak-Shie (2019): blink edges, impossibly fast size changes and outliers are
+       removed, short gaps are filled, and the trace is smoothed.</li>
+    <li><strong>Brightness:</strong> pupil size follows light much more than arousal, so the analyzer
+       also tracks scene brightness where you're looking and draws the pupil size you'd expect from
+       brightness alone. Changes beyond that line are the interesting part.</li>
+    <li><strong>Metrics:</strong> time on each object, number of visits, and fixations, which can be
+       exported to CSV.</li>
+  </ul>
+  <div class="media">
+    <figure>
+      <img src="media/analyzer_main.png" alt="Gaze Analyzer showing a room with Cat, Television and Eye On Laptop outlined, the eye camera inset, and pupil and object timelines below">
+      <figcaption>The analyzer on a 16 s test recording: three tracked objects, the eye camera inset
+        (bottom left), the pupil chart, and the timeline of when gaze was on each object</figcaption>
+    </figure>
+  </div>
+  <div class="media">
+    <figure>
+      <img src="media/analyzer_outline.jpg" alt="Drawing a box around the piano and speaker; the New object panel shows model confidence 72%">
+      <figcaption>Outlining a new object: drag a box and SAM 2 suggests the outline (dashed). Click to add
+        to it, shift-click to cut parts out, then Save &amp; track.</figcaption>
+    </figure>
+    <figure>
+      <img src="media/analyzer_metrics.jpg" alt="Metrics tab: 16.0 s recording, 88% valid gaze, 13% of gaze on an object, 16 fixations, median pupil 159 px">
+      <figcaption>Metrics tab: 88% of the recording had valid gaze, 13% of gaze was on an object,
+        16 fixations. The brightness correction wasn't applied because brightness barely changed in this clip.</figcaption>
+    </figure>
+  </div>
+  <div class="tags"><span class="analysis">Analysis</span></div>
+</article>
+
+
+<!-- ============ Firmware approach ============ -->
+<article data-tags="firmware">
+  <time>Nov 10 2026</time>
+  <h2>Hardware programming: record now, analyse later</h2>
+  <p>The firmware is kept simple. Both boards record video, plus any extra inputs (like skin
+     conductance on the scene board). The recordings are then synced and processed on the computer
+     afterwards.</p>
+  <p>I went with post-processing mostly because the ESP32 doesn't have much computing power. If live
+     tracking is ever needed, the boards can stream to a paired computer and do the work there.
+     There's no reason to do the computation on the board itself.</p>
+  <p>The eye (pupil) board also controls the 850 nm IR LED that lights the eye. It's wired to IO1
+     through a 470 Ω resistor, stays off at boot, and is switched with an <code>ir on</code> /
+     <code>ir off</code> command (or the IR button in the viewer).</p>
+  <div class="tags"><span class="firmware">Firmware</span></div>
+</article>
+
+
+<article data-tags="cadcam hardware">
+  <time>Nov 10 2026</time>
+  <h2>CAD: the first eye-camera mount (V1)</h2>
+  <p>I designed the mount in Onshape. I picked it because sharing the files is easy. The plan is to
+     make the whole project open source, so anyone can take it and build on it.</p>
+  <p>V1 clamps onto the glasses frame and holds the eye camera on an arm in front of the lens,
+     pointing back at the eye.</p>
+  <div class="media">
+    <figure>
+      <img src="media/mount_v1_front.jpg" alt="Glasses on a cutting mat with a black 3D-printed mount holding a camera board in front of the right lens">
+      <figcaption>V1 mount on the glasses, front view</figcaption>
+    </figure>
+    <figure>
+      <img src="media/mount_v1_side.jpg" alt="Side view of the black mount clamped to the glasses frame">
+      <figcaption>Side view, showing how it clamps to the frame</figcaption>
+    </figure>
+  </div>
+  <h3>Problems with V1</h3>
+  <ul>
+    <li><strong>Short camera leads.</strong> The cameras that come with the W11 are on very, very
+       short ribbons. To reach, an extension board had to hang right under the eye.</li>
+    <li><strong>No light on the eye.</strong> I had already removed the IR-cut filter from the pupil
+       camera, but V1 had nothing lighting the eye. Without it, the pupil tracker struggled to find a
+       hard edge around the pupil.</li>
+  </ul>
+  <div class="media">
+    <figure>
+      <img src="media/mount_v2_cad.png" alt="Render of five printable mount parts: a long upright bar, two plates with a round hole, and two small blocks">
+      <figcaption>Mount V2 parts laid out for printing (rendered from the STL). The whole layout is
+        about 72 × 82 mm.</figcaption>
+
+  <div class="tags"><span class="cadcam">CAD/CAM</span><span class="hardware">Hardware</span></div>
+</article>
+
+
+<!-- ============ Nov 8 ============ -->
+<article data-tags="camera analysis">
+  <time>Nov 8, 2026</time>
+  <h2>First synced eye + scene recording with gaze</h2>
+  <p>Recorded both cameras at once with <code>dual.py</code>, ran calibration, and got a gaze
+     point drawn on the front-camera video. The analyzer uses SAM 2 to segment objects
+     in the scene so gaze can be matched to areas of interest.</p>
+  <div class="media">
+    <figure>
+      <video src="media/gaze_overlay.mp4" controls muted playsinline></video>
+      <figcaption>Eye cam (left) and scene cam (right) with the gaze overlay</figcaption>
+    </figure>
+  </div>
+  <div class="media">
+    <figure>
+      <img src="media/calibration_points.jpg" alt="Eye camera frame with five numbered pupil positions, next to the scene frame with the five matching numbered targets">
+      <figcaption>The 5 calibration points: where the pupil centre was (left) when looking at each target in the
+        scene (right). Affine fit, median error about 33 px. Redrawn from <code>calib.json</code> on a frame
+        of the recording, not a capture of the live window.</figcaption>
+    </figure>
+    <figure>
+      <img src="media/analyzer_main.png" alt="Gaze Analyzer with Cat, Television and Eye On Laptop outlined in the scene">
+      <figcaption>The same recording in the analyzer, with three objects segmented by SAM 2</figcaption>
+    </figure>
+  </div>
+  <div class="tags"><span class="camera">Camera</span><span class="analysis">Analysis</span></div>
+</article>
+
+
+<!-- ============ Nov 6 ============ -->
+<article data-tags="hardware">
+  <time>Nov 6, 2026</time>
+  <h2>Power plan and pin map</h2>
+  <p>Both W11 boards have B+/B− LiPo pads, so the plan is a single LiPo pack
+     → main switch → both boards. The scene board is the master: it has the record button,
+     status LEDs and battery sensing, and sends a REC/SYNC wire to the eye board,
+     which switches the IR LEDs. In the end I didn't finish the standalone version due to time constraints.
+    One of the main things I would have needed to add was a calibration system independant of the computer connection. Which is pretty complex.
+    </p>
+  <div class="media">
+    <figure>
+      <img src="media/w11_board_back.jpg" alt="The back of a Meshnology ESP32-S3 Mini Module held between two fingers, showing pin labels and the B+ and B− pads">
+      <figcaption>Back of the W11 (W11-MB-V0.2), with the B+/B− battery pads at the bottom.
+        It's about the size of a fingertip.</figcaption>
+    </figure>
+  </div>
+  <div class="tags"><span class="hardware">Hardware</span></div>
+</article>
+
+
+<!-- ============ Oct 26 (b) ============ -->
+<article data-tags="camera analysis">
+  <time>Oct 26, 2026</time>
+  <h2>First pupil tracking</h2>
+  <p>With the IR-cut filter out and an 850 nm LED lighting the eye, <code>pupil.py</code>
+     could find the pupil and follow its size over time.</p>
+  <div class="media">
+    <figure>
+      <video src="media/pupil_overlay.mp4" controls muted playsinline></video>
+      <figcaption>Pupil detection drawn on the eye camera feed</figcaption>
+    </figure>
+    <figure>
+      <img src="media/pupil_trace.png" alt="Graph of pupil size over time">
+      <figcaption>Pupil size over the recording</figcaption>
+    </figure>
+  </div>
+  <div class="tags"><span class="camera">Camera</span><span class="analysis">Analysis</span></div>
+</article>
+
+
+<!-- ============ Oct 26 (a) ============ -->
+<article data-tags="camera firmware">
+  <time>Oct 26, 2026</time>
+  <h2>First light from the camera board</h2>
+  <p>I ordered the boards I could get fastest on amazon. 
+    The board turned out to be a Meshnology W11 (ESP32-S3) with an OV3660 sensor,
+     not the Freenove I'd planned around. MicroPython was a dead end, but an Arduino sketch
+     (<code>cam_stream.ino</code>) streams JPEG over USB at about 26 fps. I took the
+     IR-cut filter out by hand and refocused the lens. A second W11 became the front (scene) camera.</p>
+  <div class="media">
+    <figure>
+      <img src="media/color_vga.png" alt="First colour frame from the camera">
+      <figcaption>First colour frame (VGA)</figcaption>
+    </figure>
+    <figure>
+      <img src="media/gray_vga.png" alt="First grayscale frame from the camera">
+      <figcaption>First grayscale frame</figcaption>
+    </figure>
+  </div>
+  <div class="tags"><span class="camera">Camera</span><span class="firmware">Firmware</span></div>
+</article>
+
+
+<!-- ============ Oct 23 ============ -->
+<article data-tags="research">
+  <time>Oct 23, 2026</time>
+  <h2>The idea: from a webcam to a wearable</h2>
+  <p>Started with the research question: how does a clinical setting (visible equipment,
+     white coats) change where people look and how aroused they get?</p>
+  <h3>Original idea: webcam eye tracking</h3>
+  <p>The first plan was eye-tracking software that uses a laptop webcam. It would follow the
+     participant's gaze while they look at certain images, then export a CSV of where they looked.</p>
+  <p>Problems with it:</p>
+  <ol>
+    <li><strong>It's already done.</strong> jsPsych already has a solid webcam eye-tracking
+       solution and is the standard. Writing a new one seemed pointless, and probably beyond the
+       scope of this class. I linked up images to the webcam tracker in a few minutes and the project was basically done.</li>
+    <li><strong>Accuracy.</strong> Webcam tracking works, but it isn't very accurate, and the
+       gaze track jitters a lot.</li>
+    <li><strong>Setup.</strong> It depends heavily on lighting, where the person sits relative to the
+       webcam, and the quality of the webcam.</li>
+  </ol>
+  <h3>Second idea: a wearable tracker</h3>
+  <p>Build a wearable tracker out of ESP32 boards instead: one camera on the eye and one facing the
+     scene, plus heart rate and skin conductance so it can track arousal too. I chose the W11
+     variant of the ESP32 mostly because it's so small. I also wanted to create a software around this tracker which was generic. 
+    The idea here is that a researcher can use the inexpensive tracker and software to track whatever they care about. Generic object can be tagged. HR and skin response can be measured. 
+  It's a generic toolkit for whatever you care about.</p>
+
+  <div class="tags"><span class="research">Research</span></div>
+</article>
+
+</main>
+
+<footer>Newest entries at the top.</footer>
+
+<!-- Lightbox: click any photo to see it fullscreen. Click, Esc, or ← → to move between photos. -->
+<dialog id="lightbox">
+  <img alt="">
+  <p class="lb-cap"></p>
+  <button class="lb-prev" aria-label="Previous photo">‹</button>
+  <button class="lb-next" aria-label="Next photo">›</button>
+  <button class="lb-close" aria-label="Close">×</button>
+</dialog>
+<script>
+  const lb = document.getElementById("lightbox");
+  const lbImg = lb.querySelector("img");
+  const lbCap = lb.querySelector(".lb-cap");
+  let lbIndex = 0;
+  const shown = () => [...document.querySelectorAll("article:not(.hidden) figure img")];
+
+  function lbShow(i) {
+    const imgs = shown();
+    lbIndex = (i + imgs.length) % imgs.length;
+    const img = imgs[lbIndex];
+    lbImg.src = img.src;
+    lbImg.alt = img.alt;
+    lbCap.textContent = img.closest("figure").querySelector("figcaption")?.textContent.trim() || "";
+    lb.classList.toggle("single", imgs.length < 2);
+  }
+
+  document.querySelector("main").addEventListener("click", e => {
+    const img = e.target.closest("figure img");
+    if (!img) return;
+    lbShow(shown().indexOf(img));
+    lb.showModal();
+  });
+  lb.querySelector(".lb-prev").addEventListener("click", e => { e.stopPropagation(); lbShow(lbIndex - 1); });
+  lb.querySelector(".lb-next").addEventListener("click", e => { e.stopPropagation(); lbShow(lbIndex + 1); });
+  lb.addEventListener("click", () => lb.close());
+  document.addEventListener("keydown", e => {
+    if (!lb.open) return;
+    if (e.key === "ArrowLeft") lbShow(lbIndex - 1);
+    if (e.key === "ArrowRight") lbShow(lbIndex + 1);
+  });
+</script>
+
+<!-- Section filter: shows only entries whose data-tags include the clicked tag. -->
+<script>
+  const buttons = document.querySelectorAll("nav button");
+  buttons.forEach(btn => btn.addEventListener("click", () => {
+    buttons.forEach(b => b.classList.toggle("on", b === btn));
+    const tag = btn.dataset.filter;
+    document.querySelectorAll("article").forEach(a => {
+      const tags = a.dataset.tags.split(" ");
+      a.classList.toggle("hidden", tag !== "all" && !tags.includes(tag));
+    });
+  }));
+</script>
+
+</body>
+</html>

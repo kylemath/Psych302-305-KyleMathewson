@@ -1,0 +1,823 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clueless | Wardrobe Assistant</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    color: #70223e;
+    font-family: Arial, sans-serif;
+    background-color: #fce5eb;
+    background-image:
+        repeating-linear-gradient(45deg, transparent 0 35px, #e99ab533 35px 42px, transparent 42px 49px, #e99ab522 49px 56px),
+        repeating-linear-gradient(-45deg, transparent 0 35px, #e99ab533 35px 42px, transparent 42px 49px, #e99ab522 49px 56px);
+    min-height: 100vh;
+}
+
+nav {
+    background: #fff6f5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 5%;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-bottom: 2px solid #efb7c9;
+}
+
+nav b {
+    font-family: Georgia, serif;
+    font-size: 30px;
+    color: #c32d61;
+    font-style: italic;
+}
+
+button, select {
+    font: inherit;
+    border: 1px solid #e9a1b8;
+    border-radius: 22px;
+    padding: 12px 20px;
+    color: #9d234e;
+    background: #fff5f7;
+}
+
+button {
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #f8c7d7;
+    transform: translateY(-2px);
+}
+
+button.primary {
+    background: #c32d61;
+    color: white;
+    border: 0;
+}
+
+main {
+    max-width: 1100px;
+    margin: 40px auto;
+    padding: 20px;
+}
+
+section {
+    background: #fff8f5ed;
+    border-radius: 25px;
+    padding: 32px;
+    box-shadow: 0 8px 35px #a23b6320;
+    margin-bottom: 20px;
+}
+
+h1, h2 {
+    font-family: Georgia, serif;
+    font-style: italic;
+    color: #a51e4e;
+}
+
+h1 {
+    font-size: clamp(55px, 10vw, 110px);
+    margin: 12px 0;
+    letter-spacing: -4px;
+    text-shadow: 3px 3px #f4b5c9;
+}
+
+h2 {
+    font-size: 34px;
+}
+
+.hero {
+    text-align: center;
+    padding: 65px 25px;
+}
+
+.hero h2 {
+    margin-top: 0;
+}
+
+.hero p {
+    font-size: 19px;
+}
+
+.hero button {
+    display: block;
+    width: min(350px, 100%);
+    margin: 15px auto;
+    padding: 18px;
+}
+
+.eyebrow {
+    letter-spacing: 4px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.sparkles {
+    font-size: 35px;
+    color: #d45d88;
+    letter-spacing: 15px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+    margin: 25px 0;
+}
+
+label {
+    display: grid;
+    gap: 8px;
+    font-weight: bold;
+}
+
+select {
+    width: 100%;
+}
+
+.gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 14px;
+}
+
+.item {
+    background: white;
+    border: 1px solid #f0d0da;
+    border-radius: 14px;
+    overflow: hidden;
+    text-align: center;
+    padding: 8px;
+}
+
+.item img {
+    width: 100%;
+    height: 200px;
+    object-fit: contain;
+    background: #faf5f2;
+    border-radius: 8px;
+}
+
+.item p {
+    font-size: 14px;
+    margin: 8px 0;
+}
+
+.filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.resultlayout {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+}
+
+.explanation {
+    background: #fce1e9;
+    border-radius: 18px;
+    padding: 20px;
+}
+
+.rating button {
+    padding: 8px 14px;
+    margin: 3px;
+}
+
+.rating button.selected {
+    background: #c32d61;
+    color: white;
+}
+
+small {
+    line-height: 1.5;
+    display: block;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 12px;
+    letter-spacing: 2px;
+}
+
+@media(max-width: 650px) {
+    .resultlayout {
+        grid-template-columns: 1fr;
+    }
+
+    section {
+        padding: 20px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+    <b>Clueless ♡</b>
+
+    <div>
+        <button onclick="show('home')">Home</button>
+        <button onclick="wardrobe('All')">My Wardrobe</button>
+        <button onclick="show('about')">About</button>
+    </div>
+</nav>
+
+<main>
+
+<section id="home" class="hero">
+
+    <div class="eyebrow">
+        YOUR DIGITAL CLOSET · EST. 2026
+    </div>
+
+    <div class="sparkles">✧ ♡ ✧</div>
+
+    <h1>Clueless</h1>
+    <h2>Wardrobe Assistant</h2>
+
+    <p>A little fashion. A little psychology.<br>
+    A whole lot of you.</p>
+
+    <button class="primary" onclick="start('feel')">
+        ♡ Dress How I Feel
+    </button>
+
+    <button class="primary" onclick="start('want')">
+        ✧ Dress How I Want to Feel
+    </button>
+
+    <p>
+        <small>
+            Inspired by the iconic digital wardrobe from Clueless.
+        </small>
+    </p>
+
+</section>
+
+<section id="form" class="hidden">
+
+    <h2 id="modeTitle"></h2>
+    <p id="modeText"></p>
+
+    <div class="fields">
+
+        <label>
+            My mood
+            <select id="mood">
+                <option>Confident</option>
+                <option>Calm</option>
+                <option>Happy</option>
+                <option>Cozy</option>
+                <option>Sad</option>
+                <option>Energetic</option>
+            </select>
+        </label>
+
+        <label>
+            My plans
+            <select id="occasion">
+                <option>University / errands</option>
+                <option>Dinner / drinks</option>
+                <option>Work / presentation</option>
+                <option>Relaxing</option>
+            </select>
+        </label>
+
+        <label>
+            The weather
+            <select id="weather">
+                <option>Cool</option>
+                <option>Warm</option>
+                <option>Cold / snowy</option>
+            </select>
+        </label>
+
+        <label>
+            I want to look...
+            <select id="dress">
+                <option>In between</option>
+                <option>Casual</option>
+                <option>Dressy</option>
+            </select>
+        </label>
+
+    </div>
+
+    <button class="primary" onclick="generate()">
+        Find My Outfit ✨
+    </button>
+
+</section>
+
+<section id="result" class="hidden">
+
+    <h2>Your Clueless Outfit ♡</h2>
+    <p id="summary"></p>
+
+    <div class="resultlayout">
+
+        <div id="outfit" class="gallery"></div>
+
+        <div class="explanation">
+
+            <h3>♡ Why this outfit?</h3>
+            <p id="why"></p>
+            <small id="warning"></small>
+
+            <p>
+                <button onclick="generate()">
+                    Try Another Outfit
+                </button>
+            </p>
+
+            <button onclick="show('form')">
+                Change Preferences
+            </button>
+
+        </div>
+
+    </div>
+
+    <h3>How satisfied are you with this recommendation?</h3>
+
+    <div class="rating" id="ratings"></div>
+
+    <small>
+        1 = Not satisfied · 5 = Very satisfied
+    </small>
+
+    <p id="feedback" aria-live="polite"></p>
+
+    <button onclick="downloadRatings()">
+        Export Ratings (CSV)
+    </button>
+
+</section>
+
+<section id="closet" class="hidden">
+
+    <h2>My Wardrobe ♡</h2>
+
+    <p>Explore the pieces in your digital closet.</p>
+
+    <div class="filters" id="filters"></div>
+    <div class="gallery" id="items"></div>
+
+</section>
+
+<section id="about" class="hidden">
+
+    <h2>Fashion Meets Psychology</h2>
+
+    <p>
+        This PSYCH 302/305 project explores the relationship
+        between mood, colour associations, clothing choices,
+        and outfit satisfaction.
+    </p>
+
+    <p>
+        Users can choose to dress according to their current
+        mood or a mood they would like to express.
+    </p>
+
+    <p>
+        A rule-based algorithm scores wardrobe items using
+        colour associations, occasion, weather and formality.
+    </p>
+
+    <h3>Research Considerations</h3>
+
+    <p>
+        Colour associations are subjective and can vary
+        across individuals and cultures. These recommendations
+        are exploratory hypotheses, not proven methods of
+        changing someone's emotional state.
+    </p>
+
+    <p>
+        Satisfaction ratings measure users' immediate opinions
+        of the recommendations rather than actual changes in mood.
+    </p>
+
+    <p>
+        Ratings are stored during the current session and
+        can be exported as a CSV file. No personal identifiers
+        are requested.
+    </p>
+
+</section>
+
+</main>
+
+<footer>
+    CLUELESS WARDROBE ASSISTANT · PSYCH 302 / 305
+</footer>
+
+<script>
+
+// WARDROBE INVENTORY
+// ID, name, category, colour, formality, warmth
+// Formality: 0 = casual, 1 = versatile, 2 = dressy
+// Warmth: 0 = light, 1 = moderate, 2 = warmer
+
+const data = [
+
+    ['B01', 'Black skirt', 'Bottoms', 'black', 2, 0],
+    ['B02', 'Grey skirt', 'Bottoms', 'grey', 2, 0],
+    ['B03', 'Brown trousers', 'Bottoms', 'brown', 1, 2],
+    ['B04', 'Grey trousers', 'Bottoms', 'grey', 1, 2],
+    ['B05', 'Blue jeans', 'Bottoms', 'blue', 0, 2],
+    ['B06', 'Dark jeans', 'Bottoms', 'black', 1, 2],
+
+    ['J01', 'Dark vest', 'Outerwear', 'green', 0, 1],
+    ['J02', 'Black jacket', 'Outerwear', 'black', 1, 2],
+
+    ['S01', 'Green slip-ons', 'Shoes', 'green', 0, 1],
+    ['S02', 'Black flats', 'Shoes', 'black', 2, 0],
+    ['S03', 'Black loafers', 'Shoes', 'black', 1, 1],
+    ['S04', 'Grey Mary Janes', 'Shoes', 'grey', 2, 0],
+    ['S05', 'Sneakers', 'Shoes', 'white', 0, 1],
+
+    ['T01', 'Floral top', 'Tops', 'pink', 2, 0],
+    ['T02', 'Blue sweater', 'Tops', 'blue', 0, 2],
+    ['T03', 'Burgundy top', 'Tops', 'red', 1, 1],
+    ['T04', 'Pink blouse', 'Tops', 'pink', 2, 1],
+    ['T05', 'Cream top', 'Tops', 'cream', 1, 1]
+
+].map(([id, name, category, color, formal, warm]) => ({
+    id, name, category, color, formal, warm
+}));
+
+
+// EXPLORATORY MOOD-COLOUR ASSOCIATIONS
+
+const moods = {
+    Confident: ['red', 'black'],
+    Calm: ['blue', 'grey', 'cream'],
+    Happy: ['pink', 'cream'],
+    Cozy: ['brown', 'cream', 'grey'],
+    Sad: ['blue', 'grey', 'black'],
+    Energetic: ['red', 'pink', 'white']
+};
+
+const $ = id => document.getElementById(id);
+
+let mode = 'feel';
+let current = null;
+let previous = '';
+let ratings = [];
+
+
+// PAGE NAVIGATION
+
+function show(id) {
+
+    document.querySelectorAll('main section').forEach(s => {
+        s.classList.toggle('hidden', s.id !== id);
+    });
+
+    window.scrollTo(0, 0);
+}
+
+
+function start(m) {
+
+    mode = m;
+
+    $('modeTitle').textContent =
+        m === 'feel'
+        ? 'Dress How I Feel ♡'
+        : 'Dress How I Want to Feel ✧';
+
+    $('modeText').textContent =
+        m === 'feel'
+        ? 'Choose your current mood and find an outfit that matches.'
+        : 'Choose the mood you would like your outfit to express.';
+
+    show('form');
+}
+
+
+// DISPLAY CLOTHING IMAGES
+
+function card(i) {
+
+    return `
+        <div class="item">
+            <img src="images/${i.id}.jpg" alt="${i.name}">
+            <p>${i.name}</p>
+        </div>
+    `;
+}
+
+
+// WARDROBE GALLERY
+
+function wardrobe(cat) {
+
+    $('filters').innerHTML = '';
+
+    ['All', 'Tops', 'Bottoms', 'Outerwear', 'Shoes']
+    .forEach(c => {
+
+        let b = document.createElement('button');
+
+        b.textContent = c;
+        b.className = c === cat ? 'primary' : '';
+        b.onclick = () => wardrobe(c);
+
+        $('filters').append(b);
+
+    });
+
+    $('items').innerHTML = data
+        .filter(i => cat === 'All' || i.category === cat)
+        .map(card)
+        .join('');
+
+    show('closet');
+}
+
+
+// OUTFIT RECOMMENDATION ALGORITHM
+
+function generate() {
+
+    const mood = $('mood').value;
+    const occasion = $('occasion').value;
+    const weather = $('weather').value;
+    const dress = $('dress').value;
+
+    let target =
+        dress === 'Casual' ? 0 :
+        dress === 'Dressy' ? 2 : 1;
+
+    if (
+        occasion === 'Dinner / drinks' ||
+        occasion === 'Work / presentation'
+    ) {
+        target = Math.max(1, target);
+    }
+
+    if (occasion === 'Relaxing') {
+        target = Math.min(1, target);
+    }
+
+    const cold = weather === 'Cold / snowy';
+
+
+    // Score each item according to user preferences.
+
+    const score = i =>
+        (moods[mood].includes(i.color) ? 3 : 0)
+        - Math.abs(i.formal - target) * 2
+        + (
+            weather === 'Warm' ? -i.warm :
+            weather === 'Cool' ? i.warm * 0.5 :
+            i.warm * 2
+        );
+
+
+    // Select appropriate clothing categories.
+
+    const categories = [
+        'Tops',
+        'Bottoms',
+        'Shoes',
+        ...(weather === 'Warm' ? [] : ['Outerwear'])
+    ];
+
+    const groups = categories.map(c =>
+        data.filter(i =>
+            i.category === c &&
+            (!cold || i.warm > 0)
+        )
+    );
+
+
+    // Generate possible outfit combinations.
+
+    let combos = [[]];
+
+    groups.forEach(g => {
+        combos = combos.flatMap(a =>
+            g.map(i => [...a, i])
+        );
+    });
+
+    const key = a => a.map(i => i.id).join('-');
+
+
+    // Rank combinations by their total score.
+    // Small random variation allows different recommendations.
+
+    let ranked = combos.map(a => ({
+        a,
+        s: a.reduce((sum, i) => sum + score(i), 0)
+            + Math.random() * 2
+    })).sort((a, b) => b.s - a.s);
+
+
+    // Avoid immediately repeating the previous outfit.
+
+    let chosen = (
+        ranked.find(x => key(x.a) !== previous)
+        || ranked[0]
+    ).a;
+
+    previous = key(chosen);
+
+    current = {
+        mode,
+        mood,
+        occasion,
+        weather,
+        dress,
+        items: previous,
+        rating: null
+    };
+
+
+    // Display the selected outfit.
+
+    $('outfit').innerHTML = chosen.map(card).join('');
+
+    $('summary').textContent =
+        `${mood} · ${occasion} · ${weather} · ${dress}`;
+
+
+    // Explain the mood-colour relationship.
+
+    let matches = chosen.filter(i =>
+        moods[mood].includes(i.color)
+    );
+
+    $('why').textContent = (
+        matches.length
+        ? `The ${matches.map(i =>
+            i.name.toLowerCase()
+        ).join(' and ')} reflect colours this prototype associates with ${mood.toLowerCase()} moods. `
+        : 'This combination prioritizes practical preferences. '
+    ) + 'The algorithm also considers your occasion, dressiness and weather. These associations are suggestions, not guarantees of emotional change.';
+
+    $('warning').textContent = cold
+        ? 'Your wardrobe does not currently contain verified winter boots or a winter coat. Add appropriate winter clothing before going outside.'
+        : '';
+
+
+    // Collect outfit satisfaction ratings.
+
+    $('feedback').textContent = '';
+    $('ratings').innerHTML = '';
+
+    for (let n = 1; n <= 5; n++) {
+
+        let b = document.createElement('button');
+
+        b.textContent = n;
+
+        b.onclick = () => {
+
+            if (current.rating !== null) return;
+
+            current.rating = n;
+
+            ratings.push({...current});
+
+            b.classList.add('selected');
+
+            $('feedback').textContent =
+                '♡ Rating recorded! Thank you.';
+
+        };
+
+        $('ratings').append(b);
+    }
+
+    show('result');
+}
+
+
+// EXPORT SATISFACTION DATA
+
+function downloadRatings() {
+
+    if (!ratings.length) {
+
+        $('feedback').textContent =
+            'Please rate an outfit first.';
+
+        return;
+    }
+
+    let cols = [
+        'mode',
+        'mood',
+        'occasion',
+        'weather',
+        'dress',
+        'items',
+        'rating'
+    ];
+
+    let csv = [
+
+        cols.join(','),
+
+        ...ratings.map(r =>
+            cols.map(c =>
+                '"' +
+                String(r[c]).replaceAll('"', '""') +
+                '"'
+            ).join(',')
+        )
+
+    ].join('\n');
+
+    let u = URL.createObjectURL(
+        new Blob([csv], {type: 'text/csv'})
+    );
+
+    let a = document.createElement('a');
+
+    a.href = u;
+    a.download = 'wardrobe-ratings.csv';
+
+    a.click();
+
+    URL.revokeObjectURL(u);
+}
+
+</script>
+
+data.push(...[
+    ['A01','Pink Kate Spade bag','Bags','pink',2,0],
+    ['A02','Taupe Coach tote','Bags','brown',1,0],
+    ['A03','Burgundy suede bag','Bags','red',2,0],
+    ['A04','Brown Coach bag','Bags','brown',2,0],
+    ['A05','Plaid scarf','Accessories','cream',1,2],
+    ['J03','Gingham jacket','Outerwear','black',1,1],
+    ['J04','Floral quilted jacket','Outerwear','red',1,2],
+    ['S06','Black heels','Shoes','black',2,0],
+    ['T06','Navy jersey','Tops','blue',0,1],
+    ['T07','Brown halter top','Tops','brown',2,0],
+    ['T08','Grey graphic tee','Tops','grey',0,0],
+    ['T09','Cream knit sweater','Tops','cream',1,2],
+    ['T10','Cream knit top','Tops','cream',1,1],
+    ['T11','White tee','Tops','white',0,0],
+    ['B07','Dark blue jeans','Bottoms','blue',1,2],
+    ['B08','Leopard print skirt','Bottoms','brown',2,0],
+    ['T12','Black top','Tops','black',1,0],
+    ['T13','Polka dot blouse','Tops','black',2,0],
+    ['T14','Red striped shirt','Tops','red',1,0],
+    ['T15','Black bow cardigan','Tops','black',1,2],
+    ['T16','Milan sweater','Tops','red',0,2],
+    ['D01','Cream tiered dress','Dresses','cream',2,0],
+    ['D02','Black floral dress','Dresses','black',2,0]
+].map(([id,name,category,color,formal,warm]) => ({
+    id,name,category,color,formal,warm
+})));
+
+wardrobe = function(cat) {
+    $('filters').innerHTML = '';
+
+    ['All','Tops','Bottoms','Dresses',
+     'Outerwear','Shoes','Bags','Accessories']
+    .forEach(c => {
+        let b = document.createElement('button');
+        b.textContent = c;
+        b.className = c === cat ? 'primary' : '';
+        b.onclick = () => wardrobe(c);
+        $('filters').append(b);
+    });
+
+    $('items').innerHTML = data
+        .filter(i => cat === 'All' || i.category === cat)
+        .map(card).join('');
+
+    show('closet');
+};
+
+</body>
+</html>

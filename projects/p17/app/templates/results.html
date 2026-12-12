@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Results | Decision-Making Inventory</title>
+
+  <style>
+    body {
+      font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      display: grid;
+      place-items: start center;
+      min-height: 100vh;
+      margin: 0;
+      background: #F5F0E8;
+      color: #263447;
+    }
+
+    nav {
+      display: flex;
+      justify-content: center;
+      gap: 35px;
+      padding: 25px;
+    }
+
+    nav a {
+      color: #263447;
+      text-decoration: none;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    nav a:hover {
+      text-decoration: underline;
+      color: #B76E52;
+    }
+
+    .panel {
+      text-align: center;
+      margin-top: 60px;
+      padding: 30px;
+    }
+
+    .panel h1 {
+      color: #263447;
+      font-size: 32px;
+      margin-bottom: 11px;
+    }
+
+    .upload-area {
+      margin-top: 35px;
+      padding: 25px;
+      background: #FFFFFF;
+      border: 1px solid #E5DCCF;
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(38, 52, 71, 0.07);
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 12px 24px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: bold;
+      color: #FFFFFF;
+      background: #B76E52;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    button:hover {
+      background: #98583F;
+      transform: translateY(-2px);
+    }
+
+    .chart-container {
+    width: 100%;
+    max-width: 650px;
+    margin: 25px auto;
+    padding: 20px;
+    background: #FFFFFF;
+    border-radius: 10px;
+}
+  </style>
+</head>
+
+<body>
+  <div>
+    <nav>
+      <a href="{{ url_for('index') }}">Home</a>
+      <a href="{{ url_for('inventory') }}">Inventory</a>
+      <a href="{{ url_for('results') }}">Results</a>
+    </nav>
+
+    <div class="wrap">
+      <header class="panel">
+        <h1>Your Results</h1>
+        <p>Upload your completed inventory file to calculate your scores.</p>
+
+        <div class="upload-area">
+          <form action="{{ url_for('results') }}" method="POST" enctype="multipart/form-data">
+            
+            <input type="file" name="file" accept=".xlsx,.xls,.csv" required>
+            
+            <br>
+            
+            <button type="submit">Calculate My Scores</button>
+          
+          </form>
+
+          {% if scores %}
+            <h2>Domain Scores</h2>
+            {{ scores | safe }}
+            
+            <h2>Visual Overview</h2>
+            <div class="chart-container">
+              <canvas id="domainChart"></canvas>
+            </div>
+
+            <h2>Overall Score</h2>
+
+            <p>{{ overall_mean }}</p>
+          {% endif %}
+
+          {% if data %}
+            <h2>Uploaded Responses</h2>
+            {{ data | safe }}
+          {% endif %}
+
+        </div>
+      </header>
+    </div>
+  </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% if scores %}
+    <script>
+      const labels = {{ domain_labels | tojson }};
+      const values = {{ domain_scores | tojson }};
+
+      const ctx = document.getElementById('domainChart');
+
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Mean Score',
+                data: values,
+                backgroundColor: '#B76E52',
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            scales: {
+                y: {
+                    min: 1,
+                    max: 5,
+                    ticks: {
+                        stepSize: 1
+                    },
+                    title: {
+                        display: true,
+                        text: 'Score'
+                    }
+                }
+            }
+        }
+    });
+    </script>
+    {% endif %}
+</body>
+</html>

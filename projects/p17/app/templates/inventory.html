@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Inventory</title>
+    <!-- This page needs inventory.css in the SAME folder to render correctly.
+         If you copy this file somewhere else, copy inventory.css with it. -->
+    <link rel="stylesheet"
+      href="{{ url_for('static', filename='inventory.css') }}">
+  </head>
+  <body>
+<nav>
+    <a href="{{ url_for('index') }}">Home</a>
+    <a href="{{ url_for('inventory') }}">Inventory</a>
+    <a href="{{ url_for('results') }}">Results</a>
+  </nav>
+    <div class="wrap">
+      <header class="panel">
+        <h1>My Inventory</h1>
+        <p class="lede">
+          Please read each statement carefully and select the response that best
+          reflects your everyday decision-making tendencies. Answer all items
+          honestly, based on how you typically approach decisions rather than how
+          you think you should approach them. Once you have completed the inventory,
+          select <strong>Score</strong> to view your results.
+        </p>
+      </header>
+
+      <div class="panel">
+        <div class="muted" style="margin-bottom: 8px">1 = strongly disagree · 5 = strongly agree</div>
+        <form id="invForm"></form>
+        <div class="actions" style="margin-top: 16px">
+          <button type="button" id="scoreBtn" class="primary">Score</button>
+          <button type="button" id="exportBtn" class="secondary">Export CSV</button>
+        </div>
+        <p class="muted" style="margin-top: 12px" id="status">Answer every item, then score.</p>
+      </div>
+
+      <div class="panel">
+        <div class="muted" style="margin-bottom: 8px">Scored 1–5 after reverse items</div>
+        <div class="stat" id="meanEl">—</div>
+        <p class="muted" id="summaryEl">Overall mean after reverse scoring.</p>
+        <table>
+          <thead><tr><th>Domain</th><th>Mean</th></tr></thead>
+          <tbody id="scoreBody"><tr><td colspan="2">Not scored yet.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <script>
+      // === EDIT EACH ITEM BELOW ===
+      // Rewrite every "text" so these are your own ten statements, not the
+      // class default. You may rename the five "domain" values too (they
+      // are just labels — pick five things you actually want to measure).
+      // Keep: 5 domains, 2 items per domain, exactly one reverse (1) per
+      // pair. That is what score() and exportCsv() below assume.
+      const ITEMS = [
+        { n: 1, domain: "confidence", reverse: 0, text: "I trust myself to make decisions when I have limited information." },
+        { n: 2, domain: "confidence", reverse: 1, text: "I frequently doubt my decisions after making them." },
+        { n: 3, domain: "adaptability", reverse: 0, text: "I can adjust my approach when circumstances change." },
+        { n: 4, domain: "adaptability", reverse: 1, text: "Unexpected changes usually throw me off." },
+        { n: 5, domain: "persistence", reverse: 0, text: "I keep working toward a goal when progress is slow." },
+        { n: 6, domain: "persistence", reverse: 1, text: "I tend to give up when something becomes difficult." },
+        { n: 7, domain: "self-control", reverse: 0, text: "I can resist distractions when I need to concentrate." },
+        { n: 8, domain: "self-control", reverse: 1, text: "I easily get sidetracked from what I intended to do." },
+        { n: 9, domain: "risk tolerance", reverse: 0, text: "I am comfortable making a decision when the outcome is uncertain." },
+        { n: 10, domain: "risk tolerance", reverse: 1, text: "I avoid making decisions whenever I cannot predict the outcome." },
+      ];
+      // === STOP EDITING HERE — the rest just renders and scores ITEMS ===
+
+      const DOMAINS = [...new Set(ITEMS.map((i) => i.domain))];
+      const form = document.getElementById("invForm");
+      let lastRows = [];
+
+      form.innerHTML = ITEMS.map((item) => `
+        <div class="item">
+          <p><strong>${item.n}.</strong> ${item.text}</p>
+          <div class="scale" role="radiogroup" aria-label="Item ${item.n}">
+            ${[1, 2, 3, 4, 5].map((v) => `
+              <label><input type="radio" name="item${item.n}" value="${v}" required /> ${v}</label>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      function mean(xs) {
+        return xs.reduce((a, b) => a + b, 0) / xs.length;
+      }
+
+      function score() {
+        const rows = [];
+        for (const item of ITEMS) {
+          const picked = form.querySelector(`input[name="item${item.n}"]:checked`);
+          if (!picked) {
+            document.getElementById("status").textContent = "Answer every item.";
+            return null;
+          }
+          const response = Number(picked.value);
+          const scored = item.reverse ? 6 - response : response;
+          rows.push({ ...item, response, scored });
+        }
+        lastRows = rows;
+        const overall = mean(rows.map((r) => r.scored));
+        document.getElementById("meanEl").textContent = overall.toFixed(2);
+        document.getElementById("summaryEl").textContent = "n = " + ITEMS.length + " items";
+        document.getElementById("scoreBody").innerHTML = DOMAINS.map((domain) => {
+          const cell = rows.filter((r) => r.domain === domain);
+          return `<tr><td>${domain}</td><td>${mean(cell.map((r) => r.scored)).toFixed(2)}</td></tr>`;
+        }).join("");
+        document.getElementById("status").textContent = "Scored. Export the CSV into this folder.";
+        return rows;
+      }
+
+      function exportCsv() {
+        const rows = lastRows.length ? lastRows : score();
+        if (!rows) return;
+        const header = "item,domain,reverse,response,scored";
+        const lines = rows.map((r) => [r.n, r.domain, r.reverse, r.response, r.scored].join(","));
+        const subscales = DOMAINS.map((domain) => {
+          const cell = rows.filter((r) => r.domain === domain);
+          return `# subscale,${domain},${mean(cell.map((r) => r.scored)).toFixed(3)}`;
+        });
+        const blob = new Blob([header + "\n" + lines.join("\n") + "\n" + subscales.join("\n") + "\n"], { type: "text/csv" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "inventory-week03.csv";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+
+      document.getElementById("scoreBtn").addEventListener("click", score);
+      document.getElementById("exportBtn").addEventListener("click", exportCsv);
+    </script>
+  </body>
+</html>

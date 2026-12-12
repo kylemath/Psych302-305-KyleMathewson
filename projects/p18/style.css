@@ -1,0 +1,211 @@
+/* Build journal styles. You shouldn't need to touch this to add entries. */
+
+:root {
+  --paper: #f6f1e7;
+  --card: #fffdf8;
+  --ink: #2b2620;
+  --muted: #7a6f60;
+  --rule: #e3d9c6;
+  --accent: #b5482a;
+  --ph: #efe6d4;
+
+  /* one colour per section tag */
+  --tag-camera: #2f6f8f;
+  --tag-cadcam: #c0571e;
+  --tag-hardware: #8a5a14;
+  --tag-firmware: #5b4b9a;
+  --tag-analysis: #2e7d4f;
+  --tag-research: #8f3a5c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1c1a17;
+    --card: #25221e;
+    --ink: #ece4d6;
+    --muted: #a39887;
+    --rule: #3a352e;
+    --accent: #e0805f;
+    --ph: #2f2b26;
+    --tag-camera: #6fb3d4;
+    --tag-cadcam: #f0915a;
+    --tag-hardware: #d6a35a;
+    --tag-firmware: #a596e0;
+    --tag-analysis: #6cc893;
+    --tag-research: #d987a8;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 17px/1.6 Georgia, "Iowan Old Style", "Times New Roman", serif;
+}
+
+header, main, footer {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+header { padding-top: 48px; }
+header h1 { font-size: 2.2rem; margin: 0 0 4px; }
+header p { color: var(--muted); margin: 0 0 20px; }
+
+/* ---- filter buttons ---- */
+nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; }
+nav button {
+  font: 600 13px/1 system-ui, sans-serif;
+  border: 1px solid var(--rule);
+  background: var(--card);
+  color: var(--ink);
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+nav button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+/* ---- entries ---- */
+article {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+  padding: 20px 24px;
+  margin-bottom: 28px;
+}
+article[data-tags~="camera"]   { border-left-color: var(--tag-camera); }
+article[data-tags~="cadcam"]   { border-left-color: var(--tag-cadcam); }
+article[data-tags~="hardware"] { border-left-color: var(--tag-hardware); }
+article[data-tags~="firmware"] { border-left-color: var(--tag-firmware); }
+article[data-tags~="analysis"] { border-left-color: var(--tag-analysis); }
+article[data-tags~="research"] { border-left-color: var(--tag-research); }
+article.hidden { display: none; }
+
+time {
+  display: block;
+  font: 600 12px/1 system-ui, sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+article h2 { font-size: 1.4rem; margin: 6px 0 10px; }
+article ul, article ol { padding-left: 1.2em; }
+article a { color: var(--accent); }
+article h3 { font-size: 1.05rem; margin: 18px 0 6px; }
+
+.tags { margin-top: 12px; }
+.tags span {
+  display: inline-block;
+  font: 600 11px/1 system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  padding: 4px 8px;
+  margin-right: 6px;
+  border-radius: 4px;
+  color: var(--card);
+  background: var(--muted);
+}
+.tags .camera   { background: var(--tag-camera); }
+.tags .cadcam   { background: var(--tag-cadcam); }
+.tags .hardware { background: var(--tag-hardware); }
+.tags .firmware { background: var(--tag-firmware); }
+.tags .analysis { background: var(--tag-analysis); }
+.tags .research { background: var(--tag-research); }
+
+/* ---- photos & videos ---- */
+.media {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+figure { margin: 0; }
+figure img, figure video {
+  width: 100%;
+  display: block;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+  background: #000;
+}
+figcaption { font-size: 14px; color: var(--muted); font-style: italic; margin-top: 4px; }
+
+/* placeholder box — swap for a real <img> or <video> later */
+.ph {
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 12px;
+  border: 2px dashed var(--rule);
+  border-radius: 4px;
+  background: var(--ph);
+  color: var(--muted);
+  font: 14px/1.4 system-ui, sans-serif;
+}
+.ph.wide { aspect-ratio: 16 / 7; }
+
+/* "to write" note inside an entry */
+.todo {
+  border: 1px dashed var(--accent);
+  color: var(--accent);
+  padding: 8px 12px;
+  border-radius: 4px;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+code { font-size: .88em; background: var(--ph); padding: 1px 5px; border-radius: 3px; }
+
+footer { color: var(--muted); font-size: 14px; padding-bottom: 48px; }
+
+@media (max-width: 520px) {
+  header h1 { font-size: 1.7rem; }
+  article { padding: 16px; }
+}
+
+/* ---- lightbox: click a photo to view it fullscreen ---- */
+figure img { cursor: zoom-in; transition: opacity .15s; }
+figure img:hover { opacity: .88; }
+
+#lightbox {
+  width: 100vw; height: 100vh;
+  max-width: none; max-height: none;
+  margin: 0; padding: 24px 72px 16px;
+  border: 0;
+  background: rgb(10, 9, 8);
+  color: #ece4d6;
+  cursor: zoom-out;
+}
+#lightbox[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+#lightbox::backdrop { background: rgba(0, 0, 0, .6); }
+#lightbox img {
+  max-width: 100%;
+  max-height: calc(100vh - 110px);
+  object-fit: contain;
+  border-radius: 4px;
+  background: #000;
+}
+#lightbox .lb-cap {
+  margin: 0; max-width: 900px; text-align: center;
+  font-size: 15px; font-style: italic; color: #c9bfae;
+}
+#lightbox button {
+  position: absolute;
+  border: 0; background: rgba(255, 255, 255, .1); color: #fff;
+  font: 32px/1 system-ui, sans-serif;
+  width: 48px; height: 48px; border-radius: 50%;
+  cursor: pointer;
+}
+#lightbox button:hover { background: rgba(255, 255, 255, .22); }
+#lightbox .lb-prev { left: 12px; top: 50%; transform: translateY(-50%); }
+#lightbox .lb-next { right: 12px; top: 50%; transform: translateY(-50%); }
+#lightbox .lb-close { right: 12px; top: 12px; font-size: 28px; }
+#lightbox.single .lb-prev, #lightbox.single .lb-next { display: none; }
+
+@media (max-width: 520px) {
+  #lightbox { padding: 56px 8px 12px; }
+  #lightbox .lb-prev, #lightbox .lb-next { top: auto; bottom: 12px; transform: none; }
+}

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ASL Numbers 1–10 | Love in Sign</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/common.css">
+  <link rel="stylesheet" href="styles/numbers.css">
+</head>
+<body>
+  <a id="homeButton" href="index.html?v=live-spelling-v8">← Back to home</a>
+  <h1>ASL numbers 1–10</h1>
+
+  <section id="videoGate">
+    <h2>Step 1: Watch the ASL numbers lesson</h2>
+    <p>Watch the complete video to unlock the guided numbers practice.</p>
+    <div class="video-box" id="videoBox">
+      <div id="numberVideoPlayer" title="ASL numbers lesson"></div>
+    </div>
+    <p id="videoStatus" aria-live="polite">The lesson must finish before practice unlocks.</p>
+    <p id="videoError"></p>
+    <p><a href="https://www.youtube.com/watch?v=EvNRVV0hNYo" target="_blank" rel="noopener">Open the lesson on YouTube</a></p>
+    <button class="action" id="confirmVideo" type="button" style="display:none">I watched the full video</button>
+    <button class="action" id="startPractice" type="button" disabled>Finish the video to unlock practice</button>
+  </section>
+
+  <section id="numberComplete" style="display:none" aria-live="polite">
+    <h2>Congratulations! You completed ASL numbers 1–10!</h2>
+    <p>You can now choose any number to practice whenever you want.</p>
+  </section>
+  <p id="chooseNumber" style="display:none"></p>
+  <div class="number-grid" id="numberGrid" aria-label="ASL numbers 1 through 10" style="display:none"></div>
+  <button id="backToNumbers" type="button">← Numbers menu</button>
+
+  <section id="practice" style="display:none">
+    <h2 id="numberTitle">Practice number 1</h2>
+    <p id="instruction"></p>
+    <aside id="palmGuidance" class="palm-guidance" hidden aria-live="polite">
+      <strong>Palm direction matters for numbers 1–5</strong>
+      <p>Turn your palm toward yourself, so the back of your hand faces the camera, as shown in the lesson video.</p>
+    </aside>
+    <figure class="number-reference">
+      <img src="assets/asl-numbers-chart.png" alt="ASL handshape chart showing numbers 1 through 10">
+      <figcaption>Visual reference: ASL numbers 1–10</figcaption>
+    </figure>
+    <button class="action" id="toggleCamera" type="button">Turn camera on</button>
+    <div id="cameraWrap">
+      <div id="placeholder">Camera is off</div>
+      <video id="cameraVideo" autoplay playsinline muted></video>
+      <canvas id="cameraCanvas"></canvas>
+    </div>
+    <p id="status" aria-live="polite">Camera is off.</p>
+    <p id="error"></p>
+    <p id="feedback" aria-live="polite"></p>
+    <div class="number-nav" id="numberNav" aria-label="Number practice navigation">
+      <button id="previousNumber" type="button">← Previous</button>
+      <span id="progress" aria-live="polite"></span>
+      <button id="nextNumber" type="button" disabled>Next →</button>
+    </div>
+  </section>
+
+  <footer>
+    <details class="credit-disclosure">
+      <summary>Credits</summary>
+      <p>
+        Camera practice uses Google MediaPipe Hand Landmarker in your browser; camera video is not uploaded.
+        Number recognition is experimental and may make mistakes.
+      </p>
+    </details>
+  </footer>
+
+  <script type="module" src="scripts/numbers.js"></script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soccer Penalty Anticipation Experiment</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:22px 14px;background:#0b1822;color:#eef5f9;font-family:Arial,sans-serif}main{max-width:980px;margin:auto}h1{text-align:center;margin:0 0 8px;font-size:clamp(24px,4vw,36px)}.intro{text-align:center;color:#bed0dc;line-height:1.6}kbd{background:#edf6f4;color:#143025;padding:3px 8px;border-radius:5px;font-weight:bold}.hud{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#18303f;padding:14px;border-radius:12px 12px 0 0}.scene{position:relative;overflow:hidden;border:1px solid #345160}svg{display:block;width:100%;height:auto}#lean{transform-box:view-box;transform-origin:480px 405px}#keeper{transform-box:view-box;transform-origin:480px 230px;transition:transform 170ms ease-out}#keeper.left{transform:translate(-200px,0) rotate(-55deg)}#keeper.right{transform:translate(200px,0) rotate(55deg)}#target{display:none}.key{position:absolute;bottom:12px;background:#102333df;padding:8px;border-radius:6px;font-size:13px}.key.left{left:12px}.key.right{right:12px}.panel{background:#18303f;padding:18px;text-align:center;border-radius:0 0 12px 12px}#message{min-height:50px;margin:0 0 12px;line-height:1.6;font-size:17px}button,select{font:inherit;border-radius:7px;padding:11px 15px}button{background:#a6ed86;color:#143025;border:0;cursor:pointer;font-weight:bold;margin:4px}button.secondary{background:#d6e6ef}button:disabled{opacity:.45;cursor:default}button:focus-visible,select:focus-visible{outline:3px solid #ffc965;outline-offset:3px}.setup{padding:14px;background:#142936;border-radius:10px;margin:16px 0;line-height:1.7}.setup label{display:block}.note{color:#b1c6d3;font-size:13px;line-height:1.7}details{margin:16px 0;padding:14px;background:#142936;border-radius:10px}summary{cursor:pointer;font-weight:bold}details p,details li{line-height:1.6}#results{margin-top:24px}h2{font-size:22px}h3{font-size:17px}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}th,td{padding:10px 8px;border-bottom:1px solid #35505f;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:#b9d3df}.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}.chart{background:#142936;padding:14px;border-radius:10px}.chart svg{background:#10222e;border-radius:6px}a{color:#a6ed86}@media(max-width:680px){.charts{grid-template-columns:1fr}body{padding:12px 8px}.hud{font-size:12px}}
+</style>
+</head>
+<body><main>
+<h1>Soccer Penalty Anticipation</h1>
+<p class="intro">Watch the shooter from behind. Control the goalkeeper in the net.<br>Respond to the <strong>ball’s location</strong>, even when the lean misleads you.<br><kbd>F</kbd> = screen-left · <kbd>J</kbd> = screen-right</p>
+<div class="setup" id="setup"><label for="order">Block order</label><select id="order"><option value="random">Randomly assign a balanced order</option><option value="A">A: 50% → 75% → 75% → 50%</option><option value="B">B: 75% → 50% → 50% → 75%</option></select><p class="note">10 practice trials, then four blocks of 20 trials. Use both orders across participants. Keep the same browser, keyboard, and screen throughout. Download your CSV before closing this page.</p></div>
+<div class="hud"><span id="progress">Ready · 10 practice + 80 main trials</span><span id="condition">SOA: 100 / 400 ms in main blocks</span><span id="score">Main saves: 0</span></div>
+<div class="scene">
+<svg viewBox="0 0 960 540" role="img" aria-label="Penalty shooter seen from behind, facing goalkeeper in the net">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#172d43"/><stop offset="1" stop-color="#7895a5"/></linearGradient>
+<linearGradient id="grass" x2="0" y2="1"><stop stop-color="#408851"/><stop offset="1" stop-color="#174a31"/></linearGradient>
+<linearGradient id="shirt" x2="1" y2="1"><stop stop-color="#ff7867"/><stop offset="1" stop-color="#b6253c"/></linearGradient>
+<pattern id="crowd" width="24" height="17" patternUnits="userSpaceOnUse"><rect width="24" height="17" fill="#253d50"/><circle cx="6" cy="6" r="2.5" fill="#819baa"/><circle cx="18" cy="12" r="2" fill="#c2a694"/></pattern>
+<pattern id="net" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#e1edf2" stroke-opacity=".4"/></pattern>
+<g id="ball"><circle r="22" fill="#f6f7ef" stroke="#233640" stroke-width="2"/><path d="M0-10 10-3 6 9H-6L-10-3Z" fill="#243743"/><path d="M-6-21 0-10M19-11 10-3M15 16 6 9M-15 16-6 9M-20-10-10-3" fill="none" stroke="#243743" stroke-width="3"/></g>
+</defs>
+<rect width="960" height="540" fill="url(#sky)"/><rect y="55" width="960" height="155" fill="url(#crowd)"/><path d="M0 73H960M0 125H960M0 178H960" stroke="#101f30" stroke-width="10"/><rect y="193" width="960" height="24" fill="#b8c8cf"/><text x="480" y="209" text-anchor="middle" fill="#28414b" font-size="12" letter-spacing="4">PENALTY ANTICIPATION · TRAINING GROUND</text>
+<rect y="217" width="960" height="323" fill="url(#grass)"/><path d="M0 260H960M0 350H960M0 485H960" stroke="#8cb575" stroke-opacity=".13" stroke-width="45"/><path d="M40 540 200 290H760L920 540M0 420H960" fill="none" stroke="#e5f0d9" stroke-opacity=".65" stroke-width="3"/>
+<rect x="140" y="105" width="680" height="175" fill="#142d33" fill-opacity=".28"/><rect x="140" y="105" width="680" height="175" fill="url(#net)"/><path d="M140 280 168 254V128H792V254L820 280M140 105 168 128M820 105 792 128" fill="none" stroke="#dce7e9" stroke-opacity=".5" stroke-width="2"/><path d="M140 280V105H820V280" fill="none" stroke="#eef4f4" stroke-width="9" stroke-linejoin="round"/><path d="M140 280H820" stroke="#e8f3e7" stroke-width="3"/>
+<ellipse cx="480" cy="278" rx="45" ry="7" fill="#10291f" opacity=".4"/>
+<g id="keeper"><path d="M468 237 452 254 445 273M492 237 508 254 515 273" fill="none" stroke="#202c40" stroke-width="12" stroke-linecap="round"/><path d="M435 276H451M509 276H525" stroke="#f3eeee" stroke-width="8" stroke-linecap="round"/><path d="M463 224H497L499 242H461Z" fill="#17283d"/><path d="M466 183Q480 177 494 183L502 227H458Z" fill="#f1bd3e"/><path d="M476 184H484V226H476Z" fill="#ffe28a" opacity=".5"/><path d="M467 189 450 205 433 197M493 189 510 205 527 197" fill="none" stroke="#efb83b" stroke-width="11" stroke-linecap="round"/><path d="M428 201 420 189 422 179 428 184 430 175 435 178 439 193ZM532 201 540 189 538 179 532 184 530 175 525 178 521 193Z" fill="#f5f6ed" stroke="#829aa7" stroke-width="2"/><rect x="475" y="170" width="10" height="14" rx="3" fill="#d49b77"/><ellipse cx="480" cy="160" rx="13" ry="16" fill="#dfa986"/><path d="M467 158Q464 140 480 141Q497 140 493 158L488 150H472Z" fill="#282321"/><path d="M474 161H477M483 161H486" stroke="#362a27" stroke-width="2"/></g>
+<g id="target"><ellipse cy="25" rx="29" ry="7" fill="#09231e" opacity=".45"/><use href="#ball"/></g>
+<ellipse cx="480" cy="510" rx="85" ry="15" fill="#10291f" opacity=".35"/>
+<g id="shooter"><g id="legs"><path d="M463 408 452 450 437 492M497 408 508 450 523 492" fill="none" stroke="#b77e5f" stroke-width="20" stroke-linecap="round"/><path d="M449 461 439 490M511 461 521 490" stroke="#f4efdf" stroke-width="19"/><path d="M424 499 446 499M515 499 539 499" stroke="#152337" stroke-width="13" stroke-linecap="round"/></g><path d="M451 385H509L505 424H485L480 408 475 424H455Z" fill="#182738"/>
+<g id="lean"><path d="M451 313 432 346 420 375M509 313 528 346 540 375" fill="none" stroke="#d29a77" stroke-width="15" stroke-linecap="round"/><path d="M451 307Q480 296 509 307L514 388Q480 400 446 388Z" fill="url(#shirt)"/><path d="M451 308 440 330M509 308 520 330" stroke="#d9444b" stroke-width="22"/><path d="M466 305Q480 316 494 305" fill="none" stroke="#ffb6a4" stroke-width="5"/><text x="480" y="332" text-anchor="middle" fill="#ffe9de" font-size="10" letter-spacing="3">STRIKER</text><text x="480" y="377" text-anchor="middle" fill="white" font-size="45" font-weight="bold">9</text><rect x="471" y="286" width="18" height="22" rx="5" fill="#bd8464"/><ellipse cx="480" cy="268" rx="23" ry="28" fill="#cc9371"/><path d="M457 275V260Q458 237 480 238Q503 238 503 260V275L493 285H467Z" fill="#282422"/></g></g>
+<g id="waitingBall" transform="translate(480 496) scale(.8)"><use href="#ball"/></g>
+</svg><span class="key left">F · SCREEN LEFT</span><span class="key right">J · SCREEN RIGHT</span></div>
+<div class="panel"><p id="message" role="status">Start with 10 practice trials. Wait for the ball before responding.</p><button id="advance">Start practice</button><button id="export" class="secondary" disabled>Download CSV</button></div>
+<p id="saveStatus" class="note">No data yet. CSV export is available after the first trial, including during breaks.</p>
+<details><summary>Design, timing, and how to interpret results</summary><p>Four main blocks of 20 trials. Every block contains 10 trials at each SOA (100 and 400 ms), with five left and five right targets within each SOA. Trials are shuffled using a saved seed. Practice is separate from all main summaries.</p><p>50% blocks have exactly 10 matching trials; 75% blocks have exactly 15. With only 10 trials per SOA, 75% cannot be exact within an individual SOA: the first 75% block uses 7/10 and 8/10 matching trials, and the second reverses these. Across the two blocks, each SOA is exactly 75% valid. Lean direction is balanced across the pair of blocks. No restriction is imposed on random streaks.</p><p>ABBA or BAAB puts each validity condition in both halves of the session. Assign equal numbers of participants to orders A and B when possible. With one participant, order effects cannot be eliminated. Practice effects remain descriptive; 80 trials provide few misleading trials per cell, particularly after exclusions.</p><p>RT starts when the target is revealed in a browser animation frame. Cue onset and actual SOA are logged. Rendering, display refresh, and keyboard latency limit precision. The ball appears at its destination so there is a defined target onset; this is a simplified anticipation task rather than a physical ball-flight simulation.</p><p>All directions are screen-relative. Responses before the target are false starts; responses below 100 ms after the target are anticipations. Both are excluded from RT and scored as unsuccessful trials. A 2,000 ms timeout is unsuccessful. Loss of window focus or hiding the tab interrupts the current trial; it is retained, excluded from analysis, and not repeated. Release response keys before the next trial.</p><p>RT summaries include only correct, non-anticipatory, uninterrupted trials. Save accuracy is successful trials / all uninterrupted trials, including early responses and timeouts. Congruency RT cost = misleading minus matching mean RT. Accuracy cost = matching minus misleading save accuracy in percentage points. Positive costs indicate worse misleading performance. Missing estimates are shown as dashes, never zero. Both SOAs and validity conditions are shown separately in the detailed table.</p><p>No names are collected. Data stay in this page’s memory until downloaded; reload clears them. A CSV includes settings and the planned conditions of all 80 main trials, so partial sessions and interrupted trials can be identified.</p></details>
+<section id="results" hidden><h2>Results so far</h2><p id="resultNote" class="note"></p><div class="charts"><div class="chart"><h3>Practice curve: correct RT by block</h3><div id="rtChart"></div></div><div class="chart"><h3>Save accuracy by block</h3><div id="accuracyChart"></div></div><div class="chart"><h3>Congruency RT cost by block</h3><div id="costChart"></div></div><div class="chart"><h3>Congruency accuracy cost by block</h3><div id="accCostChart"></div></div></div><h3>Block summaries</h3><div id="blockTable" class="table-wrap"></div><h3>Early versus late practice, within validity</h3><div id="learningTable" class="table-wrap"></div><h3>Detailed conditions: block × SOA × congruency</h3><div id="cellTable" class="table-wrap"></div></section>
+</main>
+<script>
+'use strict';
+// One self-contained file: no libraries, server, or network requests.
+const VERSION='1.0.0', DEADLINE=2000, MIN_RT=100;
+const $=id=>document.getElementById(id);
+const opposite=d=>d==='left'?'right':'left';
+const mean=xs=>xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;
+const rounded=x=>x===null||x===undefined?'—':x.toFixed(1);
+function seededRandom(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function shuffle(xs,rng){for(let i=xs.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[xs[i],xs[j]]=[xs[j],xs[i]];}return xs;}
+function buildPlan(order,seed){
+  const rng=seededRandom(seed),validities=order==='A'?[50,75,75,50]:[75,50,50,75];
+  let seen50=0,seen75=0;
+  return validities.map((validity,b)=>{
+    const occurrence=validity===50?seen50++:seen75++;
+    // Entries are matching counts for [100-left,100-right,400-left,400-right].
+    const quota=validity===50?(occurrence===0?[2,3,3,2]:[3,2,2,3]):(occurrence===0?[3,4,4,4]:[4,4,4,3]);
+    const list=[];let cell=0;
+    for(const soa of [100,400])for(const ball of ['left','right']){
+      const matchingCount=quota[cell++];
+      for(let i=0;i<5;i++)list.push({phase:'main',block:b+1,validity,soa,ball,lean:i<matchingCount?ball:opposite(ball),congruency:i<matchingCount?'matching':'misleading',foreperiod:800+Math.floor(rng()*701)});
+    }
+    return shuffle(list,rng).map((t,i)=>({...t,trial:i+1,main_trial:b*20+i+1}));
+  });
+}
+function buildPractice(seed){const rng=seededRandom(seed^0x51F15E),list=[];for(const ball of ['left','right'])for(let i=0;i<5;i++){const match=i<(ball==='left'?3:2);list.push({phase:'practice',block:0,validity:50,soa:400,ball,lean:match?ball:opposite(ball),congruency:match?'matching':'misleading',foreperiod:800+Math.floor(rng()*701),main_trial:null});}return shuffle(list,rng).map((t,i)=>({...t,trial:i+1}));}
+let state='idle',session=null,plan=[],practice=[],rows=[],list=[],index=0,blockIndex=-1,current=null,cueOnset=null,targetOnset=null,timer=null,frame=null;
+let resumeAction=null;
+const held=new Set();
+function clearPending(){clearTimeout(timer);cancelAnimationFrame(frame);}
+function resetScene(){$('lean').style.transform='rotate(0deg)';$('target').style.display='none';$('waitingBall').style.display='';$('keeper').setAttribute('class','');}
+function setAdvance(text,action){$('advance').textContent=text;$('advance').disabled=false;resumeAction=action;}
+function persistStatus(){$('export').disabled=!rows.length;$('saveStatus').textContent=rows.length?`${rows.length} trial records in memory. Download CSV to save them. Reloading clears this session.`:'No data yet.';}
+function startSession(){
+  const entropy=new Uint32Array(2);crypto.getRandomValues(entropy);
+  const requested=$('order').value,order=requested==='random'?(entropy[1]%2?'A':'B'):requested;
+  session={id:new Date().toISOString().replace(/[:.]/g,'-')+'-'+entropy[0].toString(16),started:new Date().toISOString(),seed:entropy[0],order,assignment:requested==='random'?'random':'manual'};
+  plan=buildPlan(order,session.seed);practice=buildPractice(session.seed);list=practice;index=0;blockIndex=-1;rows=[];
+  $('order').disabled=true;$('setup').hidden=true;$('results').hidden=true;
+  beginTrial();
+}
+function beginBlock(b){blockIndex=b;list=plan[b];index=0;beginTrial();}
+function beginTrial(){
+  clearPending();resetScene();current=null;cueOnset=null;targetOnset=null;
+  if(index>=list.length){finishBlock();return;}
+  $('advance').disabled=true;
+  const t=list[index];
+  $('progress').textContent=t.phase==='practice'?`Practice ${index+1} / 10`:`Block ${t.block} / 4 · Trial ${index+1} / 20`;
+  $('condition').textContent=`${t.validity}% matching cues · ${t.phase==='practice'?'400 ms SOA':'100 / 400 ms SOAs'}`;
+  if(held.size){state='release';$('message').textContent='Release F and J before the next trial.';return;}
+  current=t;state='waiting';$('message').textContent='Get ready… wait for the ball.';
+  timer=setTimeout(showCue,t.foreperiod);
+}
+function showCue(){frame=requestAnimationFrame(()=>{
+  if(state!=='waiting')return;
+  $('lean').style.transform=`rotate(${current.lean==='left'?-19:19}deg)`;
+  cueOnset=performance.now();state='cue';
+  function awaitTarget(){
+    if(state!=='cue')return;
+    if(performance.now()-cueOnset<current.soa){frame=requestAnimationFrame(awaitTarget);return;}
+    $('target').setAttribute('transform',`translate(${current.ball==='left'?255:705} 235)`);
+    $('waitingBall').style.display='none';$('target').style.display='block';
+    targetOnset=performance.now();state='target';
+    timer=setTimeout(()=>finishTrial('timeout'),DEADLINE);
+  }
+  frame=requestAnimationFrame(awaitTarget);
+});}
+function finishTrial(outcome,response=null,rt=null,showFeedback=true){
+  if(!current||!['waiting','cue','target'].includes(state))return;
+  clearPending();
+  const falseStart=outcome==='false_start',anticipation=falseStart||outcome==='anticipation',interrupted=outcome==='interrupted';
+  const directionCorrect=response===null?null:Number(response===current.ball);
+  const accuracy=interrupted?null:Number(outcome==='response'&&directionCorrect===1);
+  rows.push({...current,recorded:new Date().toISOString(),response,rt,direction_correct:directionCorrect,accuracy,anticipation:Number(anticipation),false_start:Number(falseStart),interrupted:Number(interrupted),outcome,cue_onset:cueOnset,target_onset:targetOnset,actual_soa:targetOnset!==null&&cueOnset!==null?targetOnset-cueOnset:null,response_from_cue:response!==null&&cueOnset!==null?performance.now()-cueOnset:null});
+  const finished=current;current=null;index++;state='feedback';
+  if(response)$('keeper').setAttribute('class',response);
+  $('message').textContent=interrupted?'Trial interrupted; it is excluded from analysis.':falseStart?'Too early! Wait for the ball.':outcome==='anticipation'?`Anticipation: ${Math.round(rt)} ms. Wait for the ball.`:outcome==='timeout'?'No response within 2 seconds.':accuracy?`SAVED! ${Math.round(rt)} ms`:`Goal! Ball: ${finished.ball}. RT: ${Math.round(rt)} ms.`;
+  $('score').textContent=`Main saves: ${rows.filter(r=>r.phase==='main'&&r.accuracy===1).length}`;
+  persistStatus();
+  if(showFeedback)timer=setTimeout(beginTrial,1000);
+}
+function finishBlock(){
+  state='break';renderResults();
+  if(blockIndex===-1){$('message').textContent=`Practice complete. Main block 1 has ${plan[0][0].validity}% matching cues. Take a break, then begin.`;setAdvance('Begin block 1',()=>beginBlock(0));}
+  else if(blockIndex<3){$('message').textContent=`Block ${blockIndex+1} complete. Take a break. Next block: ${plan[blockIndex+1][0].validity}% matching cues. Download your data at any break.`;setAdvance(`Begin block ${blockIndex+2}`,()=>beginBlock(blockIndex+1));}
+  else{state='done';$('progress').textContent='Experiment complete · 80 main trials attempted';$('message').textContent='All four blocks complete. Download your CSV and review the results below.';$('advance').disabled=true;$('advance').textContent='Complete';}
+}
+function pauseSession(){
+  if(['waiting','cue','target'].includes(state)){finishTrial('interrupted',null,null,false);}
+  else if(!['feedback','release'].includes(state))return;
+  clearPending();held.clear();state='paused';resetScene();renderResults();
+  $('message').textContent='Paused: this page lost focus. Any active trial was logged as interrupted and will not be repeated. Return here, then resume.';
+  setAdvance('Resume',beginTrial);
+}
+$('advance').addEventListener('click',()=>{const action=resumeAction;$('advance').blur();if(action)action();});
+resumeAction=startSession;
+document.addEventListener('keydown',e=>{
+  const key=e.key.toLowerCase();if(key!=='f'&&key!=='j')return;
+  if(state==='idle'||state==='break'||state==='done'||state==='paused')return;
+  e.preventDefault();if(e.repeat||held.has(key))return;held.add(key);
+  const response=key==='f'?'left':'right';
+  if(state==='waiting'||state==='cue')finishTrial('false_start',response);
+  else if(state==='target'){const rt=performance.now()-targetOnset;if(rt>=DEADLINE)finishTrial('timeout');else finishTrial(rt<MIN_RT?'anticipation':'response',response,rt);}
+});
+document.addEventListener('keyup',e=>{held.delete(e.key.toLowerCase());if(state==='release'&&!held.size)beginTrial();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseSession();});
+window.addEventListener('blur',pauseSession);
+window.addEventListener('beforeunload',e=>{if(rows.length){e.preventDefault();e.returnValue='';}});
+function stats(data){const eligible=data.filter(r=>!r.interrupted),good=eligible.filter(r=>r.accuracy===1);return{attempted:data.length,n:eligible.length,good:good.length,rt:mean(good.map(r=>r.rt)),accuracy:eligible.length?100*good.length/eligible.length:null,early:eligible.filter(r=>r.anticipation).length,timeout:eligible.filter(r=>r.outcome==='timeout').length,interrupted:data.filter(r=>r.interrupted).length};}
+function costs(data){const match=stats(data.filter(r=>r.congruency==='matching')),mislead=stats(data.filter(r=>r.congruency==='misleading'));return{rt:match.rt!==null&&mislead.rt!==null?mislead.rt-match.rt:null,accuracy:match.accuracy!==null&&mislead.accuracy!==null?match.accuracy-mislead.accuracy:null};}
+function table(headers,data){return'<table><thead><tr>'+headers.map(h=>`<th>${h}</th>`).join('')+'</tr></thead><tbody>'+data.map(row=>'<tr>'+row.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('')+'</tbody></table>';}
+function chart(id,series,unit,percent=false){
+  const colors=['#a6ed86','#ffb86c'],W=440,H=240,L=52,R=20,T=24,B=48,vals=series.flatMap(s=>s.values).filter(v=>v!==null);
+  let lo=Math.min(0,...vals),hi=percent?100:Math.max(0,...vals);if(hi===lo)hi=lo+1;
+  if(!percent){const pad=(hi-lo)*.12;hi+=pad;if(lo<0)lo-=pad;}
+  const x=i=>L+i*(W-L-R)/3,y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${id==='rtChart'?'Correct reaction times':id==='accuracyChart'?'Save accuracy':id==='costChart'?'Congruency reaction time cost':'Congruency accuracy cost'} by block"><text x="8" y="15" fill="#b9d3df" font-size="11">${unit}</text>`;
+  for(let i=0;i<5;i++){const v=lo+(hi-lo)*i/4,yy=y(v);svg+=`<path d="M${L} ${yy}H${W-R}" stroke="#2d4554"/><text x="${L-6}" y="${yy+4}" text-anchor="end" fill="#b9d3df" font-size="10">${Math.round(v)}</text>`;}
+  for(let i=0;i<4;i++)svg+=`<text x="${x(i)}" y="${H-25}" text-anchor="middle" fill="#b9d3df" font-size="11">B${i+1} · ${plan[i][0].validity}%</text>`;
+  series.forEach((s,k)=>{let previous=null;s.values.forEach((v,i)=>{if(v===null){previous=null;return;}if(previous!==null)svg+=`<path d="M${x(i-1)} ${y(previous)}L${x(i)} ${y(v)}" fill="none" stroke="${colors[k]}" stroke-width="2"/>`;svg+=`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${colors[k]}"><title>Block ${i+1}: ${v.toFixed(1)} ${unit}</title></circle>`;previous=v;});svg+=`<text x="${L+k*165}" y="${H-6}" fill="${colors[k]}" font-size="11">${s.name}</text>`;});
+  if(!vals.length)svg+=`<text x="245" y="105" text-anchor="middle" fill="#b9d3df" font-size="12">No estimates yet</text>`;
+  $(id).innerHTML=svg+'</svg>';
+}
+function renderResults(){
+  const main=rows.filter(r=>r.phase==='main');if(!main.length)return;
+  $('results').hidden=false;
+  $('resultNote').textContent=`${state==='done'||(blockIndex===3&&index===20)?'Completed':'Partial'} session · Order ${session.order} · ${main.length}/80 main trials attempted. Dashes indicate insufficient data. Smaller RT and larger save accuracy indicate better performance. Lines are descriptive, with no uncertainty estimates.`;
+  const byBlock=plan.map((_,i)=>main.filter(r=>r.block===i+1));
+  const blockRows=byBlock.map((rs,i)=>{const s=stats(rs),c=costs(rs);return[i+1,plan[i][0].validity+'%',s.attempted+'/20',s.n,s.good,rounded(s.rt),rounded(s.accuracy),s.early,s.timeout,s.interrupted,rounded(c.rt),rounded(c.accuracy)];});
+  $('blockTable').innerHTML=table(['Block','Validity','Attempted','Eligible','Saves / RT n','RT ms','Save %','Early','Timeout','Interrupted','RT cost ms','Accuracy cost pp'],blockRows);
+  const cells=[];for(let b=1;b<=4;b++)for(const soa of [100,400])for(const congruency of ['matching','misleading']){const s=stats(main.filter(r=>r.block===b&&r.soa===soa&&r.congruency===congruency));cells.push([b,plan[b-1][0].validity+'%',soa,congruency,s.n,s.good,rounded(s.rt),rounded(s.accuracy),s.early,s.interrupted]);}
+  $('cellTable').innerHTML=table(['Block','Validity','SOA ms','Cue','Eligible','RT n','RT ms','Save %','Early','Interrupted'],cells);
+  const learning=[];for(const validity of [50,75]){const early=main.filter(r=>r.validity===validity&&r.block<=2),late=main.filter(r=>r.validity===validity&&r.block>=3),e=costs(early),l=costs(late);learning.push([validity+'%',early.length+'/20',late.length+'/20',rounded(e.rt),rounded(l.rt),rounded(e.rt!==null&&l.rt!==null?e.rt-l.rt:null),rounded(e.accuracy),rounded(l.accuracy),rounded(e.accuracy!==null&&l.accuracy!==null?e.accuracy-l.accuracy:null)]);}
+  $('learningTable').innerHTML=table(['Validity','Early attempted','Late attempted','Early RT cost','Late RT cost','RT cost reduction ms','Early acc. cost','Late acc. cost','Acc. cost reduction pp'],learning);
+  chart('rtChart',['matching','misleading'].map(name=>({name,values:byBlock.map(rs=>stats(rs.filter(r=>r.congruency===name)).rt)})),'ms');
+  chart('accuracyChart',['matching','misleading'].map(name=>({name,values:byBlock.map(rs=>stats(rs.filter(r=>r.congruency===name)).accuracy)})),'%',true);
+  chart('costChart',[{name:'Misleading − matching',values:byBlock.map(rs=>costs(rs).rt)}],'ms');
+  chart('accCostChart',[{name:'Matching − misleading',values:byBlock.map(rs=>costs(rs).accuracy)}],'percentage points');
+}
+const CSV_FIELDS=['version','session_id','session_started_utc','seed','order','order_assignment','record_type','phase','block','trial','main_trial','cue_validity_percent','lean_direction','ball_direction','congruency','soa_ms','actual_soa_ms','foreperiod_ms','cue_onset_ms','target_onset_ms','response','rt_ms','direction_correct','accuracy','anticipation','false_start','interrupted','outcome','response_from_cue_ms','recorded_utc','min_rt_ms','response_deadline_ms'];
+function csvCell(v){if(v===null||v===undefined)return'';const s=typeof v==='number'&&!Number.isInteger(v)?v.toFixed(3):String(v);return /[",\n\r]/.test(s)?'"'+s.replaceAll('"','""')+'"':s;}
+function csvText(){
+  const records=[...rows.map(r=>({...r,record_type:'observed'})),...plan.flat().map(r=>({...r,record_type:'planned'}))];
+  const values=r=>[VERSION,session.id,session.started,session.seed,session.order,session.assignment,r.record_type,r.phase,r.block,r.trial,r.main_trial,r.validity,r.lean,r.ball,r.congruency,r.soa,r.actual_soa,r.foreperiod,r.cue_onset,r.target_onset,r.response,r.rt,r.direction_correct,r.accuracy,r.anticipation,r.false_start,r.interrupted,r.outcome,r.response_from_cue,r.recorded,MIN_RT,DEADLINE];
+  return CSV_FIELDS.join(',')+'\r\n'+records.map(r=>values(r).map(csvCell).join(',')).join('\r\n')+'\r\n';
+}
+$('export').addEventListener('click',()=>{
+  if(!rows.length)return;
+  const url=URL.createObjectURL(new Blob([csvText()],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
+  a.href=url;a.download=`penalty-${session.id}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $('saveStatus').textContent=`CSV download requested (${rows.length} observed rows plus 80 planned rows). Check your Downloads folder. Data remain available here.`;
+});
+</script>
+</body>
+</html>

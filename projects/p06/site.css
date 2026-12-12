@@ -1,0 +1,18 @@
+@font-face{font-family:Barlow;src:url(fonts/barlow-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:Barlow;src:url(fonts/barlow-latin-600-normal.woff2);font-weight:600}
+*{box-sizing:border-box}
+body{margin:0;background:#050506;color:#F2EEE3;font:400 17px/1.55 Barlow,system-ui,sans-serif}
+header,main{max-width:860px;margin:0 auto;padding:16px 20px}
+header{display:flex;flex-wrap:wrap;gap:6px 20px;border-bottom:1px solid #3a3325}
+a{color:#F0CE86;text-underline-offset:3px}
+h1,h2{font-family:"Cormorant Garamond",Garamond,Georgia,serif;line-height:1.15;margin:1.4em 0 .4em}
+h1{font-size:42px;margin-top:.6em}h2{font-size:29px}
+p,li{max-width:66ch}.dim{color:#A7A296;font-size:15px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #2c281f;vertical-align:top}
+.scroll{overflow-x:auto}
+button,.file{font:600 15px Barlow,system-ui,sans-serif;background:#C8A35B;color:#0C0A06;border:0;border-radius:4px;padding:11px 16px;cursor:pointer;margin:0 8px 8px 0}
+button:disabled{opacity:.4;cursor:default}
+canvas{display:block;width:100%;background:#0b0f14;border-radius:6px;touch-action:manipulation}
+figure{margin:1em 0}figcaption{color:#A7A296;font-size:15px}
+:focus-visible{outline:2px solid #F0CE86;outline-offset:2px}

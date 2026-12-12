@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Research notes · Museum of Unreliable Memories</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header class="masthead"><a class="brand" href="index.html"><span class="brand-mark"
+                aria-hidden="true">M</span><span>THE MUSEUM OF<br>UNRELIABLE MEMORIES</span></a><a class="quiet-link"
+            href="index.html">Enter the museum</a></header>
+    <main class="document">
+        <p class="eyebrow">PSYCH 302</p>
+        <h1>Can a witness change<br>what you <em>remember?</em></h1>
+        <p>This game is a classroom prototype about memory and post-event information. Players inspect a gallery, read a
+            fictional visitor's account, and reconstruct eight details. These notes reveal the experimental
+            manipulation; first-time participants should read them after playing.</p>
+        <h2>The concept</h2>
+        <p>The proposed study asks whether the content of a witness account affects subsequent reports of a scene. In a
+            classic experiment, Loftus and Palmer found that wording used after a filmed accident affected later
+            reports, including reports of absent broken glass. This museum task is an original adaptation of that
+            general question, not a replication or a validated psychological test. <a
+                href="https://web.stanford.edu/class/psych205/papers/Loftus-Palmer-1974.pdf" target="_blank"
+                rel="noopener">Read the original paper (1974)</a>.</p>
+        <div class="note">
+            <p><strong>Research question:</strong> Does reading misleading information after viewing a museum scene
+                increase selection of the suggested incorrect details compared with reading accurate or neutral
+                information?</p>
+            <p><strong>Hypothesis:</strong> Players in the misleading condition will select more target lures and
+                correctly identify fewer target details than players in the neutral condition. The accurate condition
+                may support correct recall. These are predictions to test, not guaranteed outcomes.</p>
+        </div>
+        <h2>Variables</h2>
+        <div class="research-grid">
+            <article>
+                <h3>Independent variable</h3>
+                <p>Witness account type, randomly assigned once per session: <strong>accurate</strong>,
+                    <strong>misleading</strong>, or <strong>neutral</strong>. This is a between-participants design:
+                    each first-time participant experiences one condition.</p>
+            </article>
+            <article>
+                <h3>Primary outcome</h3>
+                <p><strong>Target lure selection rate:</strong> how many of four predefined incorrect alternatives the
+                    player chooses, divided by four. The same lures are scored in all conditions so the groups can be
+                    compared.</p>
+            </article>
+            <article>
+                <h3>Secondary outcomes</h3>
+                <p>Accuracy across all eight items, target accuracy (four items), control accuracy (four items), average
+                    confidence (0–100%), and time from question display to submission in milliseconds.</p>
+            </article>
+            <article>
+                <h3>Held constant</h3>
+                <p>The scene, 35-second observation period, 20-second witness period, eight questions, answer choices,
+                    and confidence scale. Question order and answer order are shuffled for every session.</p>
+            </article>
+        </div>
+        <h2>What changes in the statement?</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Target detail</th>
+                        <th>Original / accurate account</th>
+                        <th>Misleading account</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Vase</td>
+                        <td>Blue</td>
+                        <td>Amber</td>
+                    </tr>
+                    <tr>
+                        <td>Statue</td>
+                        <td>Owl</td>
+                        <td>Cat</td>
+                    </tr>
+                    <tr>
+                        <td>Painting</td>
+                        <td>Crescent moon</td>
+                        <td>Sun</td>
+                    </tr>
+                    <tr>
+                        <td>Bench</td>
+                        <td>Brass key</td>
+                        <td>Book</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <p>The neutral account describes the visitor's experience without discussing any tested detail. Four control
+            items ask about the clock (8:20), number of framed pictures (two), rope color (red), and plant position
+            (right). No witness account mentions these control answers.</p>
+        <h2>A participant's journey</h2>
+        <ol>
+            <li><strong>Introduction:</strong> the player agrees to the voluntary classroom activity. No name, email, or
+                demographic information is requested.</li>
+            <li><strong>Observation, 35 seconds:</strong> the original gallery is shown. The opening illustration
+                depicts a different room and does not expose the tested details.</li>
+            <li><strong>Witness account, 20 seconds:</strong> one of three accounts is presented; the gallery is no
+                longer visible.</li>
+            <li><strong>Reconstruction:</strong> eight questions in a random order. Players select an answer, including
+                an “I don't remember” option, and explicitly choose a confidence rating. No accuracy feedback is given
+                until all questions are submitted.</li>
+            <li><strong>Debrief:</strong> the condition, manipulation, original answers, and purpose are disclosed.
+                Players can download, save, or discard their results.</li>
+        </ol>
+        <h2>Collecting and analyzing data</h2>
+        <p>Use one first-time session per participant. A session ID identifies a playthrough, not a person; the software
+            cannot detect someone returning. Test the interface separately before recruiting your actual sample, and
+            decide on your sample size and exclusion rules in advance with your instructor.</p>
+        <p>Each CSV row represents one question. Group rows by <code>session_id</code> first, calculate
+            participant-level scores, and then compare those scores by <code>condition</code>. Eight rows from one
+            participant are not eight independent participants. Random assignment does not guarantee equal group sizes.
+        </p>
+        <ul>
+            <li><strong>Primary plot:</strong> mean participant target lure selection rate for each witness condition,
+                with individual participant values shown.</li>
+            <li><strong>Secondary plots:</strong> target accuracy by condition; confidence versus accuracy; control
+                accuracy by condition as a check for broad performance differences.</li>
+            <li><strong>Interpretation:</strong> choosing a suggested alternative is consistent with influence from the
+                account, but could also reflect guessing, source confusion, or reliance on the witness. This design
+                cannot establish that the original memory trace was altered.</li>
+        </ul>
+        <h2>Practical limits and class use</h2>
+        <p>The task has just one scene and four target items, so findings should not be generalized broadly. The
+            conditions are similar in length but are not formally matched or validated. Reading speed, display size,
+            vision, prior knowledge, and interruptions may affect performance. Keep the device setup consistent where
+            possible.</p>
+        <p>The gallery includes a descriptive alternative for screen readers. That provides a textual encoding
+            experience rather than the same visual task; plan and document accommodations before collecting data. Mobile
+            screens may make small details harder to inspect.</p>
+        <p>Timers continue when a tab is hidden. Exports include actual phase duration, tab-hidden events, hidden
+            duration, and the starting viewport dimensions. Review interruptions and timing deviations using your
+            predeclared rules. Question response time includes both choosing an answer and rating confidence; it is not
+            a pure reaction-time measure.</p>
+        <p>The game intentionally withholds the exact manipulation until the debrief. Before collecting classmates'
+            data, check your instructor's requirements for consent, disclosure, and classroom research. The built-in
+            participation checkbox is a prototype interface, not institutional research approval. The activity is not a
+            clinical assessment.</p>
+        <h2>Data and privacy</h2>
+        <p>There is no server-side collection, analytics, or automatic saving. Answers initially exist only in the open
+            tab. “Save in this browser” stores a session in local storage on the current browser and origin. “Export
+            saved sessions” combines only sessions explicitly saved there; it does not collect data from other devices.
+            Downloaded files persist until you delete them yourself.</p>
+        <p>“Remove this saved session” removes the current session from browser storage. Clearing site data in browser
+            settings removes the whole saved dataset. Changing the Live Server port or switching between a file URL and
+            localhost uses a different storage origin. Export data before changing your setup.</p>
+        <h2>Reference</h2>
+        <p>Loftus, E. F., &amp; Palmer, J. C. (1974). Reconstruction of automobile destruction: An example of the
+            interaction between language and memory. <em>Journal of Verbal Learning and Verbal Behavior, 13</em>(5),
+            585–589. <a href="https://doi.org/10.1016/S0022-5371(74)80011-3" target="_blank"
+                rel="noopener">https://doi.org/10.1016/S0022-5371(74)80011-3</a></p>
+        <div class="actions"><a class="primary" href="index.html">Enter the museum</a></div>
+    </main>
+    <footer class="site-footer"><span>The Museum of Unreliable Memories</span><span>RESEARCH NOTES · VERSION 1.0</span>
+    </footer>
+</body>
+
+</html>

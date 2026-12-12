@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Data and course</title><link rel="stylesheet" href="site.css"></head><body>
+<header><a href="index.html">Solar Arcade</a><a href="lab.html">Lab</a><a href="play.html#twin">Gemelo</a></header>
+<main>
+<h1>What this has to do with the course</h1>
+<p>The course turns questions about the mind into tasks, data and code. This site puts those pieces in one place.</p>
+<div class="scroll"><table><tr><th>Part of the site<th>Psychology idea<th>Course method</tr>
+<tr><td><a href="index.html">Solar system and painting</a><td>Attention: what gets selected when a lot is on the screen<td>Interactive code
+<tr><td><a href="arcade.html">11 quiz games</a><td>Testing yourself gives feedback about what you do not know yet<td>Week 9: build a game, log data, test a guess
+<tr><td><a href="lab.html">Bidin' Time lab</a><td>Attentional capture: amount against unpredictability<td>Weeks 2 to 7: reaction time, conditions, controls
+<tr><td><a href="play.html#twin">Gemelo twin</a><td>Self report and training load as signals about readiness<td>Week 3: self report; data display</table></div>
+<p class="dim">Gemelo shows a model built from what you log. It is not a medical measure and it has not been validated.</p>
+<h2>The 2 by 2 experiment</h2><div id="w10"></div>
+<h2>My data this term</h2><p class="dim">One participant: me. Every number is computed from a CSV in the repository by analyze.py.</p><div id="tables" class="scroll"></div>
+<h2>Athlete data</h2><p><a href="twin/index.html?sample">Open Gemelo with a sample athlete</a> (invented data), or load your own Strava activities.csv there. The file stays in your browser.</p>
+<h2>Use of AI</h2><p>Claude wrote the code and the questions for the games, the twin, the solar system, the lab and this site. The ideas and design choices are the student's own.</p>
+</main><script src="data.js"></script><script src="analysis.js"></script><script>
+(function(){
+var t=document.getElementById("tables"),h="<table><tr><th>Week<th>Condition<th>Usable n<th>Mean (SD)</tr>";
+function row(w,c,s){h+="<tr><td>"+w+"<td>"+c+"<td>"+s.n+"<td>"+(s.mean?Math.round(s.mean)+" ms ("+Math.round(s.sd)+")":"")+"</tr>";}
+row("2, reaction time","all",DATA.week2);Object.keys(DATA.week5).forEach(function(c){row("5, choice task",c,DATA.week5[c]);});Object.keys(DATA.week7).forEach(function(c){row("7, Stroop",c,DATA.week7[c]);});
+h+="</table><table><tr><th>Week 9, Math Shootout<th>Kicks<th>Goals</tr>";Object.keys(DATA.week9).forEach(function(c){h+="<tr><td>"+c+"<td>"+DATA.week9[c].kicks+"<td>"+DATA.week9[c].goals+"</tr>";});t.innerHTML=h+"</table>";
+document.getElementById("w10").innerHTML=DATA.week10?report(analyse(DATA.week10)):"<p>Not collected yet. <a href='lab.html'>Run it in the lab.</a></p>";
+})();
+</script></body></html>

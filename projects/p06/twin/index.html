@@ -1,0 +1,1974 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Gemelo</title>
+<meta name="theme-color" content="#0A0E18">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Chakra+Petch:wght@600;700&display=swap">
+<style>
+/* Layout: one column, like a game HUD. Rating and avatar on top, then muscle flags, status bars, tips, today's goals, logs, check in, setup. One dark look by choice. */
+:root {
+  color-scheme: dark;
+  --bg: #0A0E18; --panel: #121829; --panel2: #19213A; --line: #27325A; --ink: #EAF0FF; --muted: #96A3C7; --chip: #1D2646;
+  --accent: #37E0D0; --accent-ink: #041A18; --good: #3DE08A; --warn: #FFB020; --bad: #FF4D5E;
+  --head: "Chakra Petch", "Trebuchet MS", "Segoe UI", sans-serif; --body: "Barlow", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.4; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3, p, ul { margin: 0; }
+.wrap { max-width: 540px; margin: 0 auto; padding-block: 14px 36px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 12px; }
+
+.top { display: flex; align-items: center; gap: 12px; }
+.top .tl { min-width: 0; margin-right: auto; }
+.eyebrow { font: 600 12px var(--head); letter-spacing: .16em; color: var(--muted); text-transform: uppercase; }
+h1 { font: 700 1.7rem/1.1 var(--head); overflow-wrap: anywhere; }
+.state { font: 600 .95rem var(--head); color: var(--aura, var(--accent)); letter-spacing: .04em; }
+.ovr { position: relative; width: 84px; height: 84px; flex: none; display: grid; place-items: center; text-align: center; }
+.ovr svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ovr-bg { fill: var(--panel); stroke: var(--line); stroke-width: 7; }
+.ovr-fg { fill: none; stroke: var(--aura, var(--accent)); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 213.6; stroke-dashoffset: 213.6; transition: stroke-dashoffset .6s ease, stroke .4s; }
+.ovr b { position: relative; font: 700 1.9rem/1 var(--head); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.ovr span { position: absolute; bottom: 15px; left: 0; right: 0; font: 600 8.5px var(--head); letter-spacing: .18em; color: var(--muted); }
+
+.stage { position: relative; border-radius: 20px; border: 1px solid var(--line); overflow: hidden; background: radial-gradient(ellipse 70% 46% at 50% 44%, color-mix(in srgb, var(--aura, var(--accent)) 26%, transparent), transparent 72%), linear-gradient(180deg, #111934, #0C1122 70%, #0A0E18); }
+#av { position: relative; display: block; width: 100%; height: min(58vh, 520px); min-height: 340px; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#av:active { cursor: grabbing; }
+.flip { position: absolute; right: 10px; top: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 7px 14px; font: 600 13px var(--head); letter-spacing: .06em; }
+.flip.alert::after { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); margin-left: 7px; vertical-align: 1px; }
+.sync { position: absolute; left: 12px; top: 14px; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.viewtag { position: absolute; left: 12px; bottom: 10px; font: 600 11px var(--head); letter-spacing: .16em; color: var(--muted); }
+.tune { position: absolute; right: 10px; bottom: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; font: 600 12px var(--head); letter-spacing: .06em; }
+#bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.scenebtn { position: absolute; right: 10px; bottom: 44px; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; font: 600 12px var(--head); letter-spacing: .06em; }
+.scenebtn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.stage.scened .sync, .stage.scened .viewtag { background: rgba(10, 14, 24, .66); color: #DCE3F7; padding: 2px 9px; border-radius: 99px; }
+.stage.scened .sync { left: 8px; top: 11px; }
+.stage.scened .viewtag { left: 8px; bottom: 8px; }
+.scenes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.scn { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 4px 6px; display: flex; flex-direction: column; gap: 3px; min-width: 0; text-align: center; }
+.scn canvas, .scn i { display: block; width: 100%; aspect-ratio: 1; border-radius: 8px; background: radial-gradient(ellipse 70% 52% at 50% 50%, color-mix(in srgb, var(--aura, var(--accent)) 34%, transparent), transparent 74%), linear-gradient(180deg, #111934, #0A0E18); }
+.scn small { font: 600 9.5px var(--head); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.scn b { font: 600 12px/1.15 var(--head); overflow-wrap: anywhere; }
+.scn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.scenes .note { grid-column: 1 / -1; font-size: 13px; min-height: 4.2em; }
+@media (max-width: 370px) { .scenes { gap: 6px; } .scn { padding: 3px 3px 5px; } .scn small { font-size: 8.5px; letter-spacing: .02em; } .scn b { font-size: 11.5px; } }
+.fx { position: absolute; left: 10px; top: 38px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; list-style: none; padding: 0; margin: 0; pointer-events: none; }
+.fx li { font: 600 11.5px var(--head); letter-spacing: .04em; background: rgba(10, 14, 24, .74); border: 1px solid var(--warn); color: var(--warn); border-radius: 99px; padding: 3px 9px; }
+.fx li.bad { border-color: var(--bad); color: var(--bad); }
+@media (max-width: 380px) { .fx { gap: 4px; } .fx li { font-size: 10.5px; padding: 2px 8px; } }
+
+.flags { display: flex; flex-wrap: wrap; gap: 6px; }
+.flag { border: 1px solid var(--line); background: var(--panel); border-radius: 99px; padding: 6px 12px; font-weight: 600; font-size: 13.5px; display: inline-flex; align-items: center; gap: 7px; }
+.flag i { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); }
+.flag.bad i { background: var(--bad); }
+.flag.calm { color: var(--muted); }
+.flag.calm i { background: var(--good); }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+h2 { font: 700 1.05rem/1.2 var(--head); letter-spacing: .05em; text-transform: uppercase; }
+h3 { font: 700 1.15rem/1.2 var(--head); }
+.sub { color: var(--muted); font-size: 14px; }
+.pill { display: inline-block; border-radius: 99px; padding: 2px 10px; font: 600 12px var(--head); letter-spacing: .06em; text-transform: uppercase; background: var(--chip); }
+.pill.warn { background: var(--warn); color: #2B1D00; } .pill.bad { background: var(--bad); color: #2B0006; } .pill.ok { background: var(--good); color: #04220F; }
+.mhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mhead h3 { margin-right: auto; }
+.why { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 12px; padding: 10px 14px; font: 700 14px var(--head); letter-spacing: .03em; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn.small { padding: 7px 11px; font-size: 13px; }
+.btn:disabled { opacity: .45; cursor: default; }
+
+.bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bar { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 9px 10px; min-width: 0; }
+.bar span { display: block; font: 600 10.5px var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.bar b { display: block; font: 700 1.15rem/1.2 var(--head); font-variant-numeric: tabular-nums; }
+.bar i { display: block; height: 5px; border-radius: 99px; background: var(--chip); margin-top: 5px; overflow: hidden; }
+.bar i u { display: block; height: 100%; border-radius: 99px; background: var(--good); transition: width .5s ease; }
+.bar.mid i u { background: var(--warn); } .bar.low i u { background: var(--bad); }
+
+.tips { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tip { background: var(--panel2); border-radius: 14px; padding: 11px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; }
+.tip b { font: 700 1rem var(--head); }
+.tip p { grid-column: 1; font-size: 14.5px; color: #CDD6F2; }
+.tip .btn { grid-column: 2; grid-row: 1 / span 2; }
+.tip.bad { box-shadow: inset 0 0 0 1px var(--bad); } .tip.warn { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 60%, transparent); }
+
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile { background: var(--panel2); border-radius: 14px; padding: 10px; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 10px; align-items: center; min-width: 0; }
+.ring { width: 44px; height: 44px; position: relative; display: grid; place-items: center; color: var(--tc, var(--accent)); }
+.ring svg.r { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring .rb { fill: none; stroke: var(--chip); stroke-width: 4; } .ring .rf { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 113.1; transition: stroke-dashoffset .4s ease; }
+.ring svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tile .tn { font: 600 11px var(--head); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.tile .tv { font: 700 1.05rem/1.15 var(--head); font-variant-numeric: tabular-nums; }
+.tile .tv small { font: 500 12.5px var(--body); color: var(--muted); }
+.tile .pm { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pm button { background: var(--chip); border: 0; border-radius: 10px; min-height: 36px; font: 700 1.1rem/1 var(--head); }
+.pm button:active { background: var(--line); }
+.vits { display: flex; flex-wrap: wrap; gap: 6px; }
+.vit { border: 1px solid var(--line); background: transparent; border-radius: 99px; padding: 7px 12px; font-weight: 600; font-size: 14px; }
+.vit[aria-pressed="true"] { background: var(--good); color: #04220F; border-color: var(--good); }
+
+.lab { font: 600 11px var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.ch { border: 1px solid var(--line); background: transparent; border-radius: 10px; padding: 8px 11px; font-weight: 600; font-size: 14px; }
+.ch[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.loglist { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; }
+.loglist li { display: flex; align-items: center; gap: 8px; background: var(--panel2); border-radius: 10px; padding: 7px 8px 7px 11px; }
+.loglist li span { margin-right: auto; min-width: 0; }
+.loglist button { background: transparent; border: 0; color: var(--muted); font-size: 18px; line-height: 1; padding: 4px 8px; }
+.loglist .mini { border: 1px solid var(--line); border-radius: 99px; font-size: 12px; font-weight: 600; padding: 5px 9px; white-space: nowrap; }
+.loglist .mini[aria-pressed="true"] { background: var(--good); color: #04220F; border-color: var(--good); }
+.sl { display: grid; grid-template-columns: 84px minmax(0, 1fr) 86px; gap: 10px; align-items: center; font-size: 14.5px; font-weight: 600; }
+.sl output { color: var(--muted); font-weight: 500; font-size: 13px; text-align: right; }
+input[type="range"] { width: 100%; accent-color: var(--accent); min-width: 0; }
+.ai { white-space: pre-wrap; font-size: 15px; background: var(--panel2); border-radius: 12px; padding: 12px; min-height: 2.6em; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 96px; }
+.wk { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; font: 600 10.5px var(--head); color: var(--muted); letter-spacing: .08em; }
+.wk i { display: block; width: 100%; border-radius: 6px 6px 3px 3px; background: var(--chip); min-height: 3px; }
+.wk b { font: 700 12px var(--head); color: var(--ink); }
+details.card > summary { font: 700 1.05rem/1.2 var(--head); letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }
+.sw { display: flex; flex-wrap: wrap; gap: 8px; }
+.sw button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); padding: 0; }
+.sw button[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field input, .field textarea { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; width: 100%; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.grp { display: flex; flex-direction: column; gap: 6px; }
+.note { font-size: 12.5px; color: var(--muted); }
+.note a { color: var(--accent); }
+.stk { display: flex; flex-direction: column; gap: 10px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pic { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+.pic:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.shotrow { display: flex; align-items: center; gap: 10px; }
+.shot { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; border: 1px solid var(--line); background: var(--panel2); }
+#foodMsg:empty { display: none; }
+.scan { display: block; height: 4px; border-radius: 99px; background: var(--chip); overflow: hidden; }
+.scan::after { content: ""; display: block; width: 40%; height: 100%; border-radius: 99px; background: var(--accent); animation: scan 1.1s ease-in-out infinite alternate; }
+@keyframes scan { to { transform: translateX(150%); } }
+.plate { background: var(--panel2); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow-wrap: anywhere; scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.plate h3 { min-width: 0; overflow-wrap: anywhere; }
+.plate .pill { white-space: nowrap; }
+.items { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
+.items li { display: flex; gap: 10px; justify-content: space-between; }
+.items li span { min-width: 0; overflow-wrap: anywhere; }
+.items li b { font-weight: 600; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mac { font-size: 14px; color: var(--muted); }
+.mac b { color: var(--ink); font: 700 14px var(--head); font-variant-numeric: tabular-nums; }
+.nut { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.nut li { display: grid; grid-template-columns: minmax(0, 1fr) auto 42px; gap: 3px 8px; align-items: baseline; font-size: 14.5px; }
+.nut b { font: 700 14.5px var(--head); font-variant-numeric: tabular-nums; }
+.nut em { font-style: normal; color: var(--muted); font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.nut i { grid-column: 1 / -1; display: block; height: 7px; border-radius: 99px; background: var(--chip); overflow: hidden; }
+.nut i u { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.nut li.full i u { background: var(--good); } .nut li.calm i u { background: var(--muted); } .nut li.warn i u { background: var(--warn); } .nut li.bad i u { background: var(--bad); }
+.nut li.warn em { color: var(--warn); } .nut li.bad em { color: var(--bad); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-width: 0; border: 1px solid color-mix(in srgb, var(--warn) 65%, transparent); border-radius: 99px; padding: 3px 10px; font-size: 13px; font-weight: 600; }
+.chips.ok .chip { border-color: color-mix(in srgb, var(--good) 65%, transparent); }
+.verdict { font-size: 15.5px; font-weight: 500; }
+.flist { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.flist > li { display: flex; flex-direction: column; gap: 6px; }
+.frow { display: flex; align-items: center; gap: 8px; background: var(--panel2); border-radius: 10px; padding: 7px 8px 7px 11px; }
+.fl { background: transparent; border: 0; text-align: left; margin-right: auto; padding: 2px 0; min-width: 0; display: flex; flex-direction: column; font-size: 14.5px; line-height: 1.3; }
+.fl b { font-weight: 600; overflow-wrap: anywhere; }
+.fl small { color: var(--muted); font-size: 12.5px; }
+.fl[aria-expanded="true"] b { color: var(--accent); }
+.fdel { background: transparent; border: 0; color: var(--muted); font-size: 18px; line-height: 1; padding: 4px 8px; }
+.pickrow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.pickrow select { background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 7px 12px; font-weight: 600; font-size: 13.5px; max-width: 100%; }
+select:focus-visible, canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#av:focus-visible { outline-offset: -5px; border-radius: 19px; }
+.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 5px; font-size: 14.5px; }
+.checks { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 14.5px; }
+.checks li { padding-left: 15px; position: relative; }
+.checks li::before { content: ""; position: absolute; left: 0; top: .5em; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+.alertbox { border: 1px solid var(--bad); border-radius: 12px; padding: 9px 11px; font-size: 14.5px; }
+.lesson { border-left: 3px solid var(--accent); padding-left: 10px; }
+.checks.todo li::before { background: var(--accent); }
+.why b { font-weight: 600; }
+#jrMsg:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .scan::after { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="tl"><p class="eyebrow" id="dateline"></p><h1 id="who">Gemelo</h1><p class="state" id="stateWord"></p></div>
+    <div class="ovr" id="ovr" role="img" aria-label="Readiness score"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="ovr-bg" cx="40" cy="40" r="34"/><circle class="ovr-fg" id="ovrArc" cx="40" cy="40" r="34"/></svg><b id="ovrNum">0</b><span>READY</span></div>
+  </header>
+
+  <section class="stage" id="stage">
+    <canvas id="bg" aria-hidden="true"></canvas>
+    <canvas id="av" role="img" aria-label="Your 3D twin. Drag sideways to spin it." tabindex="0"></canvas>
+    <button class="flip" id="flip" type="button">Back view</button>
+    <p class="sync" id="sync" aria-live="polite">Saved on this device</p>
+    <p class="viewtag" id="viewtag">FRONT</p>
+    <ul class="fx" id="fx" aria-label="Status effects"></ul>
+    <button class="scenebtn" id="sceneBtn" type="button" aria-expanded="false" aria-controls="scenes">Scene</button>
+    <button class="tune" id="tune" type="button">Edit look</button>
+  </section>
+  <div class="scenes" id="scenes" role="group" aria-label="Backdrop scenes" hidden></div>
+
+  <div class="flags" id="flags" aria-label="Muscle flags"></div>
+  <div class="pickrow"><label class="vh" for="pick">Pick a muscle</label><select id="pick"></select><span class="sub">or tap one on your twin</span></div>
+
+  <section class="card" id="musCard" hidden>
+    <div class="mhead"><h3 id="musName"></h3><span class="pill" id="musPill"></span></div>
+    <ul class="why" id="musWhy"></ul>
+    <div class="lab">Which side? Left means your own left.</div>
+    <div class="choices" id="feelSide"></div>
+    <div class="lab">How does it feel?</div>
+    <div class="choices" id="feelKind"></div>
+    <div class="stk" id="feelMore" hidden><div class="lab">How strong?</div><div class="choices" id="feelLvl"></div></div>
+    <div class="stk" id="musHelp" aria-live="polite"></div>
+    <div class="row"><button class="btn small" id="musDone" type="button">I stretched it, 5 min</button><button class="btn ghost small" id="feelClear" type="button" hidden>Clear my report</button><button class="btn ghost small" id="musClose" type="button">Close</button></div>
+  </section>
+
+  <section class="bars" id="bars" aria-label="Status bars"></section>
+
+  <section class="card">
+    <h2>Get right</h2>
+    <ul class="tips" id="tips"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Today</h2>
+    <div class="tiles" id="tiles"></div>
+    <div class="lab">Vitamins and supplements</div>
+    <div class="vits" id="vits"></div>
+  </section>
+
+  <section class="card" id="foodCard" hidden>
+    <h2>Food</h2>
+    <div class="stk" id="foodForm">
+      <p class="sub">Type what you are eating. Claude reads the plate and shows what it covers. Sizes and the name of the spot help.</p>
+      <div class="field"><label class="lab" for="foodIn">What are you eating?</label><textarea id="foodIn" rows="2" maxlength="300" placeholder="Example: chicken wrap, an apple, large iced coffee"></textarea></div>
+      <div class="shotrow" id="foodShotRow" hidden><img class="shot" id="foodShot" alt="Your food photo"><span class="sub">Photo added</span><button class="btn ghost small" id="foodShotX" type="button">Remove photo</button></div>
+      <div class="row"><button class="btn" id="foodGo" type="button">Read my plate</button><label class="btn ghost small pic" id="foodPicBtn" hidden><input class="vh" type="file" id="foodPic" accept="image/jpeg,image/png,image/webp">Add a photo</label></div>
+      <i class="scan" id="foodScan" hidden></i>
+      <p class="sub" id="foodMsg" aria-live="polite"></p>
+    </div>
+    <div class="plate" id="plate" hidden></div>
+    <div class="lab" id="foodLab" hidden>Eaten today</div>
+    <ul class="flist" id="foodList" hidden></ul>
+    <div class="stk" id="foodDay" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>Training log</h2>
+    <div class="row" id="syncRow" hidden><button class="btn small" id="syncBtn" type="button">Sync Strava</button><span class="sub" id="syncNote" aria-live="polite">Pull your last 8 days of workouts from Strava.</span></div>
+    <div class="lab">What did you do?</div>
+    <div class="choices" id="wkTypes"></div>
+    <div class="lab">How hard?</div>
+    <div class="choices" id="wkLevel"></div>
+    <div class="lab">When?</div>
+    <div class="choices" id="wkWhen"></div>
+    <div class="row"><button class="ch" id="wkCool" type="button" aria-pressed="false">I cooled down after</button><button class="btn" id="wkAdd" type="button" disabled>Add workout</button></div>
+    <ul class="loglist" id="wkList"></ul>
+    <div class="lab">Log a stretch</div>
+    <div class="row" id="stRow"></div>
+  </section>
+
+  <section class="card">
+    <h2>Check in</h2>
+    <p class="sub" id="ckSub">Slide each one, then save. It shapes your rating and your avatar's mood.</p>
+    <label class="sl">Energy<input type="range" id="ck-energy" min="1" max="5" step="1" value="3"><output id="ck-energy-o"></output></label>
+    <label class="sl">Mood<input type="range" id="ck-mood" min="1" max="5" step="1" value="3"><output id="ck-mood-o"></output></label>
+    <label class="sl">Stress<input type="range" id="ck-stress" min="1" max="5" step="1" value="3"><output id="ck-stress-o"></output></label>
+    <label class="sl">Spirit<input type="range" id="ck-spirit" min="1" max="5" step="1" value="3"><output id="ck-spirit-o"></output></label>
+    <div class="row"><button class="btn" id="ckSave" type="button">Save check in</button></div>
+  </section>
+
+  <section class="card" id="jrCard" hidden>
+    <h2>Journal</h2>
+    <div class="stk" id="jrForm">
+      <p class="sub">Write what you did today. Claude gives an honest read and your twin shows it. Your words only go to Claude when you tap the button.</p>
+      <div class="field"><label class="lab" for="jrIn">How did today go?</label><textarea id="jrIn" rows="3" maxlength="600" placeholder="Example: watched football on the couch all day, pizza for dinner"></textarea></div>
+      <div class="row"><button class="btn" id="jrGo" type="button">Read my day</button></div>
+      <i class="scan" id="jrScan" hidden></i>
+      <p class="sub" id="jrMsg" aria-live="polite"></p>
+    </div>
+    <div class="plate" id="jrOut" hidden></div>
+    <div class="lab" id="jrLab" hidden>Lessons this week</div>
+    <ul class="why" id="jrLessons" hidden></ul>
+  </section>
+
+  <section class="card" id="aiCard" hidden>
+    <h2>Ask Claude</h2>
+    <p class="sub">Claude reads today's numbers from this page and answers here. General guidance only.</p>
+    <div class="row"><button class="btn small" id="aiMeals" type="button">What should I eat?</button><button class="btn small" id="aiRecover" type="button">Recovery plan for tonight</button><button class="btn small" id="aiTrain" type="button">How should I train tomorrow?</button></div>
+    <div class="ai" id="aiOut" aria-live="polite" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>Last 7 days</h2>
+    <div class="week" id="week"></div>
+    <p id="weekNote"></p>
+    <ul id="weekList"></ul>
+  </section>
+
+  <details class="card" id="setup">
+    <summary>Make it you</summary>
+    <div class="field"><label class="lab" for="pName">Name</label><input id="pName" type="text" maxlength="24" autocomplete="off" placeholder="Your name"></div>
+    <div class="grp"><div class="lab">Skin tone</div><div class="sw" id="pSkin"></div></div>
+    <div class="grp"><div class="lab">Hair</div><div class="choices" id="pHair"></div></div>
+    <div class="grp"><div class="lab">Facial hair</div><div class="choices" id="pBeard"></div></div>
+    <div class="grp"><div class="lab">Build</div><div class="choices" id="pBuild"></div></div>
+    <div class="grp"><div class="lab">Kit colour</div><div class="sw" id="pKit"></div></div>
+    <div class="grp"><div class="lab">Daily targets</div><div class="grid2" id="pTargets"></div></div>
+    <div class="field"><label class="lab" for="pVits">Vitamins and supplements, one per line</label><textarea id="pVits" rows="3"></textarea></div>
+    <div class="field"><label class="lab" for="pGoal">Athletic goal</label><input id="pGoal" type="text" maxlength="120" placeholder="Example: run a half marathon and keep my strength"></div>
+    <div class="field" id="pFoodsField" hidden><label class="lab" for="pFoods">Foods you like or avoid</label><textarea id="pFoods" rows="2" maxlength="300" placeholder="Used by Ask Claude for meal ideas"></textarea></div>
+    <div class="row"><button class="btn ghost small" id="wipe" type="button">Erase all my data</button><button class="btn small" id="wipeYes" type="button" hidden>Yes, erase it</button></div>
+  </details>
+
+  <p class="note">Gemelo means twin in Spanish. What you log is saved in this browser on this device only. Erase all my data clears it. It gives general wellness guidance from what you log. The muscle colours come from a simple model and from what you report, not from a scan. The steps for sore or painful muscles are common first aid from public health pages, not a diagnosis. <span id="aiNote" hidden>Journal reads are Claude's best guess from your words. Food numbers are estimates from your words or photo, not lab values. This page does not keep your photos. They only go to Claude for the read. </span>Daily values are the ones on Canadian food labels. It is not medical advice. Sharp pain, swelling or pain that lasts is a reason to see a physio or doctor.</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  var H = 3600e3, DAY = 864e5;
+  var DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function dkey(t) { var d = new Date(t); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function sod(t) { var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  function whenWord(t, now) { var n = Math.round((sod(now) - sod(t)) / DAY), d = new Date(t); return n <= 0 ? "today" : n === 1 ? "yesterday" : n < 7 ? "on " + DOW[d.getDay()] : "on " + d.getDate() + " " + MON[d.getMonth()]; }
+
+  /* ---------- Muscle groups ---------- */
+  var MUS = { shoulders: "Shoulders", chest: "Chest", biceps: "Biceps", triceps: "Triceps", forearms: "Forearms", core: "Core", traps: "Neck and traps", lats: "Upper back", lowback: "Lower back", glutes: "Glutes", hips: "Hips and groin", quads: "Quads", hams: "Hamstrings", knees: "Knees", calves: "Calves", shins: "Shins" };
+  var STRETCH = {
+    hams: "Standing hamstring stretch, 2 x 30 seconds each leg. Then easy leg swings.", calves: "Wall calf stretch, 2 x 30 seconds each side.", quads: "Couch stretch or standing quad stretch, 2 x 30 seconds each side.",
+    glutes: "Figure four stretch, 2 x 30 seconds each side.", hips: "Half kneeling hip flexor stretch, 2 x 30 seconds each side.", lowback: "Child's pose and cat cow, 1 minute each.",
+    chest: "Doorway chest stretch, 2 x 30 seconds.", shoulders: "Cross body shoulder stretch, 2 x 30 seconds each arm.", lats: "Overhead lat stretch on a door frame, 2 x 30 seconds each side.",
+    traps: "Slow neck tilts, 30 seconds each side.", triceps: "Overhead triceps stretch, 30 seconds each arm.", biceps: "Wall biceps stretch, 30 seconds each arm.",
+    forearms: "Wrist stretch both ways, 30 seconds each.", core: "Cobra stretch, 2 x 30 seconds.", shins: "Kneeling shin stretch, 2 x 30 seconds. Then easy ankle circles.",
+    knees: "Knees are joints, so go easy. Walk lightly and stretch the quads and hamstrings around them."
+  };
+  var WK = {
+    run: ["Run", { hams: 2, calves: 2, quads: 2, glutes: 1, hips: 1, shins: 1, knees: 1, core: 1 }],
+    sprint: ["Sprints or hills", { hams: 3, calves: 3, quads: 2, glutes: 2, hips: 2, shins: 2, knees: 1, core: 1 }],
+    legs: ["Leg day", { quads: 3, glutes: 3, hams: 2, calves: 1, lowback: 1, hips: 1, knees: 1, core: 1 }],
+    push: ["Upper push", { chest: 3, shoulders: 2, triceps: 3, core: 1 }],
+    pull: ["Upper pull", { lats: 3, biceps: 3, traps: 2, forearms: 2, lowback: 1 }],
+    full: ["Full body lift", { quads: 2, glutes: 2, hams: 1, chest: 2, lats: 2, shoulders: 1, core: 2, lowback: 1 }],
+    core: ["Core work", { core: 3, hips: 1, lowback: 1 }],
+    team: ["Practice or game", { hams: 2, quads: 2, calves: 2, glutes: 2, hips: 2, knees: 1, core: 1, shoulders: 1 }],
+    plyo: ["Jumps and plyos", { quads: 2, calves: 3, glutes: 2, hams: 2, shins: 2, knees: 2 }],
+    bike: ["Bike", { quads: 3, glutes: 2, calves: 1, hams: 1, knees: 1 }],
+    swim: ["Swim", { lats: 3, shoulders: 3, triceps: 2, chest: 2, core: 1 }],
+    lift: ["Strength session", { quads: 2, glutes: 2, hams: 1, chest: 2, lats: 2, shoulders: 1, core: 2, lowback: 1 }, true]
+  };
+  function wname(w) { return w.name || WK[w.type][0]; }
+  var AREAS = { legs: ["Legs", ["hams", "quads", "calves", "glutes", "hips", "shins", "knees"]], upper: ["Upper body", ["shoulders", "chest", "lats", "traps", "biceps", "triceps", "forearms"]], back: ["Back and core", ["lowback", "lats", "traps", "core"]], full: ["Full body", Object.keys(MUS)] };
+  function covers(area, m) { return area === m || (AREAS[area] && AREAS[area][1].indexOf(m) >= 0); }
+
+  /* ---------- State ---------- */
+  var KEY = "gs-state-v1";
+  var SKINS = ["#F6D3B3", "#E9B98F", "#D49A6A", "#B9794F", "#9A5E38", "#7C4728", "#5E341C", "#432412"], KITS = ["#1E6BFF", "#E53935", "#18A558", "#F4B400", "#7B3FE4", "#F97316", "#DFE6F5", "#111827"];
+  var HAIRS = [["fade", "Low fade"], ["waves", "Waves"], ["afro", "Afro"], ["hightop", "High top"], ["twists", "Twists"], ["locs", "Locs"], ["bald", "Bald"]], BEARDS = [["none", "None"], ["goatee", "Goatee"], ["beard", "Beard"]], BUILDS = [[.93, "Lean"], [1, "Athletic"], [1.08, "Strong"]];
+  var TDEF = [["water", "Water (mL)", 500, 6000, 250], ["sleep", "Sleep (hours)", 5, 11, .5], ["protein", "Protein servings, 25 g each", 1, 10, 1], ["veg", "Fruit and veg servings", 1, 12, 1], ["meals", "Meals", 1, 6, 1], ["focus", "Focus blocks", 1, 12, 1], ["rest", "Mind rest breaks", 1, 8, 1], ["walks", "Walks", 1, 8, 1], ["stretch", "Stretch (minutes)", 5, 60, 5]];
+  function blank() { return { v: 1, updated: 0, profile: { name: "", skin: 5, hair: "fade", beard: "none", kit: 0, build: 1, goal: "", foods: "", scene: "aura" }, targets: { water: 3000, sleep: 8, protein: 5, veg: 5, meals: 3, focus: 4, rest: 3, walks: 2, stretch: 10 }, vits: ["Vitamins"], days: {}, workouts: [], stretches: [], feels: [], seen: {}, sync: { strava: 0 } }; }
+  var PG = 25, DV = { fib: 28, sug: 100, sf: 20, na: 2300 };
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function fnum(v, hi) { v = typeof v === "string" ? parseFloat(v.replace(/,/g, "")) : +v; return isFinite(v) && v > 0 ? Math.min(v, hi) : 0; }
+  function fstr(v, n) { return typeof v === "string" ? v.replace(/\s*[‒-―]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n) : ""; }
+  function flist(v, n) { return (Array.isArray(v) ? v : []).map(function (x) { return fstr(x, 28); }).filter(Boolean).slice(0, n); }
+  function cleanFood(e) {
+    if (!e || typeof e !== "object" || !(+e.t > 0)) return null;
+    var a = e.add && typeof e.add === "object" ? e.add : {};
+    return { t: +e.t, name: fstr(e.name, 60) || "Food", kind: /^(meal|snack|drink)$/.test(e.kind) ? e.kind : "meal", conf: /^(high|medium|low)$/.test(e.conf) ? e.conf : "medium",
+      kcal: Math.round(fnum(e.kcal, 9000)), p: r1(fnum(e.p, 500)), c: r1(fnum(e.c, 1500)), f: r1(fnum(e.f, 700)), sf: r1(fnum(e.sf, 300)), fib: r1(fnum(e.fib, 200)), sug: r1(fnum(e.sug, 1000)), na: Math.round(fnum(e.na, 30000)), veg: Math.round(fnum(e.veg, 20) * 2) / 2, fl: Math.round(fnum(e.fl, 5000)),
+      items: (Array.isArray(e.items) ? e.items : []).slice(0, 8).map(function (x) { return x && typeof x === "object" ? { n: fstr(x.n, 44), k: Math.round(fnum(x.k, 9000)), p: r1(fnum(x.p, 500)) } : null; }).filter(function (x) { return x && x.n; }),
+      gives: flist(e.gives, 4), gaps: flist(e.gaps, 4), verdict: fstr(e.verdict, 240), next: fstr(e.next, 160), assumed: fstr(e.assumed, 280),
+      add: { meals: fnum(a.meals, 1) ? 1 : 0, protein: r2(fnum(a.protein, 20)), veg: r2(fnum(a.veg, 20)), water: Math.round(fnum(a.water, 5000)) } };
+  }
+  var FEEL = { fine: ["Fine"], tired: ["Tired", [.9, 1.5, 2.2], 20, 48], sore: ["Sore", [1.5, 2.4, 3.4], 40, 96], sting: ["Sting", [3.3, 4, 4.8], 90, 168] };
+  var LVL = { tired: ["A little", "Medium", "A lot"], sore: ["A little", "Medium", "A lot"], sting: ["Twinge", "Sharp", "Severe"] };
+  function cleanFeel(r) { return r && typeof r === "object" && +r.t > 0 && MUS[r.m] && FEEL[r.kind] ? { t: +r.t, m: r.m, side: r.side === "L" || r.side === "R" ? r.side : "", kind: r.kind, lvl: clamp(Math.round(+r.lvl) || 2, 1, 3) } : null; }
+  function slist(v, n, len) { return (Array.isArray(v) ? v : []).map(function (x) { return fstr(x, len); }).filter(Boolean).slice(0, n); }
+  function cleanJournal(j) {
+    if (!j || typeof j !== "object" || !(+j.t > 0)) return null;
+    var m = j.mind && typeof j.mind === "object" ? j.mind : {};
+    return { t: +j.t, text: fstr(j.text, 600), verdict: fstr(j.verdict, 320), lesson: fstr(j.lesson, 200), care: fstr(j.care, 320), sit: r1(fnum(j.sit, 24)), scr: r1(fnum(j.scr, 24)),
+      mind: { kind: /^(overstimulated|drained|stressed|steady|charged)$/.test(m.kind) ? m.kind : "steady", lvl: clamp(Math.round(+m.lvl) || 0, 0, 3), why: fstr(m.why, 170) },
+      body: (Array.isArray(j.body) ? j.body : []).map(function (x) { return x && typeof x === "object" && MUS[x.m] ? { m: x.m, kind: x.kind === "worked" ? "worked" : "tight", lvl: clamp(Math.round(+x.lvl) || 1, 1, 3), why: fstr(x.why, 170) } : null; }).filter(Boolean).slice(0, 6),
+      todo: slist(j.todo, 3, 110), good: slist(j.good, 2, 90) };
+  }
+  function cleanDay(r) {
+    var o = { water: 0, sleep: null, protein: 0, veg: 0, meals: 0, focus: 0, rest: 0, walks: 0, stretch: 0, vit: {}, check: null, score: null, food: [], journal: cleanJournal(r.journal) }, k, c = r.check;
+    ["water", "protein", "veg", "meals", "focus", "rest", "walks", "stretch"].forEach(function (n) { o[n] = r2(fnum(r[n], 1e5)); });
+    if (r.sleep != null && +r.sleep > 0) o.sleep = clamp(+r.sleep, 0, 14);
+    if (r.vit && typeof r.vit === "object") for (k in r.vit) if (r.vit[k]) o.vit[String(k).slice(0, 30)] = true;
+    if (c && typeof c === "object") { o.check = {}; ["energy", "mood", "stress", "spirit"].forEach(function (n) { o.check[n] = clamp(Math.round(+c[n]) || 3, 1, 5); }); }
+    if (r.score != null && isFinite(+r.score)) o.score = clamp(Math.round(+r.score), 0, 100);
+    if (Array.isArray(r.food)) o.food = r.food.map(cleanFood).filter(Boolean).slice(-10);
+    return o;
+  }
+  function adopt(d) {
+    var b = blank(), k;
+    if (!d || typeof d !== "object") return b;
+    b.updated = +d.updated || 0;
+    for (k in b.profile) if (d.profile && d.profile[k] != null) b.profile[k] = d.profile[k];
+    for (k in b.targets) if (d.targets && +d.targets[k] > 0) b.targets[k] = +d.targets[k];
+    if (Array.isArray(d.vits)) b.vits = d.vits.slice(0, 8).map(String);
+    if (d.days && typeof d.days === "object") for (k in d.days) if (/^\d{4}-\d\d-\d\d$/.test(k) && d.days[k] && typeof d.days[k] === "object") b.days[k] = cleanDay(d.days[k]);
+    if (Array.isArray(d.workouts)) b.workouts = d.workouts.filter(function (w) { return w && WK[w.type] && +w.t; }).map(function (w) {
+      var o = { t: +w.t, type: w.type, level: +w.level || 2, cool: !!w.cool, src: String(w.src || "") }, m;
+      if (w.name) o.name = String(w.name).slice(0, 60);
+      if (w.load && typeof w.load === "object") { o.load = {}; for (m in MUS) if (+w.load[m] > 0) o.load[m] = Math.min(3, +w.load[m]); }
+      return o;
+    });
+    if (d.seen && typeof d.seen === "object") for (k in d.seen) if (+d.seen[k]) b.seen[k] = +d.seen[k];
+    if (d.sync && +d.sync.strava) b.sync.strava = +d.sync.strava;
+    if (Array.isArray(d.stretches)) b.stretches = d.stretches.filter(function (x) { return x && +x.t && x.area; }).map(function (x) { return { t: +x.t, area: String(x.area), min: +x.min || 5 }; });
+    if (Array.isArray(d.feels)) b.feels = d.feels.map(cleanFeel).filter(Boolean).slice(-80);
+    return b;
+  }
+  function loadLocal() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+  function saveLocal() { if (demo) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  var demo = false, S = adopt(loadLocal()), sel = "", selSide = "", rep = { kind: "", lvl: 2 }, spun = false;
+  function D(k) { k = k || dkey(Date.now()); if (!S.days[k]) S.days[k] = { water: 0, sleep: null, protein: 0, veg: 0, meals: 0, focus: 0, rest: 0, walks: 0, stretch: 0, vit: {}, check: null, score: null, food: [] }; if (!S.days[k].vit) S.days[k].vit = {}; if (!Array.isArray(S.days[k].food)) S.days[k].food = []; return S.days[k]; }
+  function prune() {
+    var now = Date.now(), k;
+    for (k in S.days) {
+      var age = now - new Date(k + "T12:00:00").getTime(), jr = S.days[k].journal;
+      if (age > 60 * DAY) { delete S.days[k]; continue; }
+      if (age > 4 * DAY && S.days[k].food && S.days[k].food.length) S.days[k].food = [];
+      if (age > 8 * DAY && jr && (jr.text || jr.body.length)) { jr.text = jr.verdict = jr.care = jr.mind.why = ""; jr.body = []; jr.todo = []; jr.good = []; }
+    }
+    S.feels = S.feels.filter(function (r) { return now - r.t < 10 * DAY; }).slice(-80);
+    S.workouts = S.workouts.filter(function (w) { return now - w.t < 14 * DAY; }).sort(function (a, b) { return a.t - b.t; });
+    S.stretches = S.stretches.filter(function (x) { return now - x.t < 14 * DAY; }).sort(function (a, b) { return a.t - b.t; });
+    for (k in S.seen) if (now - S.seen[k] > 30 * DAY) delete S.seen[k];
+  }
+
+  /* ---------- Cloud save (private to each viewer) ---------- */
+  var ref = null, cloud = false, dirty = false, saving = false, saveT = 0, firstPush = false, sample = null;
+  function sync(t) { $("sync").textContent = t; }
+  function push() {
+    if (!ref || !cloud || saving || !dirty) return;
+    saving = true; dirty = false;
+    ref.set(clone(S)).then(function () { saving = false; sync("Saved to your private cloud"); if (dirty) push(); }, function (e) {
+      saving = false;
+      if (e && e.code === "unavailable") { dirty = true; setTimeout(push, 5000); } else { cloud = false; sync("Saved on this device only"); }
+    });
+  }
+  function commit() { S.updated = Date.now(); prune(); render(); saveLocal(); dirty = true; clearTimeout(saveT); saveT = setTimeout(push, 900); }
+  function initCloud() {
+    var c = null; /* public site: no Claude features, everything stays on this device */
+    if (!c || !c.use) return;
+    sync("Connecting");
+    Promise.all([c.use("db"), c.use("user")]).then(function (r) {
+      if (!r[0] || !r[1]) return sync("Saved on this device");
+      return r[1].id().then(function (uid) {
+        if (!uid) return sync("Saved on this device");
+        ref = r[0].doc("data/users/" + uid + "/state"); cloud = true;
+        var slow = setTimeout(function () { sync("Cloud save not reachable yet"); }, 10000);
+        ref.onSnapshot(function (snap) {
+          var live = !snap.metadata.fromCache;
+          if (live) clearTimeout(slow);
+          if (snap.metadata.hasPendingWrites) return;
+          var d = snap.exists ? snap.data() : null;
+          if (d && +d.updated > S.updated) { S = adopt(clone(d)); saveLocal(); fillSetup(); render(); sync("Synced"); }
+          else if (live && S.updated && (!d || +d.updated < S.updated) && !firstPush) { firstPush = true; dirty = true; setTimeout(push, 0); }
+          else if (live) sync("Synced");
+        }, function () { clearTimeout(slow); cloud = false; sync("Saved on this device"); });
+      });
+    }).catch(function () { sync("Saved on this device"); });
+    c.use("sample").then(function (s) { if (s) { sample = s; foodOk = true; $("aiCard").hidden = false; $("pFoodsField").hidden = false; $("aiNote").hidden = false; initPic(); render(); } }).catch(function () {});
+    c.use("mcp").then(function (m) { if (!m) return; mcp = m; $("syncRow").hidden = false; if (S.sync.strava) syncStrava(); }).catch(function () {});
+  }
+
+  /* ---------- Strava sync, through the viewer's own Claude connector ---------- */
+  var mcp = null, syncing = false;
+  var SMUS = { chest: "chest", triceps: "triceps", shoulders: "shoulders", deltoids: "shoulders", trapezius: "traps", traps: "traps", neck: "traps", lats: "lats", "upper back": "lats", "middle back": "lats", rhomboids: "lats", biceps: "biceps", forearms: "forearms", abdominals: "core", abs: "core", obliques: "core", core: "core", glutes: "glutes", hamstrings: "hams", quadriceps: "quads", quads: "quads", "lower back": "lowback", abductors: "hips", adductors: "hips", "hip flexors": "hips", hips: "hips", calves: "calves", shins: "shins" };
+  var LIFTS = /^(WeightTraining|Workout|Crossfit|HighIntensityIntervalTraining)$/;
+  function family(t) { return t === "run" || t === "sprint" ? "run" : /^(legs|push|pull|full|core|lift)$/.test(t) ? "lift" : t; }
+  function liftLoad(sets, secs) {
+    var w = {}, max = 0, out = {}, k, f = clamp((secs || 3000) / 3000, .6, 1.3);
+    (Array.isArray(sets) ? sets : []).forEach(function (x) { (x && Array.isArray(x.muscle_groups) ? x.muscle_groups : []).forEach(function (g, i) { var m = SMUS[String(g).toLowerCase()]; if (m) w[m] = (w[m] || 0) + (i ? .6 : 1); }); });
+    for (k in w) max = Math.max(max, w[k]);
+    if (!max) return null;
+    for (k in w) out[k] = Math.round(Math.min(3, 3 * Math.pow(w[k] / max, .7) * f) * 100) / 100;
+    return out;
+  }
+  function importStrava(acts, details) {
+    var now = Date.now(), byId = {}, added = 0;
+    (details || []).forEach(function (d) { if (d && d.activity_id != null) byId[String(d.activity_id)] = d.exercise_sets; });
+    acts.slice().reverse().forEach(function (a) {
+      if (!a || a.id == null || !a.start_local) return;
+      var key = "strava:" + a.id; if (S.seen[key]) return;
+      var sm = a.summary || {}, secs = +sm.moving_time || +sm.elapsed_time || 0, t0 = new Date(a.start_local).getTime(), sp = String(a.sport_type || ""), w = null;
+      if (isNaN(t0)) return;
+      var t = Math.min(now, t0 + (+sm.elapsed_time || secs) * 1000);
+      if (now - t > 14 * DAY) return;
+      var rph = secs > 300 && sm.relative_effort != null ? sm.relative_effort / (secs / 3600) : null, lvl = rph == null ? 2 : rph < 35 ? 1 : rph > 85 ? 3 : 2;
+      if (/^(Run|TrailRun|VirtualRun)$/.test(sp)) w = { type: /sprint|interval|hill|track|tempo|speed/i.test(a.name || "") ? "sprint" : "run", level: lvl };
+      else if (LIFTS.test(sp)) { w = { type: "lift", level: 2 }; var ld = liftLoad(byId[String(a.id)], secs); if (ld) w.load = ld; }
+      else if (/Ride$/.test(sp)) w = { type: "bike", level: lvl };
+      else if (sp === "Swim") w = { type: "swim", level: lvl };
+      else if (/^(Soccer|Football|Basketball|Rugby|IceHockey|Hockey|Volleyball|Tennis|Badminton|Squash|Pickleball|Handball|Lacrosse)$/.test(sp)) w = { type: "team", level: lvl };
+      else if (/^(Rowing|VirtualRow|Elliptical|StairStepper)$/.test(sp)) w = { type: "full", level: lvl };
+      else if (/^(Walk|Hike)$/.test(sp)) { if (secs >= 480) D(dkey(t0)).walks += 1; }
+      else if (/^(Yoga|Pilates)$/.test(sp)) { var mn = clamp(Math.round(secs / 60), 5, 30); S.stretches.push({ t: t, area: "full", min: mn }); D(dkey(t0)).stretch += mn; }
+      S.seen[key] = t;
+      if (!w) return;
+      var dup = -1;
+      S.workouts.forEach(function (x, i) { if (!x.src && Math.abs(x.t - t) < 4 * H && dkey(x.t) === dkey(t) && family(x.type) === family(w.type)) dup = i; });
+      w.cool = dup >= 0 ? S.workouts[dup].cool : false; if (dup >= 0) S.workouts.splice(dup, 1);
+      w.t = t; w.src = key; w.name = String(a.name || "").slice(0, 60); S.workouts.push(w); added++;
+    });
+    return added;
+  }
+  function syncMsg(t) { $("syncNote").textContent = t; }
+  function syncStrava() {
+    if (!mcp || syncing) return;
+    syncing = true; $("syncBtn").disabled = true; syncMsg("Syncing with Strava");
+    mcp.callTool("Strava", "list_activities", { range_start: dkey(Date.now() - 8 * DAY) + "T00:00:00", first: 40 }).then(function (r) {
+      var p = r && r.payload, acts = p && Array.isArray(p.activities) ? p.activities : null;
+      if (!acts) throw { code: "bad_shape" };
+      var ids = acts.filter(function (a) { return a && LIFTS.test(a.sport_type) && !S.seen["strava:" + a.id]; }).map(function (a) { return String(a.id); }).slice(0, 12);
+      var det = ids.length ? mcp.callTool("Strava", "get_strength_workout_details", { activity_ids: ids }).then(function (r2) { var q = r2 && r2.payload; return Array.isArray(q) ? q : q && Array.isArray(q.workouts) ? q.workouts : []; }, function () { return []; }) : Promise.resolve([]);
+      return det.then(function (details) {
+        var n = importStrava(acts, details);
+        S.sync.strava = Date.now(); spun = false; commit();
+        syncMsg(n ? "Added " + n + (n === 1 ? " workout" : " workouts") + " from Strava. Tick the ones where you cooled down." : "Strava is up to date.");
+      });
+    }).catch(function (e) {
+      var c = e && e.code;
+      syncMsg(c === "cancelled" ? "" : c === "server_not_connected" ? "Strava is not connected to your Claude account. Add the Strava connector, then tap Sync." : c === "needs_reauth" ? "Strava needs you to sign in again. Reconnect it in your Claude connector settings." : c === "consent_required" || c === "not_granted" || c === "not_in_manifest" ? "This page is not allowed to read Strava yet. Tap Sync and choose Allow." : c === "blocked_by_policy" || c === "approval_required" ? "Your organization has to approve Strava for this page." : c === "tool_error" ? "Strava answered with an error" + (e.message ? ": " + String(e.message).slice(0, 140) : ". An active Strava subscription is needed.") : c === "bad_shape" ? "Strava sent data this page could not read." : "Strava did not answer. Tap Sync to try again.");
+    }).then(function () { syncing = false; $("syncBtn").disabled = false; });
+  }
+
+  /* ---------- The model ---------- */
+  function feelFor(m, side, now) {
+    var best = null;
+    S.feels.forEach(function (r) { if (r.m !== m || (r.side && side && r.side !== side)) return; var age = (now - r.t) / H; if (age < 0 || age > (r.kind === "fine" ? 24 : FEEL[r.kind][3])) return; if (!best || r.t > best.t) best = r; });
+    return best;
+  }
+  function muscles(now) {
+    var out = {}, k;
+    for (k in MUS) out[k] = { k: k, s: 0, why: [], st: "ok", parts: [], jr: [], sd: {}, kind: "", side: "" };
+    S.workouts.forEach(function (w) {
+      var age = (now - w.t) / H; if (age < 0 || age > 144) return;
+      var load = w.load || WK[w.type][1], I = w.level === 1 ? .7 : w.level === 3 ? 1.35 : 1, m;
+      for (m in load) {
+        var L = load[m] * I, str = S.stretches.some(function (x) { return x.t >= w.t && x.t <= now && covers(x.area, m); });
+        var v = L * Math.exp(-age / 30) + (str ? 0 : L * .6 * (w.cool ? .35 : 1) * Math.exp(-age / 72));
+        out[m].parts.push({ t: w.t, v: v }); if (v > .3) out[m].why.push({ w: w, str: str });
+      }
+    });
+    [0, 1, 2].forEach(function (n) {
+      var rec = S.days[dkey(now - n * DAY)], j = rec && rec.journal;
+      if (!j) return;
+      var age = (now - j.t) / H; if (age < 0 || age > 48) return;
+      j.body.forEach(function (x) {
+        var str = x.kind === "tight" && S.stretches.some(function (y) { return y.t >= j.t && covers(y.area, x.m); }), v = [1.7, 2.4, 3.5][x.lvl - 1] * Math.exp(-age / 30) * (str ? .3 : 1);
+        out[x.m].parts.push({ t: j.t, v: v }); if (v > .3) { out[x.m].jr.push(x.why); if (x.kind === "tight" && !str) out[x.m].stiff = true; }
+      });
+    });
+    for (k in out) {
+      var o = out[k];
+      ["L", "R"].forEach(function (sd) {
+        var r = feelFor(k, sd, now), v = 0, kind = "";
+        o.parts.forEach(function (p) { v += p.v * (r && r.kind === "fine" && p.t <= r.t ? .35 : 1); });
+        if (r && r.kind !== "fine") { v += FEEL[r.kind][1][r.lvl - 1] * Math.exp(-(now - r.t) / H / FEEL[r.kind][2]); if (v >= 1.5) kind = r.kind; }
+        o.sd[sd] = { s: v, st: v >= 3.2 ? "bad" : v >= 1.5 ? "warn" : "ok", kind: kind, rep: r };
+      });
+      var a = o.sd.L, b = o.sd.R, top = b.s > a.s ? "R" : "L";
+      o.s = o.sd[top].s; o.st = o.sd[top].st; o.kind = o.sd[top].kind; o.side = a.st === b.st && a.kind === b.kind ? "" : top;
+    }
+    return out;
+  }
+  function ago(t, now) { var m = Math.round((now - t) / 60000); return m < 2 ? "just now" : m < 60 ? m + " minutes ago" : m < 120 ? "an hour ago" : m < 1440 ? Math.round(m / 60) + " hours ago" : whenWord(t, now); }
+  function flagWord(o) { return o.kind === "sting" ? "sting" : o.kind === "sore" ? "sore" : o.kind === "tired" ? "tired" : o.st === "bad" ? "tight" : o.stiff && !o.why.length ? "stiff" : "worked"; }
+  function loadLines(o, now) {
+    var L = [], un = o.why.filter(function (y) { return !y.str; }), nc = un.filter(function (y) { return !y.w.cool; });
+    if (!o.why.length) return ["Nothing has loaded this area in the last few days."];
+    L.push("Loaded by: " + o.why.map(function (y) { return wname(y.w).toLowerCase() + " " + whenWord(y.w.t, now); }).join(", ") + ".");
+    if (un.length) L.push("No stretch logged since the " + wname(un[0].w).toLowerCase() + " " + whenWord(un[0].w.t, now) + ".");
+    if (nc.length) L.push("No cool down logged after the " + wname(nc[nc.length - 1].w).toLowerCase() + " " + whenWord(nc[nc.length - 1].w.t, now) + ".");
+    return L;
+  }
+  function whyLines(o, now, side) {
+    var L = [], r = o.sd[side || o.side || "L"].rep;
+    if (r) L.push("You said: " + (r.kind === "fine" ? "feels fine" : (r.kind === "sting" ? "sharp pain" : r.kind) + ", " + LVL[r.kind][r.lvl - 1].toLowerCase()) + ", " + (r.side === "L" ? "left side" : r.side === "R" ? "right side" : "both sides") + ", " + ago(r.t, now) + ".");
+    o.jr.forEach(function (x) { L.push("From your journal: " + x); });
+    return o.why.length || !L.length ? L.concat(loadLines(o, now)) : L;
+  }
+  function pace(now) { var d = new Date(now), h = d.getHours() + d.getMinutes() / 60; return clamp((h - 7) / 15, 0, 1); }
+  function compute(now) {
+    var d = D(dkey(now)), T = S.targets, e = pace(now), M = muscles(now);
+    function pr(v, t) { return Math.max(clamp(v / t, 0, 1), 1 - clamp((t * e - v) / (t * .35), 0, 1)); }
+    var list = Object.keys(M).map(function (k) { return M[k]; }).sort(function (a, b) { return b.s - a.s; });
+    var stress = (list[0].s + list[1].s + list[2].s) / 3, c = d.check;
+    var vitP = S.vits.length ? S.vits.filter(function (n) { return d.vit[n]; }).length / S.vits.length : 1;
+    var P = {
+      sleep: d.sleep == null ? .7 : clamp(d.sleep / T.sleep, 0, 1),
+      fuel: (pr(d.protein, T.protein) + pr(d.veg, T.veg) + pr(d.meals, T.meals)) / 3,
+      water: pr(d.water, T.water),
+      recov: 1 - clamp((stress - .8) / 4, 0, 1),
+      mind: clamp((c ? ((c.energy - 1) + (c.mood - 1) + (5 - c.stress) + (c.spirit - 1)) / 16 : .65) * mindFactor(d.journal), 0, 1),
+      habits: (pr(d.focus, T.focus) + pr(d.rest, T.rest) + pr(d.walks, T.walks) + pr(d.stretch, T.stretch) + (e < .2 ? 1 : vitP)) / 5
+    };
+    var score = Math.round(100 * (.28 * P.sleep + .14 * P.fuel + .10 * P.water + .26 * P.recov + .14 * P.mind + .08 * P.habits));
+    return { now: now, e: e, d: d, T: T, M: M, list: list, P: P, score: score, flags: list.filter(function (o) { return o.st !== "ok"; }) };
+  }
+  /* A past day. Its saved score if Gemelo was open. If not, a score worked out from a full log. Without a full log, only
+     recovery from training, because sleep, food and mood nobody logged must not be counted as zero or guessed. */
+  function dayBar(t, now) {
+    var k = dkey(t), r = S.days[k], end = sod(t) + 22 * H, M, l, n;
+    if (r && r.score != null) return { n: r.score, part: false };
+    if (k !== dkey(now) && r && r.sleep != null && r.check && (r.meals || r.protein)) return { n: compute(end).score, part: false };
+    if (k === dkey(now) || !S.workouts.some(function (w) { return w.t <= end && end - w.t < 144 * H; })) return null;
+    M = muscles(end); l = Object.keys(M).map(function (x) { return M[x].s; }).sort(function (a, b) { return b - a; });
+    n = Math.round(100 * (1 - clamp(((l[0] + l[1] + l[2]) / 3 - .8) / 4, 0, 1)));
+    return { n: n, part: true };
+  }
+  function mindFactor(j) { return !j ? 1 : /^(overstimulated|drained|stressed)$/.test(j.mind.kind) ? 1 - .08 * j.mind.lvl : j.mind.kind === "charged" ? 1 + .04 * j.mind.lvl : 1; }
+  function word(s) { return s >= 85 ? "Locked in" : s >= 70 ? "Good to go" : s >= 55 ? "Running low" : "Needs care"; }
+  function aura(s) { return s >= 80 ? "var(--good)" : s >= 62 ? "var(--accent)" : s >= 48 ? "var(--warn)" : "var(--bad)"; }
+
+  /* ---------- The 3D twin: a low poly body built from rings and drawn on a plain canvas. No library. ---------- */
+  var TW = (function () {
+    var V = [], F = [], GN = {}, MAT = {}, HR = null, CREASE = {}, drawn = [], sig = "";
+    var RAD = Math.PI / 180, PITCH = 9 * RAD, FOC = 640, YC = 100, TOP = 205;
+    function sgn(v) { return v < 0 ? -1 : 1; }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function cat(p0, p1, p2, p3, t) { return .5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t); }
+    function hex(h) { var n = parseInt(String(h).slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+    function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+    function bump(a, c, w, amp) { var d = Math.abs(a - c) % 360; if (d > 180) d = 360 - d; return amp * Math.exp(-(d * d) / (w * w)); }
+    function sym(a, c, w, amp) { return bump(a, c, w, amp) + bump(a, 360 - c, w, amp); }
+    function hash(i, j) { var x = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return x - Math.floor(x); }
+    function P3(x, y, z, bw) { return V.push([x, y, z, bw || 0]) - 1; }
+    function ekey(a, b) { return a < b ? a + "_" + b : b + "_" + a; }
+
+    /* A loft joins a stack of rings into a skin, with extra rings curved in between. cls(band, angle) names each face: muscle group, side, material. */
+    function loft(R, n, sub, cls, o) {
+      o = o || {};
+      var base = V.length, L = R.length - 1, rows = L * sub + 1, i, j, s, r;
+      for (r = 0; r < rows; r++) {
+        i = Math.min(L - 1, Math.floor(r / sub)); var t = (r - i * sub) / sub, a = R[Math.max(0, i - 1)], b = R[i], c = R[i + 1], d = R[Math.min(L, i + 2)], lin = b.hard || c.hard;
+        var g = function (k) { return lin ? lerp(b[k], c[k], t) : cat(a[k], b[k], c[k], d[k], t); };
+        var y = lerp(b.y, c.y, t), x0 = g("x"), z0 = g("z"), rx = g("rx"), rz = g("rz"), e = 2 / lerp(b.e || 2, c.e || 2, t), bw = lerp(b.bw || 0, c.bw || 0, t);
+        for (j = 0; j < n; j++) {
+          var ad = j / n * 360, an = ad * RAD, sn = Math.sin(an), cs = Math.cos(an), m = lerp(b.k ? b.k(ad) : 1, c.k ? c.k(ad) : 1, t);
+          P3(x0 + rx * m * sgn(sn) * Math.pow(Math.abs(sn), e), y, z0 + rz * m * sgn(cs) * Math.pow(Math.abs(cs), e), bw);
+        }
+      }
+      for (i = 0; i < L; i++) for (j = 0; j < n; j++) {
+        var am = (j + .5) / n * 360, p = cls(i, am);
+        if (o.hline && o.hline(i, am)) CREASE[ekey(base + i * sub * n + j, base + i * sub * n + (j + 1) % n)] = 1;
+        if (!p) continue;
+        for (s = 0; s < sub; s++) {
+          r = i * sub + s; var q = {}, key; for (key in p) q[key] = p[key];
+          q.v = [base + r * n + j, base + r * n + (j + 1) % n, base + (r + 1) * n + (j + 1) % n, base + (r + 1) * n + j];
+          q.ref = [(R[i].x + R[i + 1].x) / 2, (R[i].y + R[i + 1].y) / 2, (R[i].z + R[i + 1].z) / 2];
+          F.push(q);
+        }
+      }
+      if (o.first) { var a0 = o.first; a0.v = []; for (j = 0; j < n; j++) a0.v.push(base + j); a0.ref = [R[1].x, R[1].y, R[1].z]; F.push(a0); }
+      if (o.last) { var a1 = o.last; a1.v = []; for (j = 0; j < n; j++) a1.v.push(base + (rows - 1) * n + j); a1.ref = [R[L - 1].x, R[L - 1].y, R[L - 1].z]; F.push(a1); }
+    }
+
+    function torso(b) {
+      var bz = 1 + (b - 1) * .7;
+      function ring(y, rx, rz, z, e, k, bw) { return { y: y, x: 0, z: z, rx: rx * b, rz: rz * bz, e: e, k: k, bw: bw || 0 }; }
+      var R = [
+        ring(84, 7, 6.8, -.3, 2),
+        ring(89, 16.4, 11.2, -.7, 2.4, function (a) { return 1 + sym(a, 150, 30, .07); }),
+        ring(97, 18.0, 12.2, -1.1, 2.4, function (a) { return 1 + sym(a, 150, 30, .1) + bump(a, 180, 12, -.05); }),
+        ring(103, 16.6, 11.0, -.4, 2.4, function (a) { return 1 + bump(a, 180, 14, -.06); }),
+        ring(111, 15.0, 10.0, 0, 2.3, function (a) { return 1 + bump(a, 180, 14, -.07) + bump(a, 0, 12, -.03); }),
+        ring(119, 16.2, 10.6, .4, 2.3, function (a) { return 1 + bump(a, 180, 14, -.07) + bump(a, 0, 12, -.035) + sym(a, 28, 16, .025); }, .5),
+        ring(127, 19.0, 11.8, .8, 2.3, function (a) { return 1 + bump(a, 180, 14, -.07) + bump(a, 0, 12, -.03) + sym(a, 115, 28, .06); }, .9),
+        ring(135, 21.6, 13.0, 1.1, 2.3, function (a) { return 1 + bump(a, 180, 14, -.08) + bump(a, 0, 11, -.07) + sym(a, 30, 22, .1) + sym(a, 115, 28, .07); }, 1),
+        ring(142, 22.4, 12.0, .7, 2.3, function (a) { return 1 + bump(a, 180, 14, -.07) + bump(a, 0, 11, -.05) + sym(a, 30, 22, .07); }, .8),
+        ring(147.5, 19.2, 9.6, 0, 2.2, null, .4),
+        ring(151.5, 11.2, 8.0, -.7, 2),
+        ring(154.5, 7.2, 6.9, -.3, 2),
+        ring(160, 6.5, 6.7, 0, 2)
+      ];
+      loft(R, 16, 2, function (i, am) {
+        var af = am > 180 ? 360 - am : am, g = "", mat = "skin", sh = 0;
+        if (i <= 2) { mat = "kit"; g = af < 100 ? "hips" : "glutes"; if (i === 2) sh = -.16; }
+        else if (i <= 4) g = af < 120 ? "core" : "lowback";
+        else if (i === 5) g = af < 90 ? "core" : af < 150 ? "lats" : "lowback";
+        else if (i <= 7) g = af < 90 ? "chest" : af < 150 ? "lats" : "traps";
+        else if (i === 8) g = af < 60 ? "chest" : af < 120 ? "shoulders" : "traps";
+        else if (i <= 10) g = af < 50 ? "" : "traps";
+        else g = af > 120 ? "traps" : "";
+        return { g: g, side: am < 180 ? "L" : "R", mat: mat, sh: sh, part: "torso", bias: i <= 1 ? -9 : 0 };
+      }, { first: { g: "hips", side: "", mat: "kit", part: "torso", bias: -9 }, hline: function (i, am) { return (i === 4 || i === 5) && (am < 50 || am > 310); } });
+    }
+
+    function shoe(sx) {
+      var cx = sx * 11.3, toe = sx * 7 * RAD, cs = Math.cos(toe), sn = Math.sin(toe), i, j, K = 1.16;
+      function Q(x, y, z) { x *= K; z *= K; return P3(cx + x * cs + z * sn, y * K, -x * sn + z * cs); }
+      var o = [[-3.8, -7.5], [3.8, -7.5], [4.6, 3.5], [3.5, 15.5], [-3.5, 15.5], [-4.6, 3.5]], tp = [[-3.2, 9, -6.6], [3.2, 9, -6.6], [3.7, 8.4, 2.2], [2.9, 4.6, 14], [-2.9, 4.6, 14], [-3.7, 8.4, 2.2]];
+      var a = o.map(function (p) { return Q(p[0], 0, p[1]); }), m = o.map(function (p) { return Q(p[0], 2.5, p[1]); }), t = tp.map(function (p) { return Q(p[0], p[1], p[2]); }), ref = [cx, 4, 3];
+      for (i = 0; i < 6; i++) { j = (i + 1) % 6; F.push({ v: [a[i], a[j], m[j], m[i]], mat: "sole", ref: ref, part: "foot" }); F.push({ v: [m[i], m[j], t[j], t[i]], mat: "shoe", ref: ref, part: "foot" }); }
+      F.push({ v: [t[2], t[3], t[4], t[5]], mat: "shoe", ref: ref, part: "foot" });
+      F.push({ v: [t[0], t[1], t[2], t[5]], mat: "shoe", ref: ref, part: "foot", sh: -.1 });
+      F.push({ v: a.slice(), mat: "sole", ref: ref, part: "foot" });
+    }
+
+    function leg(sx, b) {
+      var side = sx > 0 ? "L" : "R", bz = 1 + (b - 1) * .7;
+      function loc(a) { return sx > 0 ? a : 360 - a; }
+      function ring(y, x, z, rx, rz, k, hard) { return { y: y, x: sx * x, z: z, rx: rx * b, rz: rz * bz, e: 2.1, k: k, hard: hard }; }
+      var quad = function (a) { a = loc(a); return 1 + bump(a, 20, 50, .07) + bump(a, 180, 45, .04); }, calf = function (a) { a = loc(a); return 1 + bump(a, 180, 60, .12) + bump(a, 250, 30, .03); };
+      var R = [
+        ring(95, 8.7, -.7, 8.5, 10.6), ring(86, 10.2, -.5, 9.9, 11.2), ring(77, 10.7, 0, 10.3, 11.3, null, 1), ring(76.4, 10.7, 0, 9.3, 10.2, null, 1),
+        ring(67, 10.9, .4, 8.6, 9.6, quad), ring(57, 11.0, .4, 7.2, 7.8), ring(51.5, 11.0, .5, 6.3, 6.7), ring(47.5, 11.0, .9, 6.1, 6.5), ring(43.5, 11.0, .3, 5.6, 6.0),
+        ring(36, 11.1, -.8, 6.2, 7.2, calf), ring(26, 11.2, -.4, 4.9, 5.4), ring(14, 11.3, 0, 3.6, 4.0, null, 1), ring(8.5, 11.3, 0, 3.5, 3.9, null, 1)
+      ];
+      loft(R, 12, 2, function (i, am) {
+        var al = loc(am), af = al > 180 ? 360 - al : al, inner = al > 180, front = af < 60, back = af > 120, g, mat = "skin";
+        if (i === 0) { mat = "kit"; g = front ? "quads" : back ? "glutes" : "hips"; }
+        else if (i <= 2) { mat = "kit"; g = back ? "hams" : !front && inner ? "hips" : "quads"; }
+        else if (i === 3) g = back ? "hams" : !front && inner ? "hips" : "quads";
+        else if (i <= 5) g = back || (inner && af > 90) ? "hams" : "quads";
+        else if (i <= 7) g = "knees";
+        else if (i <= 10) g = front || (!inner && af < 90) ? "shins" : "calves";
+        else { g = ""; mat = "sock"; }
+        return { g: g, side: side, mat: mat, part: "leg" };
+      });
+      shoe(sx);
+    }
+
+    function arm(sx, b) {
+      var side = sx > 0 ? "L" : "R", bz = 1 + (b - 1) * .7, bx = 1 + (b - 1) * .8, off = (b - 1) * 22;
+      function loc(a) { return sx > 0 ? a : 360 - a; }
+      function ring(y, x, z, rx, rz, k) { return { y: y, x: sx * (x + off), z: z, rx: rx * bx, rz: rz * bz, e: 2, k: k }; }
+      var bi = function (a) { a = loc(a); return 1 + bump(a, 0, 55, .08) + bump(a, 180, 55, .06); };
+      var R = [
+        ring(149.6, 23.0, 0, 3.4, 3.8), ring(147, 25.2, 0, 7.0, 7.4), ring(142, 27.0, 0, 8.0, 8.4), ring(136, 28.0, 0, 7.2, 7.8), ring(130.5, 28.6, .2, 6.2, 7.0),
+        ring(123, 29.4, .6, 6.2, 7.4, bi), ring(116, 30.2, .3, 5.2, 5.9), ring(112, 30.7, .2, 4.8, 5.2), ring(107, 31.3, .6, 5.3, 5.7), ring(99, 32.3, 1.2, 4.5, 4.8),
+        ring(91, 33.2, 1.8, 3.3, 3.6), ring(87, 33.6, 2.0, 3.0, 4.8), ring(81, 34.1, 2.3, 2.9, 5.3), ring(74, 34.6, 2.6, 1.9, 3.6)
+      ];
+      loft(R, 10, 2, function (i, am) {
+        var al = loc(am), af = al > 180 ? 360 - al : al, inner = al > 180, g = i <= 3 ? "shoulders" : i <= 5 ? (af < 72 || (inner && af < 108) ? "biceps" : "triceps") : i <= 9 ? "forearms" : "";
+        return { g: g, side: side, mat: "skin", part: i > 9 ? "hand" : "arm" };
+      }, { first: { g: "shoulders", side: side, mat: "skin", part: "arm" }, last: { g: "", side: side, mat: "skin", part: "hand" } });
+    }
+
+    /* A point on the head surface, pushed out a little, with its outward normal n and sideways tangent t. */
+    function headSurf(y, aDeg, out) {
+      var i = 0; while (i < HR.length - 2 && HR[i + 1].y < y) i++;
+      var r0 = HR[i], r1 = HR[i + 1], t = Math.max(0, Math.min(1, (y - r0.y) / (r1.y - r0.y))), rx = lerp(r0.rx, r1.rx, t), rz = lerp(r0.rz, r1.rz, t), z0 = lerp(r0.z, r1.z, t);
+      var a = aDeg * RAD, s = Math.sin(a), c = Math.cos(a), e = 2 / lerp(r0.e, r1.e, t), px = rx * sgn(s) * Math.pow(Math.abs(s), e), pz = rz * sgn(c) * Math.pow(Math.abs(c), e);
+      var nx = px / (rx * rx), nz = pz / (rz * rz), nl = Math.sqrt(nx * nx + nz * nz) || 1; nx /= nl; nz /= nl;
+      return { p: [px + nx * out, y, z0 + pz + nz * out], n: [nx, 0, nz], t: [nz, 0, -nx] };
+    }
+    function decal(y, a, pts, mat, o) {
+      o = o || {};
+      var s = headSurf(y, a, o.out == null ? .4 : o.out), f = { v: pts.map(function (q) { return P3(s.p[0] + s.t[0] * q[0], s.p[1] + q[1], s.p[2] + s.t[2] * q[0]); }), mat: mat, part: "head", bias: o.bias || 2, nrm: s.n, tag: o.tag || "", sh: o.sh || 0, noline: !o.line };
+      F.push(f); return f;
+    }
+    function head(P) {
+      function ring(y, rx, rz, z, e) { return { y: y, x: 0, z: z, rx: rx, rz: rz, e: e || 2.1 }; }
+      HR = [ring(157, 4.2, 5.0, 2.7, 2.3), ring(160.5, 7.5, 8.6, 1.8, 2.3), ring(165.5, 9.5, 10.8, 1.0, 2.2), ring(171, 10.4, 11.7, .5), ring(176.5, 10.7, 12.2, .2), ring(182, 10.1, 11.7, 0), ring(187, 8.0, 9.6, -.3, 2), ring(190.5, 4.4, 5.5, -.5, 2)];
+      var st = P.hair, short = st !== "bald", m = P.mood;
+      loft(HR, 16, 2, function (i, am) {
+        var af = am > 180 ? 360 - am : am, h = 0;
+        if (short) { if (i >= 5) h = 1; else if (i === 4) h = af > 50 ? 1 : 0; else if (i === 3) h = af > 100 ? 1 : af > 62 ? .45 : 0; else if (i === 2) h = af > 130 ? .5 : 0; }
+        if (st === "fade" || st === "hightop") { if (i === 3) h *= .55; if (i === 2) h *= .5; if (i === 4 && st === "hightop") h *= .65; }
+        if (P.beard === "beard" && i <= 1 && af < 105) h = Math.max(h, i === 0 ? 1 : .9);
+        if (P.beard === "goatee" && i === 0 && af < 50) h = 1;
+        return { g: "", side: "", mat: "skin", hair: h, part: "head", sh: st === "waves" && h === 1 ? (i % 2 ? .06 : -.05) : 0 };
+      }, { last: { mat: "skin", hair: short ? 1 : 0, part: "head" }, first: { mat: "skin", hair: P.beard !== "none" ? 1 : 0, part: "head" } });
+      [1, -1].forEach(function (s) {
+        var a = 21 * s, ey = 174.2, bi = m === "tired" ? 2.9 : m === "happy" ? 2.5 : 2.3, bo = m === "tired" ? 2.3 : m === "happy" ? 2.7 : 2.45, bm = m === "happy" ? 3.05 : (bi + bo) / 2 + .06;
+        decal(ey, a, [[-2.1, 0], [-1.1, 1.2], [1.1, 1.2], [2.1, 0], [1.1, -1.2], [-1.1, -1.2]], "eye", { bias: 2, line: 1 });
+        decal(ey, a - 1.3 * s, [[-1, 0], [-.5, .95], [.5, .95], [1, 0], [.5, -.95], [-.5, -.95]], "pupil", { bias: 3, out: .55 });
+        decal(ey + .42, a - 1.3 * s, [[-.5, .45], [0, .45], [0, 0], [-.5, 0]], "glow", { bias: 4, out: .65 });
+        decal(ey, a - 1.3 * s, [[-.74, .6], [.74, .6], [.74, -.45], [-.74, -.45]], "screen", { bias: 4.5, out: .68, tag: "glint" });
+        decal(ey, a, [[-2.2, 0], [-1.15, 1.3], [1.15, 1.3], [2.2, 0], [1.15, -1.3], [-1.15, -1.3]], "skin", { bias: 5, out: .75, tag: "lid", sh: -.05, line: 1 });
+        if (m === "tired") decal(ey, a, [[-2.2, .15], [-1.15, 1.3], [1.15, 1.3], [2.2, .15]], "skin", { bias: 4.8, out: .7, sh: -.07, line: 1 });
+        decal(ey, a, [[-2.3 * s, bi], [0, bm], [2.3 * s, bo], [2.3 * s, bo + .68], [0, bm + .7], [-2.3 * s, bi + .68]], "dark", { bias: 3 });
+      });
+      decal(163.4, 0, m === "happy" ? [[-3.4, .65], [-1.7, -.4], [0, -.8], [1.7, -.4], [3.4, .65], [1.7, .12], [0, -.12], [-1.7, .12]] : m === "tired" ? [[-2.8, -.5], [-1.4, .18], [0, .36], [1.4, .18], [2.8, -.5], [1.4, -.24], [0, -.1], [-1.4, -.24]] : [[-2.6, .28], [2.6, .28], [2.6, -.26], [-2.6, -.26]], "lip", { bias: 3, out: .5 });
+      if (P.beard !== "none") decal(166.2, 0, [[-3.5, -.6], [-1.6, .5], [1.6, .5], [3.5, -.6], [1.5, -.3], [-1.5, -.3]], "hair", { bias: 2.6, out: .45 });
+      var tip = headSurf(168.8, 0, 2.7).p, top = headSurf(174.4, 0, .3).p, nl = headSurf(167.6, 9, .25).p, nr = headSurf(167.6, -9, .25).p, rf = [0, 169, 0];
+      function tri(a, b, c, sh) { F.push({ v: [P3(a[0], a[1], a[2]), P3(b[0], b[1], b[2]), P3(c[0], c[1], c[2])], mat: "skin", part: "head", ref: rf, bias: 1.5, sh: sh, noline: 1 }); }
+      tri(top, nl, tip, -.03); tri(top, tip, nr, -.08); tri(nl, nr, tip, -.2);
+      [1, -1].forEach(function (s) {
+        var c = headSurf(171.8, 90 * s, .1).p;
+        F.push({ v: [[1.5, -3.1, .6], [2.1, 0, 1], [1.3, 3.2, 1.3], [-1, 3.6, 2.5], [-2.3, .6, 3], [-1.8, -2.6, 2.2]].map(function (q) { return P3(c[0] + s * q[2], c[1] + q[1], c[2] - 1 + q[0]); }), mat: "skin", part: "head", two: true, sh: -.07, nrm: [s, 0, .25] });
+      });
+    }
+
+    function hair(P) {
+      var st = P.hair, j;
+      function rr(y, rx, rz, e, k) { return { y: y, x: 0, z: -.5, rx: rx, rz: rz, e: e, k: k }; }
+      if (st === "afro") {
+        var jit = function (ri) { return function (a) { return 1 + (hash(ri, Math.round(a / 22.5)) - .5) * .08; }; };
+        loft([rr(168, 11.2, 12.8, 2.1, jit(1)), rr(175, 14.0, 15.2, 2.1, jit(2)), rr(182.5, 15.4, 16.4, 2.1, jit(3)), rr(190, 15.0, 16.0, 2.1, jit(4)), rr(196.5, 11.8, 12.8, 2.1, jit(5)), rr(200.4, 6.2, 7, 2.1, jit(6))], 16, 1, function (i, am) {
+          var af = am > 180 ? 360 - am : am;
+          if ((i === 0 && af < 100) || (i === 1 && af < 62)) return null;
+          return { mat: "hair", part: "head", two: true, sh: (hash(i, am) - .5) * .16 };
+        }, { last: { mat: "hair", part: "head" } });
+      }
+      if (st === "hightop") loft([rr(181, 9.9, 11.5, 3), rr(189, 10.2, 11.8, 3.4), rr(198, 10.3, 11.9, 3.6)], 16, 1, function (i, am) { return { mat: "hair", part: "head", sh: (hash(i, am) - .5) * .06 }; }, { last: { mat: "hair", part: "head" } });
+      function spike(y, a, r, h) {
+        var s = headSurf(y, a, 0), n = s.n, t = s.t, up = [n[0] * .72, .7, n[2] * .72], c = s.p, ap = P3(c[0] + up[0] * h, c[1] + up[1] * h, c[2] + up[2] * h);
+        var q = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(function (d) { return P3(c[0] + t[0] * d[0] * r - n[0] * .7 * d[1] * r, c[1] + .72 * d[1] * r, c[2] + t[2] * d[0] * r - n[2] * .7 * d[1] * r); });
+        for (var i = 0; i < 4; i++) F.push({ v: [q[i], q[(i + 1) % 4], ap], mat: "hair", part: "head", ref: [c[0] - n[0] * 2, c[1] - 1, c[2] - n[2] * 2], sh: (hash(y, a + i) - .5) * .14, noline: 1 });
+      }
+      if (st === "twists") { [[183.6, 10, 0], [187, 8, 22], [189.8, 5, 0]].forEach(function (lv) { for (j = 0; j < lv[1]; j++) spike(lv[0], lv[2] + j * 360 / lv[1], 2, 4.2); }); spike(190.2, 180, 1.9, 3.8); }
+      function strand(a, y0, len, w) {
+        var s = headSurf(y0, a, .2), n = s.n, t = s.t, lv = [[0, 0], [1.5, -len * .5], [2, -len]], rings = lv.map(function (l, li) {
+          var c = [s.p[0] + n[0] * l[0], s.p[1] + l[1], s.p[2] + n[2] * l[0]], h = w * (li === 2 ? .8 : 1);
+          return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (d) { return P3(c[0] + t[0] * d[0] * h + n[0] * d[1] * h, c[1], c[2] + t[2] * d[0] * h + n[2] * d[1] * h); });
+        });
+        for (var li = 0; li < 2; li++) for (var i = 0; i < 4; i++) F.push({ v: [rings[li][i], rings[li][(i + 1) % 4], rings[li + 1][(i + 1) % 4], rings[li + 1][i]], mat: "hair", part: "head", ref: [s.p[0] + n[0] * 1.3, s.p[1] - len * (li ? .75 : .25), s.p[2] + n[2] * 1.3], sh: (hash(a, li) - .5) * .14, noline: 1 });
+        F.push({ v: rings[2].slice(), mat: "hair", part: "head", ref: [s.p[0] + n[0] * 1.6, s.p[1] - len + 3, s.p[2] + n[2] * 1.6], noline: 1 });
+      }
+      if (st === "locs") {
+        [72, 93, 114, 135, 156, 180, 204, 225, 246, 267, 288].forEach(function (a, i) { strand(a, 181, 24 + (i % 3) * 2, 1); });
+        [48, 100, 150, 210, 260, 312].forEach(function (a, i) { strand(a, 187.2, 12 + (i % 2) * 2, .95); });
+      }
+    }
+
+    function finalize() {
+      var acc = {}, edges = {};
+      F.forEach(function (f) {
+        var n = [0, 0, 0], c = [0, 0, 0], m = f.v.length, i, p, q;
+        for (i = 0; i < m; i++) { p = V[f.v[i]]; q = V[f.v[(i + 1) % m]]; n[0] += (p[1] - q[1]) * (p[2] + q[2]); n[1] += (p[2] - q[2]) * (p[0] + q[0]); n[2] += (p[0] - q[0]) * (p[1] + q[1]); c[0] += p[0]; c[1] += p[1]; c[2] += p[2]; }
+        var len = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1; n = [n[0] / len, n[1] / len, n[2] / len]; c = [c[0] / m, c[1] / m, c[2] / m];
+        var o = f.nrm || (f.ref ? [c[0] - f.ref[0], c[1] - f.ref[1], c[2] - f.ref[2]] : n);
+        if (n[0] * o[0] + n[1] * o[1] + n[2] * o[2] < 0) { f.v.reverse(); n = [-n[0], -n[1], -n[2]]; }
+        f.n = n; f.c = c; f.g = f.g || ""; f.side = f.side || ""; f.sh = f.sh || 0; f.bias = f.bias || 0; f.id = f.g + "|" + f.side + "|" + f.mat;
+        if (f.g) ["", f.side].forEach(function (sd) { var k = f.g + sd, a = acc[k] || (acc[k] = [0, 0]); a[0] += n[0] * len; a[1] += n[2] * len; });
+        for (i = 0; i < m; i++) { var ek = ekey(f.v[i], f.v[(i + 1) % m]); (edges[ek] || (edges[ek] = [])).push(f); }
+      });
+      /* Panel lines: only where two different muscle groups, sides or materials meet, plus a few creases. */
+      F.forEach(function (f) {
+        var m = f.v.length, i; f.ln = null;
+        if (f.noline) return;
+        for (i = 0; i < m; i++) { var ek = ekey(f.v[i], f.v[(i + 1) % m]), nb = edges[ek], other = nb.length > 1 ? (nb[0] === f ? nb[1] : nb[0]) : null; if (CREASE[ek] || (other ? other.id !== f.id && !(other.mat === "kit" && f.mat === "kit" && other.sh === f.sh) : f.part === "head" && !f.two)) { (f.ln || (f.ln = [])).push(i); } }
+      });
+      GN = acc;
+    }
+
+    function build(P) {
+      var s = [P.skin, P.kit, P.hair, P.beard, P.build, P.mood].join("|");
+      if (s === sig) return;
+      sig = s; V = []; F = []; CREASE = {};
+      var b = +P.build || 1;
+      torso(b); leg(1, b); leg(-1, b); arm(1, b); arm(-1, b); head(P); hair(P); finalize();
+      var sk = hex(P.skin);
+      MAT = { skin: sk, kit: hex(P.kit), hair: [26, 19, 16], shoe: [238, 241, 248], sole: [196, 203, 219], sock: [226, 231, 242], eye: [250, 250, 252], pupil: [24, 16, 14], glow: [255, 255, 255], screen: [70, 235, 255], dark: [27, 18, 16], lip: mix(sk, [60, 16, 20], .62) };
+    }
+
+    /* Draw one frame. o: yaw, dpr, padT, padB, t, status(g, side) -> 0 fine, 1 worked, 2 sore, 3 sharp pain, sel {g, side}, aura [r,g,b], blink, glint, calm. */
+    function draw(cv, o) {
+      var ctx = cv.getContext("2d"), W = cv.width, Hh = cv.height, dpr = o.dpr || 1, t = o.t || 0;
+      var sc = (Hh - (o.padT + o.padB) * dpr) / TOP, cx = W / 2, gy = Hh - o.padB * dpr;
+      var cyw = Math.cos(o.yaw), syw = Math.sin(o.yaw), cp = Math.cos(PITCH), sp = Math.sin(PITCH), s0 = FOC / (FOC + YC * sp), cyS = gy - YC * cp * s0 * sc, br = o.calm ? 0 : Math.sin(t / 1000 * 2 * Math.PI / (o.breath || 4.4)) * .026;
+      var n = V.length, X = new Float32Array(n), Y = new Float32Array(n), i, f, p;
+      for (i = 0; i < n; i++) {
+        p = V[i];
+        var z = p[2] * (1 + p[3] * br), x1 = p[0] * cyw + z * syw, z1 = -p[0] * syw + z * cyw, y1 = p[1] - YC, y2 = y1 * cp - z1 * sp, z2 = z1 * cp + y1 * sp, s = FOC / (FOC - z2);
+        X[i] = cx + x1 * s * sc; Y[i] = cyS - y2 * s * sc;
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, Hh);
+      var au = o.aura || [55, 224, 208], prx = 50 * sc * s0, pry = prx * sp * 1.15, g = ctx.createRadialGradient(cx, gy, 0, cx, gy, prx);
+      g.addColorStop(0, "rgba(" + au.join(",") + ",.34)"); g.addColorStop(1, "rgba(" + au.join(",") + ",0)");
+      ctx.save(); ctx.translate(cx, gy); ctx.scale(1, pry / prx); ctx.translate(-cx, -gy); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, gy, prx, 0, 7); ctx.fill();
+      ctx.lineWidth = 1.4 * dpr; ctx.strokeStyle = "rgba(" + au.join(",") + ",.6)"; ctx.beginPath(); ctx.arc(cx, gy, prx * .98, 0, 7); ctx.stroke();
+      ctx.fillStyle = "rgba(0,0,0,.42)"; ctx.beginPath(); ctx.arc(cx, gy, 24 * sc, 0, 7); ctx.fill(); ctx.restore();
+      var list = [], LX = -.42, LY = .62, LZ = .66, sel = o.sel, pulse = .5 + .5 * Math.sin(t / 190), fast = .5 + .5 * Math.sin(t / 95);
+      for (i = 0; i < F.length; i++) {
+        f = F[i];
+        if (f.tag === "lid" && !o.blink) continue;
+        if (f.tag === "glint" && !o.glint) continue;
+        var c = f.c, nm = f.n, cx1 = c[0] * cyw + c[2] * syw, cz1 = -c[0] * syw + c[2] * cyw, cy1 = c[1] - YC, cy2 = cy1 * cp - cz1 * sp, cz2 = cz1 * cp + cy1 * sp;
+        var nx = nm[0] * cyw + nm[2] * syw, nz1 = -nm[0] * syw + nm[2] * cyw, ny = nm[1] * cp - nz1 * sp, nz = nz1 * cp + nm[1] * sp;
+        var facing = nx * -cx1 + ny * -cy2 + nz * (FOC - cz2), dim = 1;
+        if (facing <= 0) { if (!f.two) continue; nx = -nx; ny = -ny; nz = -nz; dim = .62; }
+        list.push({ f: f, d: cz2 + f.bias, nx: nx, ny: ny, nz: nz, dim: dim, h: c[1] });
+      }
+      list.sort(function (a, b) { return a.d - b.d; });
+      drawn = []; var marks = {};
+      ctx.lineJoin = "round"; ctx.lineCap = "round";
+      for (i = 0; i < list.length; i++) {
+        var it = list[i]; f = it.f;
+        var col = MAT[f.mat] || MAT.skin, lit = (.56 + .56 * Math.max(0, it.nx * LX + it.ny * LY + it.nz * LZ) - .1 * Math.max(0, -it.ny) + f.sh) * it.dim * (.9 + .1 * Math.min(1, it.h / 150)), st = f.g ? o.status(f.g, f.side) : 0, isSel = sel && f.g && f.g === sel.g && (!sel.side || !f.side || sel.side === f.side);
+        if (f.hair) col = mix(col, MAT.hair, f.hair);
+        if (st) {
+          var sc2 = st === 1 ? [255, 176, 32] : [255, 77, 94], amt = f.mat === "kit" ? .78 : .84;
+          if (st === 2 && !o.calm) amt *= .8 + .2 * pulse;
+          if (st === 3) { if (!o.calm) sc2 = mix(sc2, [255, 255, 255], .4 * fast); var mk = f.g + f.side; if (!marks[mk] || it.nz > marks[mk].nz) marks[mk] = { nz: it.nz, f: f }; }
+          col = mix(col, sc2, amt);
+        }
+        if (isSel) col = mix(col, [255, 255, 255], .22);
+        var flat = f.mat === "eye" || f.mat === "glow" || f.mat === "screen" || f.mat === "pupil" || f.mat === "dark";
+        if (flat) lit = f.mat === "eye" ? Math.min(1, lit + .2) : 1;
+        var rim = flat ? 0 : Math.pow(1 - Math.min(1, Math.max(0, it.nz)), 3) * .3;
+        col = mix([col[0] * lit, col[1] * lit, col[2] * lit], au, rim);
+        var css = "rgb(" + (col[0] > 255 ? 255 : col[0] | 0) + "," + (col[1] > 255 ? 255 : col[1] | 0) + "," + (col[2] > 255 ? 255 : col[2] | 0) + ")", v = f.v, pts = [], k;
+        ctx.beginPath();
+        for (k = 0; k < v.length; k++) { pts.push(X[v[k]], Y[v[k]]); if (k) ctx.lineTo(X[v[k]], Y[v[k]]); else ctx.moveTo(X[v[k]], Y[v[k]]); }
+        ctx.closePath(); ctx.fillStyle = css; ctx.fill(); ctx.strokeStyle = css; ctx.lineWidth = .8 * dpr; ctx.stroke();
+        if (f.ln || isSel) {
+          ctx.beginPath();
+          if (isSel) { for (k = 0; k < v.length; k++) { if (k) ctx.lineTo(pts[k * 2], pts[k * 2 + 1]); else ctx.moveTo(pts[0], pts[1]); } ctx.closePath(); ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = Math.max(.6, sc * .2); }
+          else { for (k = 0; k < f.ln.length; k++) { var e0 = f.ln[k], e1 = (e0 + 1) % v.length; ctx.moveTo(pts[e0 * 2], pts[e0 * 2 + 1]); ctx.lineTo(pts[e1 * 2], pts[e1 * 2 + 1]); } ctx.strokeStyle = "rgba(6,9,18,.6)"; ctx.lineWidth = Math.max(.7, sc * .34); }
+          ctx.stroke();
+        }
+        drawn.push({ p: pts, f: f });
+      }
+      for (var key in marks) {
+        f = marks[key].f; var q = null;
+        for (i = drawn.length - 1; i >= 0; i--) if (drawn[i].f === f) { q = drawn[i].p; break; }
+        if (!q) continue;
+        var mx = 0, my = 0; for (i = 0; i < q.length; i += 2) { mx += q[i]; my += q[i + 1]; } mx /= q.length / 2; my /= q.length / 2;
+        var ph = o.calm ? .4 : (t / 900) % 1;
+        ctx.strokeStyle = "rgba(255,255,255," + (.9 * (1 - ph)).toFixed(2) + ")"; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(mx, my, (5 + 13 * ph) * dpr, 0, 7); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(mx, my, 2.6 * dpr, 0, 7); ctx.fill();
+      }
+    }
+
+    function inside(p, x, y) { var c = false, n = p.length, i, j; for (i = 0, j = n - 2; i < n; j = i, i += 2) if ((p[i + 1] > y) !== (p[j + 1] > y) && x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; }
+    function mid(p) { var mx = 0, my = 0, k; for (k = 0; k < p.length; k += 2) { mx += p[k]; my += p[k + 1]; } return [mx / (p.length / 2), my / (p.length / 2)]; }
+    /* What is under a point, in canvas pixels. Looks front to back, then for the nearest muscle within a small slop. */
+    function pick(x, y, slop) {
+      var i, d, best = null, bd = (slop || 0) * (slop || 0);
+      for (i = drawn.length - 1; i >= 0; i--) if (inside(drawn[i].p, x, y)) return { g: drawn[i].f.g, side: drawn[i].f.side, part: drawn[i].f.part };
+      for (i = drawn.length - 1; i >= 0; i--) {
+        d = drawn[i]; if (!d.f.g) continue;
+        var m = mid(d.p), dx = m[0] - x, dy = m[1] - y;
+        if (dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = d; }
+      }
+      return best ? { g: best.f.g, side: best.f.side, part: best.f.part } : null;
+    }
+    /* The spin angle that turns a muscle group toward the viewer. */
+    function facing(g, side) { var a = GN[g + (side || "")] || GN[g]; return a ? -Math.atan2(a[0], a[1]) : 0; }
+    /* A point on screen inside a muscle group as last drawn, or null when it faces away. Used by the tests. */
+    function where(g, side) {
+      for (var i = drawn.length - 1; i >= 0; i--) { var d = drawn[i]; if (d.f.g === g && (!side || d.f.side === side)) { var m = mid(d.p), h = pick(m[0], m[1]); if (h && h.g === g && (!side || h.side === side)) return m; } }
+      return null;
+    }
+    return { build: build, draw: draw, pick: pick, facing: facing, where: where, count: function () { return [V.length, F.length, drawn.length]; } };
+  })();
+
+  /* ---------- Scenes: painted backdrops behind the twin. Each one is drawn in code, small, then scaled up so it sits softly behind the figure. ---------- */
+  var SCN = (function () {
+    var c, W, H, u, R, P = {}, off = null, kept = { id: "", w: 0, h: 0 };
+    function prng(s) { return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+    function cl(v) { return v < 0 ? 0 : v > 255 ? 255 : v | 0; }
+    function lin(x0, y0, x1, y1, st) { var g = c.createLinearGradient(x0 * W, y0 * H, x1 * W, y1 * H), i; for (i = 0; i < st.length; i += 2) g.addColorStop(st[i], st[i + 1]); return g; }
+    function box(x, y, w, h, f) { c.fillStyle = f; c.fillRect(x * W, y * H, w * W, h * H); }
+    function trace(p) { c.moveTo(p[0] * W, p[1] * H); for (var i = 2; i < p.length; i += 2) c.lineTo(p[i] * W, p[i + 1] * H); c.closePath(); }
+    function poly(p, f) { c.beginPath(); trace(p); c.fillStyle = f; c.fill(); }
+    /* A closed shape with rounded corners: the curve runs through the midpoints of the sides. */
+    function soft(p, f) {
+      var n = p.length / 2, i, j; c.beginPath(); c.moveTo((p[0] + p[2 * n - 2]) / 2 * W, (p[1] + p[2 * n - 1]) / 2 * H);
+      for (i = 0; i < n; i++) { j = (i + 1) % n; c.quadraticCurveTo(p[2 * i] * W, p[2 * i + 1] * H, (p[2 * i] + p[2 * j]) / 2 * W, (p[2 * i + 1] + p[2 * j + 1]) / 2 * H); }
+      c.closePath(); c.fillStyle = f; c.fill();
+    }
+    /* Ground with a smooth top edge, filled down to the bottom of the picture. */
+    function land(p, f) {
+      var n = p.length / 2, i; c.beginPath(); c.moveTo(p[0] * W, H + 2); c.lineTo(p[0] * W, p[1] * H);
+      for (i = 1; i < n - 1; i++) c.quadraticCurveTo(p[2 * i] * W, p[2 * i + 1] * H, (p[2 * i] + p[2 * i + 2]) / 2 * W, (p[2 * i + 1] + p[2 * i + 3]) / 2 * H);
+      c.lineTo(p[2 * n - 2] * W, p[2 * n - 1] * H); c.lineTo(p[2 * n - 2] * W, H + 2); c.closePath(); c.fillStyle = f; c.fill();
+    }
+    function oval(x, y, rx, ry, f, rot) { c.beginPath(); c.ellipse(x * W, y * H, rx * u, ry * u, rot || 0, 0, 7); c.fillStyle = f; c.fill(); }
+    function line(x0, y0, x1, y1, w, col) { c.beginPath(); c.moveTo(x0 * W, y0 * H); c.lineTo(x1 * W, y1 * H); c.lineWidth = Math.max(.6, w * u); c.strokeStyle = col; c.lineCap = "round"; c.stroke(); }
+    function glow(x, y, r, rgb, a) { var g = c.createRadialGradient(x * W, y * H, 0, x * W, y * H, r * u); g.addColorStop(0, "rgba(" + rgb + "," + a + ")"); g.addColorStop(1, "rgba(" + rgb + ",0)"); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+    function sky(hz, st) { box(0, 0, 1, hz + .004, lin(0, 0, 0, hz, st)); }
+    function sea(y0, y1, st) { box(0, y0, 1, y1 - y0 + .004, lin(0, y0, 0, y1, st)); }
+    /* Short flat strokes of light on water. They get longer toward the bottom. */
+    function glints(y0, y1, n, col, x0, x1, len) {
+      var i, t; c.fillStyle = col; n = Math.round(n * W * H / 256200) + 4;
+      for (i = 0; i < n; i++) { t = R(); c.globalAlpha = .25 + R() * .6; c.fillRect((x0 + R() * (x1 - x0)) * W, (y0 + (y1 - y0) * t * t) * H, (len || 3) * u * (.4 + t) * (.5 + R()), Math.max(1, .3 * u * (.5 + t))); }
+      c.globalAlpha = 1;
+    }
+    function puff(x, y, w, h, rgb, a, n) {
+      for (var i = 0; i < (n || 7); i++) { c.fillStyle = "rgba(" + rgb + "," + (a * (.45 + R() * .55)).toFixed(2) + ")"; c.beginPath(); c.ellipse(x * W + (R() - .5) * w * u, y * H + (R() - .5) * h * u * .5, w * u * (.2 + R() * .22), h * u * (.3 + R() * .3), 0, 0, 7); c.fill(); }
+    }
+    function sail(x, y, s, col) { poly([x, y, x + .9 * s * u / W, y, x + .1 * s * u / W, y - 1.5 * s * u / H], col); box(x - .5 * s * u / W, y, 1.7 * s * u / W, .22 * s * u / H, "rgba(40,40,60,.75)"); }
+    /* The painterly pass: thousands of short brush marks that pick up the colour under them. */
+    function dabs(n, len, wid, jit, ang, y0, y1, a) {
+      var d = c.getImageData(0, 0, W, H).data, i, x, y, k, j, an, cs, sn;
+      n = Math.round(n * W * H / 256200);
+      for (i = 0; i < n; i++) {
+        x = R() * W; y = Math.min(H - 1, (y0 + R() * (y1 - y0)) * H); k = ((y | 0) * W + (x | 0)) * 4; j = (R() - .5) * jit;
+        c.fillStyle = "rgb(" + cl(d[k] + j + (R() - .5) * jit * .6) + "," + cl(d[k + 1] + j + (R() - .5) * jit * .6) + "," + cl(d[k + 2] + j + (R() - .5) * jit * .6) + ")";
+        an = (typeof ang === "function" ? ang(x / W, y / H) : ang) + (R() - .5) * .5; cs = Math.cos(an); sn = Math.sin(an);
+        c.globalAlpha = a * (.6 + R() * .4); c.setTransform(cs, sn, -sn, cs, x, y); c.beginPath(); c.ellipse(0, 0, len * (.5 + R()) * u, wid * u * (.6 + R() * .7), 0, 0, 7); c.fill();
+      }
+      c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
+    }
+    function column(x, y0, y1, w, cap) {
+      var X = x * W, ww = w * u, g = c.createLinearGradient(X - ww / 2, 0, X + ww / 2, 0), k;
+      g.addColorStop(0, "#F3E7D3"); g.addColorStop(.55, "#D6C8B2"); g.addColorStop(1, "#9C8F80");
+      c.fillStyle = g; c.fillRect(X - ww / 2, y0 * H, ww, (y1 - y0) * H);
+      c.fillStyle = "rgba(80,62,54,.22)"; for (k = 1; k < 4; k++) c.fillRect(X - ww / 2 + ww * k / 4, y0 * H, Math.max(1, ww * .06), (y1 - y0) * H);
+      c.fillStyle = "#B4A794"; c.fillRect(X - ww * .74, y1 * H - 1.5 * u, ww * 1.48, 1.7 * u);
+      if (cap) { c.fillStyle = "#E9DCC8"; c.beginPath(); c.moveTo(X - ww * .5, y0 * H + .2 * u); c.lineTo(X - ww * .86, y0 * H - 2.3 * u); c.lineTo(X + ww * .86, y0 * H - 2.3 * u); c.lineTo(X + ww * .5, y0 * H + .2 * u); c.closePath(); c.fill(); c.fillStyle = "#CFC1AB"; c.fillRect(X - ww * .92, y0 * H - 3.1 * u, ww * 1.84, .9 * u); }
+    }
+    function palm(x, yb, yt, lean, s) {
+      var X0 = x * W, Y0 = yb * H, X1 = (x + lean) * W, Y1 = yt * H, i, a, tx, ty, mx, my, L = s * u;
+      c.strokeStyle = "#1B1532"; c.lineCap = "round"; c.lineWidth = Math.max(1, .95 * u); c.beginPath(); c.moveTo(X0, Y0); c.quadraticCurveTo(X0 + (X1 - X0) * .15, (Y0 + Y1) / 2, X1, Y1); c.stroke();
+      c.fillStyle = "#1B1532";
+      for (i = 0; i < 10; i++) {
+        a = Math.PI * (1.08 - i / 9 * 1.16); tx = X1 + Math.cos(a) * L; ty = Y1 - Math.sin(a) * L * .5 + L * .42; mx = X1 + Math.cos(a) * L * .62; my = Y1 - Math.sin(a) * L * .72 - L * .08;
+        c.beginPath(); c.moveTo(X1, Y1); c.quadraticCurveTo(mx, my, tx, ty); c.quadraticCurveTo(mx, my + L * .2, X1, Y1 + L * .04); c.fill();
+      }
+      oval(x + lean, yt, .9, .8, "#1B1532");
+    }
+
+    /* Sicily. Etna and the bay, seen through the ruins of the old theatre in Taormina. Golden hour. */
+    P.etna = function () {
+      var hz = .54, i, x, y;
+      sky(hz, [0, "#243F86", .45, "#5B83C6", .8, "#F0B37E", 1, "#F9DDA6"]);
+      glow(.02, .5, 62, "255,205,140", .6);
+      puff(.3, .2, 30, 4, "255,214,170", .35, 6);
+      poly([.12, hz, .28, .475, .44, .39, .57, .305, .67, .238, .715, .207, .742, .198, .766, .206, .8, .24, .88, .292, 1.02, .345, 1.02, hz], lin(0, .2, 0, hz, [0, "#665C8E", .5, "#8E7DA6", 1, "#C7A7B2"]));
+      poly([.652, .253, .7, .219, .716, .207, .742, .198, .766, .206, .8, .24, .828, .263, .792, .252, .772, .277, .749, .249, .726, .287, .701, .254, .68, .273], "rgba(252,242,236,.95)");
+      puff(.7, .172, 5, 3, "255,244,236", .75, 5); puff(.63, .148, 8, 4, "255,240,230", .65, 6); puff(.54, .128, 12, 5, "255,236,224", .52, 7); puff(.42, .112, 16, 6, "255,232,220", .4, 8);
+      sea(hz, .79, [0, "#F3C592", .07, "#6C9FCB", .5, "#2C6FA8", 1, "#1E5890"]);
+      glints(hz + .006, .77, 80, "#FFE9BC", 0, .55, 3); glints(hz + .01, .78, 50, "#9CC6E6", .4, 1, 3);
+      land([0, .452, .08, .468, .16, .497, .24, .524, .32, hz + .014], lin(0, .45, 0, .58, [0, "#77784D", 1, "#566644"]));
+      box(0, .58, .34, .008, "rgba(240,224,190,.75)");
+      dabs(3800, 1.6, .5, 18, 0, 0, .8, .45);
+      for (i = 0; i < 26; i++) { x = .01 + R() * .25; y = .468 + x * .21 + R() * .034; box(x, y, 1.3 * u / W, 1 * u / H, ["#F2E3C4", "#E8CA9E", "#F6ECDA"][i % 3]); box(x, y - .3 * u / H, 1.3 * u / W, .36 * u / H, "#B65639"); }
+      for (i = 0; i < 4; i++) oval(.03 + i * .055 + R() * .02, .462 + i * .012, .55, 2 + R(), "#2F4A35");
+      /* the terrace of the theatre */
+      box(0, .785, 1, .23, lin(0, .785, 0, 1, [0, "#D8B585", 1, "#8D6D4A"]));
+      for (i = 0; i < 46; i++) box(R(), .79 + R() * .2, .04 + R() * .09, .01 + R() * .022, i % 2 ? "rgba(255,236,200,.14)" : "rgba(70,46,26,.12)");
+      for (i = -6; i <= 6; i++) line(.5 + i * .085, .787, .5 + i * .27, 1.01, .12, "rgba(70,48,30,.26)");
+      line(0, .83, 1, .83, .1, "rgba(70,48,30,.22)"); line(0, .9, 1, .9, .12, "rgba(70,48,30,.22)");
+      /* brick wall with an arch, left */
+      c.beginPath(); trace([-.01, .3, .028, .283, .05, .312, .074, .298, .09, .336, .106, .362, .106, .8, -.01, .8]);
+      c.moveTo(.028 * W, .8 * H); c.lineTo(.028 * W, .58 * H); c.quadraticCurveTo(.054 * W, .5 * H, .08 * W, .58 * H); c.lineTo(.08 * W, .8 * H); c.closePath();
+      c.fillStyle = lin(0, 0, .11, 0, [0, "#7A4530", 1, "#C17B4C"]); c.fill("evenodd");
+      for (i = 0; i < 16; i++) line(-.01, .31 + i * .031, .106, .31 + i * .031, .08, "rgba(60,30,20,.25)");
+      column(.152, .4, .8, 4.4, true); column(.218, .4, .8, 4.4, true);
+      poly([.122, .366, .15, .357, .2, .362, .232, .352, .25, .366, .25, .39, .122, .39], "#E3D5BF"); box(.122, .385, .128, .007, "rgba(90,70,60,.4)");
+      /* broken column and wall stump, right */
+      column(.868, .5, .8, 4.4, false); poly([.846, .502, .858, .478, .87, .492, .882, .47, .89, .502], "#D6C8B2");
+      poly([.928, .8, .928, .57, .948, .535, .972, .556, 1.01, .5, 1.01, .8], lin(.92, 0, 1, 0, [0, "#C17B4C", 1, "#8B4F36"]));
+      soft([.952, .75, .952, .65, .972, .62, .992, .65, .992, .75], "rgba(50,26,22,.55)");
+      for (i = 0; i < 6; i++) oval(.925 + R() * .075, .78 + R() * .05, 1.5 + R(), 2 + R(), i % 2 ? "#6E9A58" : "#58844A", R());
+      for (i = 0; i < 6; i++) oval(.93 + R() * .065, .765 + R() * .04, .45, .45, "#D95F82");
+      for (i = 0; i < 14; i++) line(.1 + R() * .03, .802, .1 + R() * .04, .775 + R() * .012, .16, "#5F7E46");
+      dabs(1500, 1, .38, 12, function (x, y) { return (x < .26 || x > .84) && y > .28 && y < .8 ? 1.57 : 0; }, 0, 1, .38);
+    };
+
+    /* Sicily. Scala dei Turchi: white marl steps running down into a turquoise sea. */
+    P.scala = function () {
+      var hz = .4, k, n, x, xk, yk, hk, p;
+      sky(hz, [0, "#2C69BE", .6, "#7DB9E8", 1, "#DCEBEA"]);
+      puff(.2, .1, 30, 6, "255,255,255", .55, 8); puff(.72, .19, 34, 5, "255,255,255", .4, 8);
+      land([0, .372, .07, .362, .15, .376, .23, .39, .3, hz + .01], "#93A9CC");
+      sea(hz, 1, [0, "#1C56A0", .22, "#2284B9", .5, "#2BAFBE", .78, "#7FDCCB", 1, "#BFEFE0"]);
+      glints(hz + .01, .9, 150, "#FFFFFF", 0, .8, 3);
+      dabs(3200, 1.6, .5, 14, 0, 0, 1, .45);
+      sail(.12, hz + .012, 1.6, "#FFFFFF");
+      function edge(x) { var t = (1 - x) / (1 - xk); return yk - hk * (1 - Math.pow(Math.max(0, t), 1.7)) + .005 * Math.sin(x * 19 + k * 2.1); }
+      function shape(dy, f) { p = [xk - .045, yk + .07 + dy, xk - .02, yk + .02 + dy]; for (n = 0; n <= 24; n++) { x = xk + (1.02 - xk) * n / 24; p.push(x, edge(x) + dy); } p.push(1.02, 1.02, xk - .045, 1.02); poly(p, f); }
+      for (k = 7; k >= 0; k--) {
+        xk = .1 + k * .091; yk = .9 - k * .086; hk = .1 + k * .004;
+        oval(xk - .03, yk + .07, 5.5, 1.4, "rgba(255,255,255,.85)");
+        shape(0, lin(0, yk - hk, 0, yk + .09, [0, "#A9B8D2", .5, "#B9C6DA", 1, "#D8E0E8"])); shape(.036, "#FFF9EC");
+        c.beginPath(); for (n = 0; n <= 24; n++) { x = xk + (1.02 - xk) * n / 24; if (n) c.lineTo(x * W, edge(x) * H); else c.moveTo(x * W, edge(x) * H); }
+        c.lineWidth = Math.max(1, .34 * u); c.strokeStyle = "#FFFFFF"; c.stroke();
+        for (n = 0; n < 16; n++) { x = xk + R() * (1 - xk); line(x, edge(x) + .008, x + .004, edge(x) + .03, .1, "rgba(120,138,170,.3)"); }
+      }
+      box(0, .955, 1, .05, "#FFF9EC");
+      for (k = 0; k < 5; k++) line(0, .962 + k * .01, 1, .957 + k * .01 + R() * .004, .1, "rgba(150,165,185,.35)");
+      dabs(1300, 1, .36, 9, 0, 0, 1, .35);
+    };
+
+    /* California. Sunset behind a pier, palms on one side and a lifeguard tower on the other. */
+    P.pier = function () {
+      var hz = .57, i, x, t, y;
+      sky(hz, [0, "#2B2A63", .35, "#8E3F7F", .62, "#F0674A", .85, "#FFB45A", 1, "#FFD98A"]);
+      glow(.2, hz - .03, 46, "255,222,150", .85);
+      for (i = 0; i < 7; i++) oval(R(), .16 + R() * .3, 12 + R() * 16, .5 + R() * .7, i % 2 ? "rgba(255,150,110,.5)" : "rgba(214,96,140,.45)");
+      oval(.2, hz - .034, 4.6, 4.6, "#FFF0BC");
+      sea(hz, .83, [0, "#F7A65A", .14, "#B0567A", .5, "#3C3F7A", 1, "#23294F"]);
+      for (i = 0; i < 40; i++) { t = i / 40; c.globalAlpha = .75 - t * .4; box(.2 - (.02 + t * .09) * (.4 + R() * .6), hz + .004 + t * .24, (.04 + t * .18) * (.4 + R() * .6), .0035 + t * .003, "#FFE2A0"); }
+      c.globalAlpha = 1;
+      for (i = 0; i < 4; i++) { y = hz + .05 + i * .05; land([0, y, .25, y - .006, .5, y + .004, .75, y - .005, 1, y], "rgba(28,30,70,.28)"); line(0, y - .002, 1, y - .003, .14, "rgba(255,190,150,.4)"); }
+      box(0, .825, 1, .18, lin(0, .825, 0, 1, [0, "#C08670", .3, "#724C60", 1, "#35283F"]));
+      soft([-.02, .806, .14, .79, .3, .81, .47, .792, .62, .81, .8, .793, 1.02, .806, 1.02, .835, -.02, .835], "#4A416F");
+      soft([-.02, .822, .1, .808, .22, .82, .36, .806, .5, .821, .64, .808, .78, .822, .9, .809, 1.02, .82, 1.02, .838, -.02, .838], "#F1D9D4");
+      glints(.84, .99, 90, "#FFC89A", 0, 1, 5);
+      dabs(3600, 1.6, .5, 16, 0, 0, 1, .42);
+      for (i = 0; i < 3; i++) { x = .3 + i * .07 + R() * .02; y = .2 + i * .045; line(x, y, x + .012, y + .006, .14, "#2A2346"); line(x + .012, y + .006, x + .024, y - .001, .14, "#2A2346"); }
+      /* pier on the right */
+      poly([1.01, .452, .66, hz - .03, .66, hz - .02, 1.01, .49], "#19152E");
+      for (i = 0; i < 11; i++) { t = i / 10; x = 1 - .33 * Math.pow(t, .8); y = .49 - t * (.49 - hz + .02); line(x, y, x, y + .2 - t * .16, .7 - t * .5, "#19152E"); if (i < 6) line(x, y + .03, x - .028, y + .1 - t * .08, .25, "#19152E"); line(x, y - .028 + t * .02, x, y, .16, "#19152E"); oval(x, y - .03 + t * .021, .42 - t * .25, .42 - t * .25, "#FFD98A"); }
+      poly([.668, hz - .03, .668, hz - .058, .69, hz - .074, .712, hz - .058, .712, hz - .03], "#19152E");
+      /* palms on the left */
+      palm(.075, .9, .17, .035, 11); palm(.175, .92, .31, .03, 8.5);
+      /* lifeguard tower */
+      line(.83, .735, .815, .87, .5, "#1E1936"); line(.935, .735, .95, .87, .5, "#1E1936"); line(.83, .76, .95, .86, .25, "#1E1936"); line(.935, .76, .815, .86, .25, "#1E1936");
+      poly([.79, .725, .975, .725, .975, .74, .79, .74], "#2A2346"); poly([.79, .735, .705, .868, .72, .872, .805, .742], "#2A2346");
+      box(.815, .635, .13, .092, lin(.81, 0, .95, 0, [0, "#E8926A", .5, "#5E86A8", 1, "#3F5E84"])); box(.85, .655, .03, .034, "#FFDFA0"); box(.895, .66, .035, .067, "#2A2346");
+      poly([.795, .636, .965, .622, .972, .606, .8, .62], "#2A2346");
+      for (i = 0; i < 7; i++) line(.795 + i * .029, .7, .795 + i * .029, .726, .16, "#2A2346"); line(.79, .7, .975, .7, .2, "#2A2346");
+      /* a board stuck in the sand */
+      box(.17, .85, .13, .012, "rgba(30,20,50,.45)");
+      oval(.225, .765, 1.75, 9.5, "#F6E6C6", .12); oval(.229, .765, .9, 9.2, "rgba(120,80,90,.25)", .12); line(.214, .69, .238, .845, .26, "#E0674A");
+      dabs(1200, 1, .36, 10, 0, 0, 1, .35);
+    };
+
+    /* California. A big barrel wave folding over, with the evening sun coming through it. */
+    P.wave = function () {
+      var hz = .6, i, t, a, x, y, g;
+      sky(hz, [0, "#3A579C", .5, "#F2A65A", 1, "#FFD88A"]);
+      glow(.1, .52, 48, "255,228,160", .9); oval(.1, .53, 4.2, 4.2, "#FFF3C4");
+      sea(hz, 1, [0, "#F2B26E", .12, "#3E8A9E", 1, "#1F5F74"]);
+      glints(hz + .01, .8, 60, "#FFE2A8", 0, .3, 4);
+      /* the lit inner wall of the wave */
+      g = c.createRadialGradient(.34 * W, .4 * H, 0, .5 * W, .5 * H, 62 * u); g.addColorStop(0, "#D2F9E0"); g.addColorStop(.3, "#63DDBE"); g.addColorStop(.62, "#18A29C"); g.addColorStop(1, "#0C5868");
+      soft([.2, .52, .26, .4, .33, .25, .52, .12, .78, .14, .93, .34, .95, .6, .84, .78, .6, .86, .36, .86, .12, .8, .1, .66], g);
+      c.lineCap = "round";
+      for (i = 0; i < 26; i++) { t = i / 25; c.strokeStyle = "rgba(235,255,245," + (.1 + .22 * R()) + ")"; c.lineWidth = Math.max(.6, (.2 + R() * .35) * u); c.beginPath(); c.ellipse(.52 * W, .52 * H, (.1 + t * .34) * W, (.14 + t * .3) * H, -.25, -1.9 - R() * .5, .9 + R() * .6); c.stroke(); }
+      /* the dark body of the wave and the lip throwing over */
+      c.fillStyle = lin(.2, 0, 1, .9, [0, "#1A8286", .4, "#0E5A6C", 1, "#083A4C"]);
+      c.beginPath(); c.moveTo(1.03 * W, 1.03 * H); c.lineTo(1.03 * W, -.02 * H); c.lineTo(.6 * W, -.02 * H);
+      c.bezierCurveTo(.38 * W, -.02 * H, .2 * W, .08 * H, .14 * W, .24 * H); c.bezierCurveTo(.12 * W, .3 * H, .13 * W, .35 * H, .15 * W, .38 * H);
+      c.bezierCurveTo(.2 * W, .26 * H, .34 * W, .17 * H, .54 * W, .15 * H); c.bezierCurveTo(.76 * W, .13 * H, .9 * W, .3 * H, .9 * W, .52 * H);
+      c.bezierCurveTo(.9 * W, .7 * H, .76 * W, .8 * H, .56 * W, .83 * H); c.bezierCurveTo(.36 * W, .86 * H, .16 * W, .84 * H, -.03 * W, .79 * H); c.lineTo(-.03 * W, 1.03 * H); c.closePath(); c.fill();
+      for (i = 0; i < 18; i++) { t = i / 17; c.strokeStyle = "rgba(150,235,220," + (.1 + .18 * R()) + ")"; c.lineWidth = Math.max(.6, (.25 + R() * .4) * u); c.beginPath(); c.ellipse(.52 * W, .5 * H, (.4 + t * .1) * W, (.36 + t * .13) * H, -.2, -2.3 + R() * .2, -.2 + R() * .5); c.stroke(); }
+      soft([-.02, .8, .1, .775, .22, .8, .36, .79, .5, .825, .66, .81, .82, .83, 1.02, .8, 1.02, 1.02, -.02, 1.02], "#E4F4F0");
+      dabs(3800, 1.7, .5, 14, function (x, y) { return y > .78 ? 0 : Math.atan2(y - .5, x - .52) + 1.57; }, 0, 1, .42);
+      /* foam on the lip, spray falling from it, white water at the foot */
+      c.strokeStyle = "#FFFFFF"; c.lineWidth = 1.5 * u; c.beginPath(); c.moveTo(.58 * W, 0); c.bezierCurveTo(.38 * W, -.005 * H, .2 * W, .09 * H, .14 * W, .25 * H); c.bezierCurveTo(.125 * W, .3 * H, .13 * W, .35 * H, .15 * W, .385 * H); c.stroke();
+      for (i = 0; i < 150; i++) { t = R(); a = R(); x = .58 - t * .44 + (R() - .5) * .05; y = (t < .7 ? Math.pow(t / .7, 2) * .24 : .24 + (t - .7) / .3 * .15) + (R() - .5) * .04 - a * .03; oval(x - a * .03, y, .3 + R(), .3 + R() * .8, "rgba(255,255,255," + (.35 + R() * .6).toFixed(2) + ")"); }
+      for (i = 0; i < 120; i++) { t = R(); oval(.06 + R() * .16, .38 + t * .42, .25 + R() * .7, .5 + R() * 1.6, "rgba(255,255,255," + (.6 * (1 - t) + .1).toFixed(2) + ")"); }
+      for (i = 0; i < 70; i++) oval(R(), .8 + R() * .2, 1.5 + R() * 4, .6 + R() * 1.4, i % 3 ? "rgba(255,255,255,.8)" : "rgba(120,196,202,.5)");
+      dabs(900, 1, .36, 8, 0, .78, 1, .3);
+    };
+
+    /* Monet painted the cliffs at Etretat many times. The arch and the needle at sunset, boats pulled up on the shingle. */
+    P.etretat = function () {
+      var hz = .6, i, x, skyG = lin(0, 0, 0, hz, [0, "#8A9FCD", .45, "#E4C3B5", .8, "#F6D58E", 1, "#FAE4AA"]);
+      box(0, 0, 1, hz + .004, skyG);
+      glow(.86, hz - .07, 40, "255,226,150", .8); oval(.86, hz - .075, 4, 4, "#FFF4C6");
+      puff(.5, .12, 40, 6, "242,176,168", .5, 9); puff(.82, .26, 26, 5, "228,160,190", .45, 7); puff(.2, .08, 22, 4, "250,214,190", .4, 6);
+      sea(hz, .82, [0, "#F0C18F", .2, "#8DB0B6", .65, "#447F97", 1, "#2F6880"]);
+      for (i = 0; i < 46; i++) { x = i / 46; c.globalAlpha = .8 - x * .4; box(.86 - (.015 + x * .07) * (.4 + R() * .6), hz + .004 + x * .2, (.03 + x * .14) * (.4 + R() * .6), .004 + x * .003, "#FFE9A6"); }
+      c.globalAlpha = 1; glints(hz + .01, .8, 120, "#F4B79C", 0, 1, 4); glints(hz + .01, .8, 80, "#CFE3DF", 0, 1, 3);
+      dabs(4600, 2.3, .7, 28, 0, 0, .83, .62);
+      /* the cliff, the arch and the needle */
+      poly([-.01, .212, .05, .204, .1, .214, .112, .232, .116, .3, .142, .312, .168, .352, .188, .44, .2, hz + .012, -.01, hz + .03], lin(0, .2, .2, hz, [0, "#8C7FA6", .5, "#665F8E", 1, "#4D4C7A"]));
+      c.beginPath(); c.moveTo(.116 * W, (hz + .014) * H); c.lineTo(.12 * W, .44 * H); c.quadraticCurveTo(.136 * W, .355 * H, .158 * W, .405 * H); c.quadraticCurveTo(.174 * W, .47 * H, .18 * W, (hz + .014) * H); c.closePath(); c.fillStyle = skyG; c.fill();
+      box(.116, hz, .065, .016, "#EBC79C");
+      poly([.222, hz + .012, .232, .46, .24, .375, .247, .33, .256, .385, .264, .47, .274, hz + .012], lin(0, .33, 0, hz, [0, "#8477A0", 1, "#55547F"]));
+      line(-.01, .212, .05, .204, .55, "#5C7050"); line(.05, .204, .1, .214, .55, "#5C7050"); line(.142, .312, .19, .44, .2, "rgba(244,196,150,.7)"); line(.256, .385, .27, .56, .16, "rgba(244,196,150,.65)");
+      for (i = 0; i < 9; i++) line(.01 + R() * .1, .25 + R() * .1, .012 + R() * .1, .4 + R() * .18, .14, "rgba(60,52,100,.3)");
+      box(.0, hz + .012, .29, .006, "rgba(255,244,230,.7)");
+      sail(.78, hz - .004, 1.6, "#55465C"); sail(.945, hz + .014, 2.3, "#44384E"); sail(.7, hz - .008, 1.1, "#6A5A70");
+      /* shingle beach, a line of foam, two boats on the stones */
+      land([0, .8, .2, .812, .45, .826, .7, .818, 1, .8], lin(0, .8, 0, 1, [0, "#D9B48E", .25, "#B9A68F", 1, "#84786C"]));
+      for (i = 0; i < 26; i++) oval(R(), .812 + (R() - .5) * .014, 2 + R() * 3, .35 + R() * .3, "rgba(255,246,236,.8)");
+      for (i = 0; i < 110; i++) oval(R(), .84 + R() * .16, .5 + R() * .8, .3 + R() * .35, i % 2 ? "rgba(98,88,96,.4)" : "rgba(232,214,190,.45)");
+      soft([.76, .866, .8, .902, .9, .907, .968, .87, .93, .872, .8, .874], "#3A314E"); line(.86, .872, .874, .75, .24, "#3A314E"); box(.775, .866, .19, .007, "#C9805E"); line(.874, .75, .93, .868, .1, "#3A314E");
+      soft([.03, .898, .06, .925, .15, .93, .2, .898, .16, .9, .06, .902], "#443856"); line(.11, .9, .103, .8, .22, "#443856"); box(.04, .894, .16, .007, "#5E8E8C");
+      dabs(2000, 1.1, .4, 16, function (x, y) { return y < hz && x < .28 && y > .2 ? 1.45 : 0; }, 0, 1, .42);
+    };
+
+    /* Monet painted the beach at Trouville in 1870: the boardwalk, the striped tents, the big hotel and its flags. */
+    P.trouville = function () {
+      var hz = .52, i, t, x, y, w, r, top;
+      sky(hz, [0, "#5E97D2", .6, "#A6C9E8", 1, "#DFEAEF"]);
+      puff(.22, .16, 36, 12, "255,255,255", .85, 11); puff(.28, .2, 30, 8, "214,214,232", .4, 6); puff(.66, .1, 30, 9, "255,255,255", .75, 9); puff(.9, .3, 22, 7, "255,250,240", .6, 7);
+      sea(hz, .665, [0, "#4F93B2", 1, "#8FC2C8"]);
+      glints(hz + .005, .66, 60, "#FFFFFF", 0, .75, 3);
+      box(0, .66, 1, .35, lin(0, .66, 0, 1, [0, "#EAD6AC", 1, "#D7BB86"]));
+      for (i = 0; i < 20; i++) oval(R() * .7, .664 + (R() - .5) * .008, 2 + R() * 3, .3, "rgba(255,255,255,.8)");
+      dabs(4600, 2.3, .7, 28, 0, 0, 1, .6);
+      sail(.07, hz + .004, 1.5, "#FFFFFF"); sail(.17, hz - .002, 1.1, "#F4EAD8"); sail(.26, hz + .01, 1.9, "#FFFFFF");
+      /* the boardwalk */
+      poly([.3, 1.01, .745, .612, .79, .612, 1.01, .86, 1.01, 1.01], lin(0, .61, 0, 1, [0, "#C9A77C", 1, "#A8855C"]));
+      for (i = 0; i < 16; i++) { t = Math.pow(i / 16, 1.7); y = .615 + t * .39; line(.745 - (.745 - .3) * (y - .612) / .398, y, .79 + (1.01 - .79) * Math.min(1, (y - .612) / .248), y, .1 + t * .12, "rgba(90,64,40,.42)"); }
+      /* the hotel, running back along the right */
+      poly([1.01, .1, .77, .345, .77, .612, 1.01, .76], lin(.77, 0, 1.01, 0, [0, "#E6D8BC", 1, "#F6ECD8"]));
+      poly([1.01, .1, .77, .345, .77, .322, 1.01, .055], "#6E7388");
+      for (i = 0; i < 5; i++) { t = (i + .35) / 5; x = .78 + t * .215; w = .017 + t * .014; top = .345 - t * .245;
+        for (r = 0; r < 4; r++) { y = top + .028 + t * .05 + r * (.058 + t * .092); box(x, y, w, .03 + t * .05, r === 3 ? "#7C4038" : "#55607C"); box(x, y, w, .004, "#FFFFFF"); } }
+      poly([.77, .59, 1.01, .715, 1.01, .738, .77, .602], "#C4483C");
+      line(.83, .285, .83, .2, .16, "#5A5A6A"); poly([.83, .2, .878, .209, .83, .224], "#D9483C");
+      line(.93, .185, .93, .075, .2, "#5A5A6A"); box(.93, .075, .018, .03, "#3F5FA8"); box(.948, .075, .018, .03, "#FFFFFF"); box(.966, .075, .018, .03, "#D9483C");
+      /* striped tents on the sand */
+      function tent(x, y, s, a, b) { var k, w = s * u / W, h = s * 1.15 * u / H; for (k = 0; k < 6; k++) box(x + k * w / 6, y - h, w / 6 + .001, h, k % 2 ? a : b); poly([x - w * .08, y - h, x + w / 2, y - h * 1.55, x + w * 1.08, y - h], a); line(x + w / 2, y - h * 1.55, x + w / 2, y - h * 1.95, .12, "#5A5A6A"); poly([x + w / 2, y - h * 1.95, x + w / 2 + w * .32, y - h * 1.86, x + w / 2, y - h * 1.76], a); box(x + w * .4, y - h * .6, w * .22, h * .6, "rgba(60,50,70,.6)"); box(x - w * .1, y - .002, w * 1.3, .006, "rgba(120,96,60,.35)"); }
+      tent(.03, .8, 8.6, "#C8473C", "#FFFFFF"); tent(.16, .772, 6.6, "#3F6FA8", "#FFFFFF"); tent(.245, .752, 5, "#D9A441", "#FFF6E0");
+      /* people strolling: small marks of colour, the way he put them down */
+      function stroll(x, y, s, coat, shade) { oval(x, y - 2.6 * s * u / H, .5 * s, .55 * s, "#E9C9A8"); soft([x - .012 * s, y, x - .006 * s, y - 2.1 * s * u / H, x + .006 * s, y - 2.1 * s * u / H, x + .013 * s, y], coat); if (shade) { c.beginPath(); c.ellipse(x * W, (y - 3.5 * s * u / H) * H, 1.9 * s * u, .9 * s * u, 0, Math.PI, 0); c.fillStyle = shade; c.fill(); line(x, y - 3.5 * s * u / H, x, y - 2.2 * s * u / H, .1, "#5A5A6A"); } }
+      stroll(.8, .655, .7, "#3C3F5A", "#F6ECD8"); stroll(.835, .665, .8, "#F4F0E6", "#D9483C"); stroll(.74, .7, 1, "#2F3348", null); stroll(.26, .83, 1.3, "#F7F2E8", "#FFF6E0"); stroll(.3, .845, 1.2, "#4A4F6E", null);
+      dabs(2000, 1.1, .4, 16, 0, 0, 1, .4);
+    };
+
+    /* Monet walked the cliffs at Pourville in 1882: wind in the grass, poppies, and a sea full of small sails. */
+    P.pourville = function () {
+      var hz = .46, i, x, y, t;
+      sky(hz, [0, "#5694D2", .7, "#A9D0EC", 1, "#D9EBF0"]);
+      puff(.3, .12, 44, 10, "255,255,255", .8, 12); puff(.78, .2, 30, 8, "255,255,255", .7, 9); puff(.1, .3, 20, 5, "255,255,255", .5, 6);
+      land([0, .41, .08, .398, .17, .41, .25, .43, .31, hz + .01], lin(0, .4, 0, hz, [0, "#B9C2D6", 1, "#E6E2D2"]));
+      sea(hz, .8, [0, "#3D88B4", .5, "#5FB0C6", 1, "#A3D6D0"]);
+      glints(hz + .006, .78, 170, "#FFFFFF", 0, 1, 3);
+      /* the grassy headland climbing to the right, chalk showing on its face */
+      land([.38, .82, .5, .7, .62, .58, .74, .455, .86, .36, 1.01, .315], lin(0, .3, 0, .85, [0, "#F1E7CF", 1, "#CDB98F"]));
+      land([.4, .84, .52, .725, .64, .6, .76, .475, .87, .378, 1.01, .33], lin(0, .33, .3, 1, [0, "#86B65A", .5, "#5E9548", 1, "#467A3E"]));
+      land([0, .835, .2, .8, .42, .8, .62, .83, .8, .8, 1, .82], lin(0, .8, 0, 1, [0, "#7FB152", 1, "#3F7438"]));
+      for (i = 0; i < 260; i++) { t = R(); x = R(); y = .81 + t * .19; if (R() < .5) { x = .5 + R() * .5; y = .36 + (1 - x) * .9 + R() * .3; if (y > 1) continue; } line(x, y, x + .012 + R() * .012, y - (.01 + t * .022), .12 + t * .14, R() < .5 ? "#A9CF6A" : "#2F6A34"); }
+      dabs(5000, 2.3, .7, 28, function (x, y) { return y > hz + .3 || (x > .4 && y > 1.3 - x) ? -.9 : 0; }, 0, 1, .6);
+      for (i = 0; i < 9; i++) sail(.04 + R() * .62, hz + .01 + R() * .2, .8 + R() * 1.2, i % 4 ? "#FFFFFF" : "#F1DFC0");
+      for (i = 0; i < 210; i++) { t = R(); x = R(); y = .815 + t * .185; if (R() < .4) { x = .55 + R() * .45; y = .4 + (1 - x) * .9 + R() * .3; if (y > 1) continue; t = .3; } oval(x, y, .35 + t * .75, .3 + t * .6, ["#E2402F", "#E2402F", "#F4D03F", "#FFFFFF", "#B57EDC"][i % 5]); }
+      /* two small figures on the cliff top, one with a parasol */
+      oval(.83, .352, .5, .5, "#E9C9A8"); soft([.822, .388, .826, .358, .834, .358, .84, .388], "#F4F0E6"); c.beginPath(); c.ellipse(.83 * W, .338 * H, 1.6 * u, .8 * u, 0, Math.PI, 0); c.fillStyle = "#F6E7B8"; c.fill();
+      oval(.868, .34, .45, .45, "#E9C9A8"); soft([.861, .374, .864, .345, .872, .345, .877, .374], "#3E4460");
+      dabs(1800, 1.1, .4, 16, function (x, y) { return y > hz + .3 ? -.9 : 0; }, 0, 1, .4);
+    };
+
+    var CODE = " Painted in code for this page.", MONET = " This view is painted in code. It is not a copy of his work.";
+    var LIST = [
+      ["aura", "Classic glow", "The classic look. The glow takes the colour of your state."],
+      ["etna", "Sicily: Etna", "Etna and the sea, seen from the old Greek theatre in Taormina." + CODE],
+      ["scala", "Sicily: White steps", "Scala dei Turchi. White rock steps on the coast near Agrigento." + CODE],
+      ["pier", "California: Sunset pier", "A California pier at sunset, with palms and a lifeguard tower. It is a made up spot." + CODE],
+      ["wave", "California: Big wave", "A big barrel wave, the kind surfers ride inside." + CODE],
+      ["etretat", "Monet: \u00C9tretat", "\u00C9tretat in Normandy. Monet painted the cliffs and arches here many times in the 1880s." + MONET],
+      ["trouville", "Monet: Trouville", "Trouville in Normandy. Monet painted this beach in the summer of 1870." + MONET],
+      ["pourville", "Monet: Pourville", "Pourville in Normandy. Monet painted these cliffs in 1882." + MONET]
+    ];
+    function paint(cv, id, w, h) { c = cv.getContext("2d", { willReadFrequently: true }); W = cv.width = w; H = cv.height = h; u = H / 100; R = prng(11); c.lineJoin = "round"; P[id](); }
+    function has(id) { return typeof id === "string" && Object.prototype.hasOwnProperty.call(P, id); }
+    function about(id) { var i; for (i = 0; i < LIST.length; i++) if (LIST[i][0] === id) return LIST[i][2]; return LIST[0][2]; }
+    /* Put scene id on a canvas of any size. Returns false for the plain look, which leaves the canvas clear. */
+    function show(cv, id, aura) {
+      var x = cv.getContext("2d"), w = cv.width, h = cv.height, bw, bh, g;
+      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h);
+      if (!has(id) || !w || !h) return false;
+      bw = Math.min(w, 440); bh = Math.max(40, Math.round(bw * h / w));
+      if (!off) off = document.createElement("canvas");
+      if (kept.id !== id || kept.w !== bw || kept.h !== bh) { paint(off, id, bw, bh); kept = { id: id, w: bw, h: bh }; }
+      x.imageSmoothingEnabled = true; try { x.imageSmoothingQuality = "high"; } catch (e) {}
+      x.drawImage(off, 0, 0, w, h);
+      g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "rgba(8,11,20,.46)"); g.addColorStop(.2, "rgba(8,11,20,0)"); g.addColorStop(.74, "rgba(8,11,20,0)"); g.addColorStop(1, "rgba(8,11,20,.5)"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+      if (aura) { g = x.createRadialGradient(w / 2, h * .96, 0, w / 2, h * .96, h * .34); g.addColorStop(0, "rgba(" + aura.join(",") + ",.3)"); g.addColorStop(1, "rgba(" + aura.join(",") + ",0)"); x.fillStyle = g; x.fillRect(0, 0, w, h); }
+      return true;
+    }
+    /* A small picture of a scene for the picker. */
+    function thumb(cv, id) { if (has(id)) paint(cv, id, cv.width, cv.height); }
+    return { list: LIST, has: has, about: about, show: show, thumb: thumb };
+  })();
+
+  /* ---------- Stage: spin it, tap it, keep it alive ---------- */
+  var cv = $("av"), yaw = -.38, yawV = 0, yawTo = null, dragging = false, moved = 0, lastX = 0, lastT = 0, downY = 0, raf = 0, shown = true, lastDraw = 0, dirtyDraw = true, nextBlink = 2600, blinkEnd = 0, facingFront = null;
+  var still = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches), tw = { st: {}, bad: [], glint: false, breath: 4.4, aura: [55, 224, 208] };
+  var AURA = { "var(--good)": [61, 224, 138], "var(--accent)": [55, 224, 208], "var(--warn)": [255, 176, 32], "var(--bad)": [255, 77, 94] };
+  var bg = $("bg"), bgSig = "", scenesMade = false;
+  function sceneId() { var id = S.profile.scene; return id && SCN.has(id) ? id : "aura"; }
+  function drawBg() {
+    var id = sceneId(), sig = id + "|" + cv.width + "x" + cv.height + "|" + (id === "aura" ? "" : tw.aura.join(","));
+    if (sig === bgSig) return;
+    bgSig = sig;
+    if (bg.width !== cv.width || bg.height !== cv.height) { bg.width = cv.width; bg.height = cv.height; }
+    $("stage").classList.toggle("scened", SCN.show(bg, id, tw.aura));
+  }
+  function markScenes() { var id = sceneId(), cap = $("sceneCap"); Array.prototype.forEach.call($("scenes").querySelectorAll(".scn"), function (b) { b.setAttribute("aria-pressed", b.dataset.scene === id ? "true" : "false"); }); if (cap && cap.textContent !== SCN.about(id)) cap.textContent = SCN.about(id); }
+  function openScenes(open) {
+    var box = $("scenes"), q = [];
+    box.hidden = !open; $("sceneBtn").setAttribute("aria-expanded", open ? "true" : "false");
+    if (!open) return;
+    if (!scenesMade) {
+      scenesMade = true;
+      box.innerHTML = SCN.list.map(function (x) { var n = x[1].split(": "); return '<button class="scn" type="button" data-scene="' + x[0] + '" aria-pressed="false">' + (x[0] === "aura" ? "<i></i>" : '<canvas width="168" height="168"></canvas>') + "<small>" + esc(n.length > 1 ? n[0] : "Gemelo") + "</small><b>" + esc(n[n.length - 1]) + "</b></button>"; }).join("") + '<p class="note" id="sceneCap" aria-live="polite"></p>';
+      Array.prototype.forEach.call(box.querySelectorAll("canvas"), function (t) { q.push(t); });
+      (function next() { var t = q.shift(); if (!t) return; try { SCN.thumb(t, t.parentNode.dataset.scene); } catch (e) {} setTimeout(next, 30); })();
+    }
+    markScenes();
+    try { box.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" }); } catch (e) {}
+  }
+  function nearest(a) { return a + 2 * Math.PI * Math.round((yaw - a) / (2 * Math.PI)); }
+  function fit() { var r = cv.getBoundingClientRect(), d = Math.min(2.5, window.devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d); if (w && h && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; } return d; }
+  function viewLabel() {
+    var front = Math.cos(yaw) > 0;
+    if (front === facingFront) return;
+    facingFront = front;
+    $("flip").textContent = front ? "Back view" : "Front view"; $("viewtag").textContent = (front ? "FRONT" : "BACK") + " · DRAG TO SPIN";
+    $("flip").classList.toggle("alert", tw.bad.some(function (b) { return Math.cos(yaw - TW.facing(b[0], b[1])) < -.2; }));
+  }
+  function frame(ts) {
+    raf = 0;
+    if (!shown || document.hidden) return;
+    var dt = Math.min(60, ts - lastDraw || 16), moving = dragging;
+    if (yawTo != null) { var dy = yawTo - yaw; if (Math.abs(dy) < .004) { yaw = yawTo; yawTo = null; } else yaw += dy * Math.min(1, dt / 150); moving = true; }
+    else if (!dragging && Math.abs(yawV) > .00003) { yaw += yawV * dt; yawV *= Math.pow(.9945, dt); moving = true; }
+    if (!still && ts > nextBlink) { blinkEnd = ts + 130; nextBlink = ts + 2600 + Math.random() * 3200; }
+    if (moving || dirtyDraw || (!still && ts - lastDraw >= 32)) {
+      var d = fit(); lastDraw = ts; dirtyDraw = false;
+      try { drawBg(); } catch (e) { $("stage").classList.remove("scened"); }
+      TW.draw(cv, { yaw: yaw + (still || moving ? 0 : Math.sin(ts / 2600) * .03), dpr: d, padT: 14, padB: 32, t: ts, status: function (g, sd) { return tw.st[g + sd] || 0; }, sel: sel ? { g: sel, side: selSide } : null, aura: tw.aura, blink: !still && ts < blinkEnd, glint: tw.glint, calm: still, breath: tw.breath });
+      viewLabel();
+    }
+    if (!still || moving) kick();
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  function selectMuscle(g, side, turn) {
+    var r = feelFor(g, side, Date.now());
+    sel = g; selSide = side || ""; rep = r ? { kind: r.kind, lvl: r.lvl } : { kind: "", lvl: 2 };
+    if (turn) { spun = true; yawTo = nearest(TW.facing(g, side)); yawV = 0; }
+    dirtyDraw = true; kick();
+  }
+  function tapStage(e) {
+    var r = cv.getBoundingClientRect(), k = cv.width / (r.width || 1), h = TW.pick((e.clientX - r.left) * k, (e.clientY - r.top) * k, 16 * k);
+    var hitNew = h && h.g && !(sel === h.g && selSide === h.side);
+    if (hitNew) selectMuscle(h.g, h.side, false); else { sel = ""; selSide = ""; }
+    render();
+    if (hitNew) { try { $("musName").scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (x) {} }
+  }
+  function stageSync(C) {
+    var P = S.profile, jr = C.d.journal, heavy = !!(jr && jr.mind.lvl >= 2 && /^(overstimulated|drained|stressed)$/.test(jr.mind.kind)), k;
+    var mood = C.score < 58 || (heavy && jr.mind.kind === "drained") ? "tired" : C.score >= 78 && !heavy ? "happy" : "ok";
+    TW.build({ skin: SKINS[P.skin] || SKINS[5], kit: KITS[P.kit] || KITS[0], hair: P.hair, beard: P.beard, build: +P.build || 1, mood: mood });
+    tw.st = {}; tw.bad = [];
+    for (k in C.M) ["L", "R"].forEach(function (sd) { var q = C.M[k].sd[sd], n = q.kind === "sting" ? 3 : q.st === "bad" ? 2 : q.st === "warn" ? 1 : 0; tw.st[k + sd] = n; tw.st[k] = Math.max(tw.st[k] || 0, n); if (n >= 2) tw.bad.push([k, sd]); });
+    tw.glint = !!(jr && jr.scr > 3); tw.breath = mood === "tired" ? 5.6 : mood === "happy" ? 3.4 : 4.4; tw.aura = AURA[aura(C.score)] || AURA["var(--accent)"];
+    if (!spun && !dragging) { var top = C.flags[0], goal = nearest((top ? TW.facing(top.k, top.side) : 0) - .38); yawTo = Math.abs(goal - yaw) < .01 ? null : goal; }
+    cv.setAttribute("aria-label", "Your 3D twin. " + (C.flags.length ? "Flagged: " + C.flags.slice(0, 6).map(function (o) { return MUS[o.k].toLowerCase() + " " + flagWord(o); }).join(", ") + "." : "All muscles fresh.") + " Drag sideways or use the arrow keys to spin it.");
+    dirtyDraw = true; facingFront = null; kick();
+  }
+
+  /* ---------- Rendering ---------- */
+  var IC = {
+    water: "M12 3C16 8 18 11 18 14a6 6 0 0 1-12 0c0-3 2-6 6-11z", sleep: "M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z", protein: "M3 9.5v5M6.5 6.5v11M17.5 6.5v11M21 9.5v5M6.5 12h11", veg: "M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l8-8",
+    meals: "M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 3c-2.2 2-3 4.500-3 8h3M17 3v18", focus: "M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16zM12 10.5a1.5 1.5 0 1 0 0 3a1.5 1.5 0 0 0 0-3z", rest: "M7 18a4 4 0 0 1 0-8a5.5 5.5 0 0 1 10.5-1.5A4.5 4.5 0 0 1 17 18z",
+    walks: "M4 16h13a3 3 0 0 0 0-6l-4-1l-2-3l-4 1v5H4z", stretch: "M12 5.5a1.6 1.6 0 1 0 0-3.2a1.6 1.6 0 0 0 0 3.2zM5 9l7 2l7-2M12 11v5l-4 5M12 16l4 5"
+  };
+  var TILE = [["water", "Water", 250], ["sleep", "Sleep", .5], ["protein", "Protein", 1], ["veg", "Fruit and veg", 1], ["meals", "Meals", 1], ["focus", "Focus blocks", 1], ["rest", "Mind rest", 1], ["walks", "Walks", 1], ["stretch", "Stretch", 5]];
+  function fv(k, v) { return k === "water" ? String(Math.round(v / 10) / 100) : k === "sleep" ? (v == null ? "Log it" : String(v)) : String(v); }
+  function ft(k, t) { return k === "water" ? (Math.round(t / 10) / 100) + " L" : k === "sleep" ? t + " h" : k === "stretch" ? t + " min" : String(t); }
+  function render() {
+    var now = Date.now(), C = compute(now), d = C.d, dt = new Date(now), a = aura(C.score), i;
+    d.score = C.score;
+    document.documentElement.style.setProperty("--aura", a);
+    $("dateline").textContent = (S.profile.name ? "Gemelo \u00b7 " : "") + DOW[dt.getDay()].slice(0, 3) + " " + dt.getDate() + " " + MON[dt.getMonth()];
+    var fx = [];
+    if (d.sleep != null && d.sleep < S.targets.sleep - 1) fx.push([d.sleep < S.targets.sleep - 2 ? "bad" : "", "Short sleep"]);
+    if (C.P.water < .5) fx.push([C.P.water < .25 ? "bad" : "", "Low water"]);
+    if (C.P.fuel < .5) fx.push([C.P.fuel < .25 ? "bad" : "", "Low fuel"]);
+    var eaten = foodTotals(d);
+    if (eaten.sug >= DV.sug) fx.push([eaten.sug >= DV.sug * 1.5 ? "bad" : "", "Sugar heavy"]);
+    if (d.check && d.check.energy <= 2) fx.push(["", "Low energy"]);
+    if (d.check && d.check.stress >= 4) fx.push([d.check.stress >= 5 ? "bad" : "", "High stress"]);
+    if (d.check && d.check.spirit <= 2) fx.push(["", "Low spirit"]);
+    $("who").textContent = S.profile.name ? S.profile.name : "Gemelo";
+    $("stateWord").textContent = word(C.score);
+    $("ovrNum").textContent = C.score; $("ovrArc").style.strokeDashoffset = (213.6 * (1 - C.score / 100)).toFixed(1);
+    $("ovr").setAttribute("aria-label", "Readiness " + C.score + " out of 100. " + word(C.score) + ".");
+    var jn = d.journal, stings = C.list.filter(function (o) { return o.kind === "sting"; });
+    if (stings.length) fx.unshift(["bad", "Sharp pain: " + MUS[stings[0].k].toLowerCase()]);
+    if (jn && jn.sit >= 8) fx.push([jn.sit >= 10 ? "bad" : "", "Sat " + g1(jn.sit) + " h"]);
+    if (jn && jn.scr > 3) fx.push([jn.scr >= 6 ? "bad" : "", "Screens " + g1(jn.scr) + " h"]);
+    if (jn && jn.mind.lvl >= 2 && /^(overstimulated|drained)$/.test(jn.mind.kind)) fx.push([jn.mind.lvl >= 3 ? "bad" : "", jn.mind.kind === "drained" ? "Drained" : "Overstimulated"]);
+    fx.sort(function (a, b) { return (b[0] === "bad") - (a[0] === "bad"); });
+    $("fx").innerHTML = fx.slice(0, 5).map(function (x) { return '<li class="' + x[0] + '">' + esc(x[1]) + "</li>"; }).join("");
+    stageSync(C);
+    if (!$("scenes").hidden) markScenes();
+    $("flags").innerHTML = C.flags.length ? C.flags.slice(0, 6).map(function (o) { return '<button class="flag ' + (o.kind === "sting" ? "bad" : o.st) + '" type="button" data-m="' + o.k + '" data-side="' + o.side + '"><i></i>' + esc(MUS[o.k]) + " " + flagWord(o) + (o.side ? ", " + (o.side === "L" ? "left" : "right") : "") + "</button>"; }).join("") : '<span class="flag calm"><i></i>All muscles fresh</span>';
+    if (sel && C.M[sel]) drawMuscle(C, now); else $("musCard").hidden = true;
+    var B = [["Sleep", C.P.sleep, d.sleep == null ? "Log it" : d.sleep + " h"], ["Fuel", C.P.fuel], ["Water", C.P.water], ["Recovery", C.P.recov], ["Mind", C.P.mind, d.check ? "" : "Check in"], ["Habits", C.P.habits]];
+    $("bars").innerHTML = B.map(function (b) { var p = Math.round(b[1] * 100); return '<div class="bar ' + (p >= 75 ? "" : p >= 50 ? "mid" : "low") + '"><span>' + b[0] + "</span><b>" + (b[2] || p) + '</b><i><u style="width:' + p + '%"></u></i></div>'; }).join("");
+    tips(C);
+    drawFood(C, eaten);
+    drawJournal(C, now);
+    $("tiles").innerHTML = TILE.map(function (t) {
+      var k = t[0], v = d[k], T = S.targets[k], frac = k === "sleep" ? (v == null ? 0 : clamp(v / T, 0, 1)) : clamp(v / T, 0, 1);
+      var col = frac >= 1 ? "var(--good)" : k === "sleep" ? (v == null ? "var(--muted)" : v >= T - 1 ? "var(--accent)" : "var(--warn)") : (C.e < .08 || v >= T * C.e * .8 ? "var(--accent)" : "var(--warn)");
+      return '<div class="tile" style="--tc:' + col + '"><div class="ring"><svg class="r" viewBox="0 0 44 44" aria-hidden="true"><circle class="rb" cx="22" cy="22" r="18"/><circle class="rf" cx="22" cy="22" r="18" style="stroke-dashoffset:' + (113.1 * (1 - frac)).toFixed(1) + '"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + IC[k] + '"/></svg></div><div><div class="tn">' + t[1] + '</div><div class="tv">' + fv(k, v) + " <small>" + (k === "sleep" && v == null ? "goal " : "of ") + ft(k, T) + '</small></div></div><div class="pm"><button type="button" data-k="' + k + '" data-s="' + (-t[2]) + '" aria-label="Less ' + t[1] + '">&minus;</button><button type="button" data-k="' + k + '" data-s="' + t[2] + '" aria-label="More ' + t[1] + '">+</button></div></div>';
+    }).join("");
+    $("vits").innerHTML = S.vits.length ? S.vits.map(function (n, j) { return '<button class="vit" type="button" data-v="' + j + '" aria-pressed="' + (d.vit[n] ? "true" : "false") + '">' + esc(n) + "</button>"; }).join("") : '<span class="sub">Add yours in Make it you.</span>';
+    var recent = S.workouts.slice().reverse().slice(0, 8);
+    $("wkList").innerHTML = recent.map(function (w) { return "<li><span>" + esc(wname(w)) + ", " + ["", "easy", "solid", "all out"][w.level] + ", " + whenWord(w.t, now) + (w.src ? " (Strava)" : "") + '</span><button class="mini" type="button" data-cool="' + w.t + '" aria-pressed="' + (w.cool ? "true" : "false") + '">Cooled down</button><button type="button" data-del="' + w.t + '" aria-label="Remove this workout">&times;</button></li>'; }).join("");
+    var wk = "";
+    var anyPart = false;
+    for (i = 6; i >= 0; i--) {
+      var t = now - i * DAY, br = dayBar(t, now), sc = br && br.n, did = S.workouts.filter(function (w) { return dkey(w.t) === dkey(t); });
+      if (br && br.part) anyPart = true;
+      wk += '<div class="wk" title="' + esc(did.map(wname).join(", ") || "No workout logged") + '"><b>' + (br ? sc + (br.part ? "*" : "") : "") + '</b><i style="height:' + (br ? Math.max(6, sc * .62) : 3) + "px;" + (!br ? "" : br.part ? "background:transparent;border:2px solid " + aura(sc) : "background:" + aura(sc)) + '"></i>' + DOW[new Date(t).getDay()].slice(0, 2).toUpperCase() + "</div>";
+    }
+    $("weekNote").textContent = anyPart ? "* Recovery from training only. Sleep, food and mood were not all logged that day." : "";
+    $("weekList").innerHTML = S.workouts.filter(function (w) { return now - w.t < 7 * DAY; }).slice().sort(function (a, b) { return b.t - a.t; }).map(function (w) { return "<li>" + DOW[new Date(w.t).getDay()].slice(0, 3) + ": " + esc(wname(w)) + "</li>"; }).join("") + S.stretches.filter(function (x) { return now - x.t < 7 * DAY; }).map(function (x) { return "<li>" + DOW[new Date(x.t).getDay()].slice(0, 3) + ": Stretch or mobility, " + Math.round(x.min) + " min</li>"; }).join("");
+    $("week").innerHTML = wk;
+    $("ckSub").textContent = d.check ? "Checked in today. Slide and save again if things change." : "Slide each one, then save. It shapes your rating and your avatar's mood.";
+  }
+  var MEALS = {
+    recover: ["Chicken, rice and vegetables", "Eggs on toast with fruit", "Greek yogurt, oats and berries", "Salmon, potatoes and greens", "Beans, rice and plantain", "A turkey sandwich and a banana", "Tofu stir fry with rice", "Chocolate milk and a banana if you are in a rush"],
+    protein: ["3 eggs", "Greek yogurt", "A chicken breast", "Tuna or salmon", "Beans or lentils", "Tofu", "Cottage cheese", "A big glass of milk"],
+    veg: ["Spinach in your eggs", "An orange", "Berries on yogurt", "Peppers and carrots with lunch", "A banana", "Frozen veg in your rice", "A side salad", "An apple"]
+  };
+  function ideas(list, n) { var s = new Date().getDate() * 5 + new Date().getHours(), out = []; for (var i = 0; i < n; i++) out.push(list[(s + i * 3) % list.length]); return out.join(". ") + "."; }
+  function tips(C) {
+    var d = C.d, T = C.T, e = C.e, now = C.now, L = [], hr = new Date(now).getHours();
+    function behind(k) { return e >= .08 && d[k] < T[k] && d[k] < T[k] * e * .8; }
+    function add(pri, cls, title, text, label, act) { L.push({ p: pri, c: cls, t: title, x: text, l: label, a: act }); }
+    var grp = { legs: [], upper: [], back: [] }, warns = C.flags.filter(function (o) { return o.st === "warn"; });
+    C.list.forEach(function (o) {
+      if (o.kind === "sting") add(110, "bad", "Protect your " + MUS[o.k].toLowerCase(), "You reported a sharp pain. Skip hard work on it today. Open the steps for first aid and for when to get it checked.", "Show steps", "mus:" + o.k + ":" + o.side);
+      else if (o.kind === "sore" && o.st === "bad") add(96, "warn", "Ease your sore " + MUS[o.k].toLowerCase(), "Keep it moving lightly. Massage or foam roll it. Go light on it until it settles.", "Show steps", "mus:" + o.k + ":" + o.side);
+    });
+    var jt = d.journal;
+    if (jt && jt.sit >= 6) add(76, "warn", "Break up the sitting", "About " + g1(jt.sit) + " hours of sitting today. The guideline is 8 hours or less, broken up as often as you can. Walk for a few minutes now.", "+1 walk", "add:walks:1");
+    if (jt) jt.todo.slice(0, 2).forEach(function (x, i) { add(74 - i, "", "From your journal", x, "", ""); });
+    C.flags.forEach(function (o) { if (o.st === "bad" && !o.kind) grp[AREAS.legs[1].indexOf(o.k) >= 0 ? "legs" : AREAS.upper[1].indexOf(o.k) >= 0 ? "upper" : "back"].push(o); });
+    Object.keys(grp).forEach(function (a) {
+      var g = grp[a]; if (!g.length) return;
+      var why = loadLines(g[0], now).slice(1).concat(g[0].jr).join(" ");
+      if (g.length === 1) add(100, "bad", "Loosen your " + MUS[g[0].k].toLowerCase(), why + " " + STRETCH[g[0].k], "Done, 5 min", "st:" + g[0].k + ":5");
+      else add(100, "bad", "Loosen your " + AREAS[a][0].toLowerCase(), "Tight: " + g.map(function (o) { return MUS[o.k].toLowerCase(); }).join(", ") + ". " + why + " Start here: " + STRETCH[g[0].k], "Stretched, 10 min", "st:" + a + ":10");
+    });
+    warns = warns.filter(function (o) { return o.kind !== "sting"; });
+    if (!C.flags.some(function (o) { return o.st === "bad"; }) && warns.length) add(40, "warn", "Easy stretch for your " + MUS[warns[0].k].toLowerCase(), STRETCH[warns[0].k], "Done, 5 min", "st:" + warns[0].k + ":5");
+    if (d.sleep == null) add(90, "", "Log last night's sleep", "Sleep is the biggest part of your rating. Tap plus on the Sleep tile.", "", "");
+    else if (d.sleep < T.sleep - 1) add(88, "warn", "Short on sleep", "You logged " + d.sleep + " h. Keep training easy today. Aim for lights out 45 minutes early. A 20 minute nap before 3 pm can help.", "", "");
+    if (behind("water")) add(80, "warn", "Drink up", "You are at " + fv("water", d.water) + " of " + ft("water", T.water) + ". Have 500 mL now.", "+500 mL", "add:water:500");
+    var lastW = 0, eaten = foodTotals(d);
+    S.workouts.forEach(function (w) { if (now - w.t < 4 * H && now >= w.t && w.t > lastW) lastW = w.t; });
+    var fed = d.food.some(function (x) { return x.t >= lastW && x.kcal >= 300; });
+    if (eaten.sug >= DV.sug) add(48, "warn", "Sugar is high today", "Your logged food adds up to about " + g1(eaten.sug) + " g of sugar. The daily value on food labels is " + DV.sug + " g. Go for water and whole foods for the rest of the day.", "", "");
+    if (lastW && !fed && d.protein < T.protein) add(78, "warn", "Refuel after training", "Get carbs and protein in within the hour. Ideas: " + ideas(MEALS.recover, 3), "+1 protein", "add:protein:1");
+    else if (behind("protein")) add(60, "", "Add protein", "You are at " + d.protein + " of " + T.protein + " servings. Ideas: " + ideas(MEALS.protein, 3), "+1 protein", "add:protein:1");
+    if (behind("meals")) add(58, "", "Eat a real meal", "You have logged " + d.meals + " of " + T.meals + ". Ideas: " + ideas(MEALS.recover, 2), "+1 meal", "add:meals:1");
+    if (behind("veg")) add(50, "", "Add colour", "You are at " + d.veg + " of " + T.veg + " fruit and veg servings. Ideas: " + ideas(MEALS.veg, 3), "+1 serving", "add:veg:1");
+    if (!d.check) add(70, "", "Check in", "Rate your energy, mood, stress and spirit. It takes 10 seconds.", "", "");
+    else {
+      if (d.check.stress >= 4 || d.check.mood <= 2) add(72, "warn", "Take the pressure down", "Five slow breaths. Then a 10 minute walk with no phone. That also counts as mind rest.", "+1 mind rest", "add:rest:1");
+      if (d.check.spirit <= 2) add(66, "", "Refill the tank", "Give 10 quiet minutes to what grounds you. Prayer, journaling, music or a call home.", "", "");
+      if (d.check.energy <= 2 && hr < 16) add(64, "", "Low energy", "Eat something, drink water and get outside for 10 minutes of daylight before you reach for caffeine.", "", "");
+    }
+    if (behind("focus") && hr >= 9) add(46, "", "Start a focus block", "Phone away, one task, 30 minutes.", "+1 block", "add:focus:1");
+    if (behind("rest") && hr >= 11) add(44, "", "Let your mind wander", "Take 10 minutes with no input. No phone and no music. That is your default mode network doing its work.", "+1 mind rest", "add:rest:1");
+    if (behind("walks") && hr >= 11) add(42, "", "Take a walk", "Ten minutes is enough. It helps recovery and mood.", "+1 walk", "add:walks:1");
+    if (behind("stretch") && hr >= 15 && !C.flags.length) add(38, "", "Stretch", "Do " + T.stretch + " easy minutes before bed.", "+5 min", "add:stretch:5");
+    if (hr >= 10 && S.vits.some(function (n) { return !d.vit[n]; })) add(36, "", "Vitamins", "You have not ticked off: " + S.vits.filter(function (n) { return !d.vit[n]; }).join(", ") + ".", "", "");
+    L.sort(function (a, b) { return b.p - a.p; });
+    if (!L.length) L.push({ c: "", t: "You are in great shape", x: "Everything is on pace. Keep it rolling.", l: "", a: "" });
+    $("tips").innerHTML = L.slice(0, 5).map(function (t) { return '<li class="tip ' + t.c + '"><b>' + esc(t.t) + "</b><p>" + esc(t.x) + "</p>" + (t.l ? '<button class="btn small" type="button" data-act="' + t.a + '">' + esc(t.l) + "</button>" : "") + "</li>"; }).join("");
+  }
+
+  /* ---------- Actions ---------- */
+  function bump(k, s) {
+    var d = D(), v;
+    if (k === "sleep") { v = d.sleep == null ? (s > 0 ? 7 : null) : clamp(d.sleep + s, 0, 14); if (v === 0) v = null; d.sleep = v; }
+    else d[k] = Math.max(0, Math.round((d[k] + s) * 100) / 100);
+    commit();
+  }
+  function addStretch(area, min) { S.stretches.push({ t: Date.now(), area: area, min: min }); D().stretch += min; commit(); }
+  function act(a) {
+    var p = a.split(":");
+    if (p[0] === "st") addStretch(p[1], +p[2] || 5); else if (p[0] === "add") bump(p[1], +p[2]);
+    else if (p[0] === "mus" && MUS[p[1]]) { selectMuscle(p[1], p[2] || "", true); render(); try { $("stage").scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} }
+  }
+  var draft = { type: "", level: 2, when: 0, cool: false };
+  var WHEN = [["Just now", 0], ["Earlier today", -1], ["Yesterday", 1], ["2 days ago", 2], ["3 days ago", 3]];
+  function drawChoices() {
+    $("wkTypes").innerHTML = Object.keys(WK).filter(function (k) { return !WK[k][2]; }).map(function (k) { return '<button class="ch" type="button" data-type="' + k + '" aria-pressed="' + (draft.type === k) + '">' + WK[k][0] + "</button>"; }).join("");
+    $("wkLevel").innerHTML = ["Easy", "Solid", "All out"].map(function (n, i) { return '<button class="ch" type="button" data-level="' + (i + 1) + '" aria-pressed="' + (draft.level === i + 1) + '">' + n + "</button>"; }).join("");
+    $("wkWhen").innerHTML = WHEN.map(function (w, i) { return '<button class="ch" type="button" data-when="' + i + '" aria-pressed="' + (draft.when === i) + '">' + w[0] + "</button>"; }).join("");
+    $("wkCool").setAttribute("aria-pressed", String(draft.cool)); $("wkAdd").disabled = !draft.type;
+  }
+  function addWorkout() {
+    if (!draft.type) return;
+    var now = Date.now(), n = WHEN[draft.when][1], t = n === 0 ? now : n === -1 ? Math.max(sod(now) + 6 * H, now - 5 * H) : sod(now) - n * DAY + 17 * H;
+    S.workouts.push({ t: Math.min(t, now), type: draft.type, level: draft.level, cool: draft.cool, src: "" });
+    draft = { type: "", level: 2, when: 0, cool: false }; spun = false; drawChoices(); commit();
+  }
+  function fillSetup() {
+    var P = S.profile;
+    $("pName").value = P.name; $("pGoal").value = P.goal; $("pFoods").value = P.foods; $("pVits").value = S.vits.join("\n");
+    $("pSkin").innerHTML = SKINS.map(function (c, i) { return '<button type="button" data-skin="' + i + '" style="background:' + c + '" aria-pressed="' + (P.skin === i) + '" aria-label="Skin tone ' + (i + 1) + '"></button>'; }).join("");
+    $("pKit").innerHTML = KITS.map(function (c, i) { return '<button type="button" data-kit="' + i + '" style="background:' + c + '" aria-pressed="' + (P.kit === i) + '" aria-label="Kit colour ' + (i + 1) + '"></button>'; }).join("");
+    $("pHair").innerHTML = HAIRS.map(function (x) { return '<button class="ch" type="button" data-hair="' + x[0] + '" aria-pressed="' + (P.hair === x[0]) + '">' + x[1] + "</button>"; }).join("");
+    $("pBeard").innerHTML = BEARDS.map(function (x) { return '<button class="ch" type="button" data-beard="' + x[0] + '" aria-pressed="' + (P.beard === x[0]) + '">' + x[1] + "</button>"; }).join("");
+    $("pBuild").innerHTML = BUILDS.map(function (x) { return '<button class="ch" type="button" data-build="' + x[0] + '" aria-pressed="' + (+P.build === x[0]) + '">' + x[1] + "</button>"; }).join("");
+    $("pTargets").innerHTML = TDEF.map(function (t) { return '<div class="field"><label class="lab" for="tg-' + t[0] + '">' + t[1] + '</label><input id="tg-' + t[0] + '" type="number" inputmode="decimal" min="' + t[2] + '" max="' + t[3] + '" step="' + t[4] + '" value="' + S.targets[t[0]] + '" data-tg="' + t[0] + '"></div>'; }).join("");
+    if (document.activeElement !== $("jrIn") && !$("jrIn").value) $("jrIn").value = (D().journal && D().journal.text) || "";
+    var c = D().check || { energy: 3, mood: 3, stress: 3, spirit: 3 };
+    ["energy", "mood", "stress", "spirit"].forEach(function (k) { $("ck-" + k).value = c[k]; slideLabel(k); });
+  }
+  var SLAB = { energy: ["Empty", "Low", "Okay", "Good", "Charged"], mood: ["Rough", "Low", "Okay", "Good", "Great"], stress: ["Calm", "Light", "Some", "High", "Maxed"], spirit: ["Drained", "Low", "Steady", "Grounded", "Full"] };
+  function slideLabel(k) { $("ck-" + k + "-o").textContent = SLAB[k][$("ck-" + k).value - 1]; }
+
+  /* ---------- Ask Claude ---------- */
+  var asking = null;
+  function ask(kind) {
+    if (!sample) return;
+    if (asking) asking.abort();
+    var C = compute(Date.now()), d = C.d, out = $("aiOut"), ctl = new AbortController(), now = C.now;
+    var data = { time: new Date(now).toTimeString().slice(0, 5), readiness: C.score, parts: C.P, today: { water_ml: d.water, sleep_h: d.sleep, protein: d.protein, fruit_veg: d.veg, meals: d.meals, focus_blocks: d.focus, mind_rest: d.rest, walks: d.walks, stretch_min: d.stretch }, targets: C.T, check_in: d.check, eaten_today: d.food.map(function (x) { return { food: x.name, protein_g: x.p, fibre_g: x.fib, sugar_g: x.sug, fruit_veg_servings: x.veg, light_on: x.gaps }; }), muscles: C.flags.map(function (o) { return { area: MUS[o.k], status: o.kind === "sting" ? "sharp pain reported" : o.kind ? o.kind + " reported" : o.st === "bad" ? "tight" : "worked", side: o.side === "L" ? "left" : o.side === "R" ? "right" : "both", why: whyLines(o, now, o.side) }; }), journal_today: d.journal ? { summary: d.journal.verdict, sitting_hours: d.journal.sit, screen_hours: d.journal.scr, mind: d.journal.mind.kind } : null, recent_training: S.workouts.slice(-6).map(function (w) { return wname(w) + ", " + ["", "easy", "solid", "all out"][w.level] + ", " + whenWord(w.t, now) + (w.cool ? ", cooled down" : ", no cool down"); }) };
+    var task = kind === "meals" ? "Say what to eat for the rest of today: the next meal, one snack, and dinner if it is still ahead. Use common whole foods. Match the training done and what is still missing today." : kind === "recover" ? "Give a simple recovery plan for tonight. Cover stretching for the flagged muscles, fluids and sleep." : "Say how to train tomorrow: go hard, go easy or rest. Give the reason in one line, then one example session.";
+    var prompt = "You are a recovery and nutrition helper inside a body status app for an athlete. Give general guidance only, never medical advice. If a muscle has sharp pain reported, tell them to rest it and get it checked if it does not settle, and do not suggest stretching or loading it. Do not count calories. Write short sentences in simple words. No dashes and no emojis. Use at most 7 short lines, each starting with a hyphen.\n\nTask: " + task + "\n\nAthletic goal: " + (S.profile.goal || "not given") + "\nFoods they like or avoid: " + (S.profile.foods || "not given") + "\n\nToday's data as JSON:\n" + JSON.stringify(data);
+    asking = ctl; out.hidden = false; out.textContent = "Thinking";
+    sample(prompt, { signal: ctl.signal, onText: function (u) { out.textContent = u.text; } }).then(function (r) { out.textContent = r.text; asking = null; }, function (e) {
+      if (asking === ctl) asking = null;
+      if (e && e.code === "cancelled") return;
+      if (e && e.code === "not_granted") { $("aiCard").hidden = true; return; }
+      out.textContent = e && e.code === "rate_limited" ? "Claude is at its limit right now. Try again later." : "Could not reach Claude just now. Try again in a bit.";
+    });
+  }
+
+  /* ---------- Food: Claude reads the plate, the page checks the numbers and keeps them ---------- */
+  var draftFood = null, openFood = 0, reading = null, foodOk = false, shot = null, shotUrl = "", picMax = 20e6;
+  var FOODEX = { name: "Chicken burrito bowl and a cola", kind: "meal", items: [{ name: "Chicken burrito bowl", kcal: 720, protein_g: 42 }, { name: "Cola, 355 mL", kcal: 140, protein_g: 0 }], kcal: 860, protein_g: 42, carbs_g: 118, fat_g: 22, sat_fat_g: 7, fibre_g: 12, sugar_g: 45, sodium_mg: 1700, fruit_veg_servings: 1.5, fluid_ml: 355, gives: ["Protein", "Fibre", "Iron"], light_on: ["Calcium", "Leafy greens"], verdict: "Strong on protein and fibre. The cola adds a lot of sugar.", next: "Have fruit and a glass of water later.", assumed: "A restaurant bowl with rice, beans, chicken, salsa and cheese. One regular can of cola.", confidence: "medium" };
+  function foodPrompt(text, pic) {
+    return "You read one food log entry for an athlete's body status app and estimate what is in it. Reply with only one JSON object and no other text.\n\n" +
+      (text ? "What the athlete typed: " + JSON.stringify(text) + "\n" : "The athlete typed nothing.\n") +
+      (pic ? "A photo of the food is attached. Use it to see what is on the plate and how big the portions are. If the typed words and the photo disagree, trust the typed words.\n" : "") +
+      "Athletic goal: " + (S.profile.goal || "not given") + "\n\nRules:\n" +
+      "- Add up everything in the entry: food, drinks, sauces and sides. All numbers are totals for the whole entry.\n" +
+      "- Use the portion a restaurant or home cook would usually serve, unless a size is given.\n" +
+      "- If you know a named dish, use what is usually in it. If you do not know it, guess from its words. Say what you assumed either way.\n" +
+      "- fruit_veg_servings: one serving is half a cup of fruit or vegetables, or one cup of leafy greens. A garnish, a few leaves or a spoon of jam count as 0. Use steps of 0.5.\n" +
+      "- fluid_ml: only drinks that hydrate, such as water, milk, juice, tea, coffee, sports drinks and soft drinks. Count 0 for alcohol.\n" +
+      "- gives: up to 4 nutrients this entry is a good source of. light_on: up to 4 things a balanced athlete meal has that this entry lacks. For a snack or a drink, light_on can be empty.\n" +
+      "- verdict, next and assumed: short sentences in simple words. No dashes. No emojis. Honest but not harsh. General guidance only, never medical advice.\n" +
+      "- If this is not food or drink, reply with only {\"error\":\"not_food\"}.\n\n" +
+      "JSON shape, with example values for a different meal:\n" + JSON.stringify(FOODEX) + "\n\n" +
+      "kind is \"meal\", \"snack\" or \"drink\". name has at most 40 characters. items has at most 8 entries. confidence is \"high\", \"medium\" or \"low\" and says how sure you are about what the food is and how big it is.";
+  }
+  function parseJson(t) {
+    t = String(t || "").trim();
+    var m = t.match(/```(?:json)?\s*([\s\S]*?)```/), a = t.indexOf("{"), b = t.lastIndexOf("}");
+    try { return JSON.parse(t); } catch (e1) {}
+    if (m) { try { return JSON.parse(m[1]); } catch (e2) {} }
+    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e3) {} }
+    return null;
+  }
+  function tidyFood(r, text) {
+    if (!r || typeof r !== "object" || Array.isArray(r) || r.error) return null;
+    var e = cleanFood({ t: 1, name: fstr(r.name, 60) || text.slice(0, 40), kind: r.kind, conf: r.confidence, kcal: r.kcal, p: r.protein_g, c: r.carbs_g, f: r.fat_g, sf: r.sat_fat_g, fib: r.fibre_g != null ? r.fibre_g : r.fiber_g, sug: r.sugar_g, na: r.sodium_mg, veg: r.fruit_veg_servings, fl: r.fluid_ml,
+      items: (Array.isArray(r.items) ? r.items : []).map(function (x) { return x && typeof x === "object" ? { n: x.name, k: x.kcal, p: x.protein_g } : null; }), gives: r.gives, gaps: r.light_on, verdict: r.verdict, next: r.next, assumed: r.assumed });
+    if (!e || !(e.kcal || e.fl || e.p)) return null;
+    e.fl = Math.round(e.fl / 10) * 10;
+    e.add = { meals: e.kind === "meal" ? 1 : 0, protein: Math.round(e.p / PG * 2) / 2, veg: e.veg, water: e.fl };
+    return e;
+  }
+  function foodTotals(d) { var o = { n: 0, kcal: 0, p: 0, fib: 0, sug: 0, sf: 0, na: 0 }; (d.food || []).forEach(function (e) { o.n++; o.kcal += e.kcal; o.p += e.p; o.fib += e.fib; o.sug += e.sug; o.sf += e.sf; o.na += e.na; }); return o; }
+  function n0(v) { return Math.round(v).toLocaleString("en-CA"); }
+  function g1(v) { return String(v >= 10 ? Math.round(v) : Math.round(v * 10) / 10); }
+  function clock(t) { var d = new Date(t), h = d.getHours(), m = d.getMinutes(); return (h % 12 || 12) + ":" + (m < 10 ? "0" : "") + m + (h < 12 ? " am" : " pm"); }
+  function nrow(label, val, share, good, day) {
+    var cls = good ? (share >= 1 ? "full" : "") : share >= 1 ? "bad" : share >= (day ? .85 : .5) ? "warn" : "calm";
+    return '<li class="' + cls + '"><span>' + label + "</span><b>" + val + "</b><em>" + Math.round(share * 100) + '%</em><i><u style="width:' + Math.round(clamp(share, 0, 1) * 100) + '%"></u></i></li>';
+  }
+  function chip(x) { return '<span class="chip">' + esc(x) + "</span>"; }
+  function plateHtml(e, draft) {
+    var T = S.targets, a = e.add, parts = [], h;
+    if (a.meals) parts.push("1 meal");
+    if (a.protein) parts.push(a.protein + " protein");
+    if (a.veg) parts.push(a.veg + " fruit and veg");
+    if (a.water) parts.push(n0(a.water) + " mL water");
+    h = draft ? '<div class="mhead"><h3>' + esc(e.name) + '</h3><span class="pill">about ' + n0(e.kcal) + " kcal</span></div>" : "";
+    if (e.conf === "low") h += '<p class="sub"><span class="pill warn">Rough guess</span> Add detail and read again for a closer number.</p>';
+    if (e.verdict) h += '<p class="verdict">' + esc(e.verdict) + "</p>";
+    h += '<div class="lab">Covers, share of your day</div><ul class="nut">' + nrow("Protein", g1(e.p) + " g", e.p / (T.protein * PG), 1) + nrow("Fruit and veg", g1(e.veg) + (e.veg === 1 ? " serving" : " servings"), e.veg / T.veg, 1) + nrow("Fibre", g1(e.fib) + " g", e.fib / DV.fib, 1) + nrow("Fluids", n0(e.fl) + " mL", e.fl / T.water, 1) + "</ul>";
+    h += '<div class="lab">Watch, share of daily value</div><ul class="nut">' + nrow("Sugar", g1(e.sug) + " g", e.sug / DV.sug, 0) + nrow("Saturated fat", g1(e.sf) + " g", e.sf / DV.sf, 0) + nrow("Sodium", n0(e.na) + " mg", e.na / DV.na, 0) + "</ul>";
+    if (e.gives.length) h += '<div class="lab">Good source of</div><div class="chips ok">' + e.gives.map(chip).join("") + "</div>";
+    if (e.gaps.length) h += '<div class="lab">Light on</div><div class="chips">' + e.gaps.map(chip).join("") + "</div>";
+    if (e.next) h += '<p class="sub">Next: ' + esc(e.next) + "</p>";
+    h += '<div class="lab">Counted as</div>';
+    if (e.items.length > 1) h += '<ul class="items">' + e.items.map(function (x) { return "<li><span>" + esc(x.n) + "</span><b>" + n0(x.k) + " kcal, " + g1(x.p) + " g protein</b></li>"; }).join("") + "</ul>";
+    h += '<p class="mac">Carbs <b>' + g1(e.c) + ' g</b> · Fat <b>' + g1(e.f) + " g</b></p>";
+    if (e.assumed) h += '<p class="sub">Assumed: ' + esc(e.assumed) + "</p>";
+    h += '<p class="sub">' + (draft ? "Adds to your tiles: " : "Added to your tiles: ") + (parts.length ? parts.join(", ") : "nothing") + ".</p>";
+    h += '<div class="row">' + (draft ? '<button class="btn" type="button" data-pl="add">Add to today</button><button class="btn ghost" type="button" data-pl="edit">Not right</button>' : '<button class="btn ghost small" type="button" data-pl="close">Close</button><button class="btn ghost small" type="button" data-pl="del">Remove</button>') + "</div>";
+    return h;
+  }
+  function drawFood(C, tot) {
+    var list = C.d.food, can = !!(sample && foodOk);
+    $("foodCard").hidden = !can && !list.length;
+    $("foodForm").hidden = !can;
+    $("plate").hidden = !draftFood; $("plate").innerHTML = draftFood ? plateHtml(draftFood, true) : "";
+    $("foodLab").hidden = $("foodList").hidden = $("foodDay").hidden = !list.length;
+    $("foodList").innerHTML = list.slice().reverse().map(function (e) {
+      var open = openFood === e.t;
+      return '<li><div class="frow"><button class="fl" type="button" data-food="' + e.t + '" aria-expanded="' + open + '"><b>' + esc(e.name) + "</b><small>" + clock(e.t) + ", about " + n0(e.kcal) + " kcal, " + g1(e.p) + ' g protein</small></button><button class="fdel" type="button" data-fdel="' + e.t + '" aria-label="Remove ' + esc(e.name) + '">&times;</button></div>' + (open ? '<div class="plate">' + plateHtml(e, false) + "</div>" : "") + "</li>";
+    }).join("");
+    $("foodDay").innerHTML = list.length ? '<div class="lab">Today so far, from logged food</div><p class="mac">About <b>' + n0(tot.kcal) + ' kcal</b> · Protein <b>' + g1(tot.p) + ' g</b></p><ul class="nut">' + nrow("Fibre", g1(tot.fib) + " g", tot.fib / DV.fib, 1, 1) + nrow("Sugar", g1(tot.sug) + " g", tot.sug / DV.sug, 0, 1) + nrow("Saturated fat", g1(tot.sf) + " g", tot.sf / DV.sf, 0, 1) + nrow("Sodium", n0(tot.na) + " mg", tot.na / DV.na, 0, 1) + "</ul>" : "";
+  }
+  function foodMsg(t) { $("foodMsg").textContent = t; }
+  function setReading(on) { $("foodGo").textContent = on ? "Stop" : "Read my plate"; $("foodIn").disabled = on; $("foodScan").hidden = !on; }
+  function clearShot() { if (shotUrl) { try { URL.revokeObjectURL(shotUrl); } catch (e) {} } shot = null; shotUrl = ""; $("foodShotRow").hidden = true; $("foodShot").removeAttribute("src"); }
+  function initPic() {
+    if (!sample || typeof sample.limits !== "function") return;
+    sample.limits().then(function (L) {
+      var im = L && L.images; if (!im) return;
+      if (+im.maxInputBytes > 0) picMax = +im.maxInputBytes;
+      if (Array.isArray(im.mediaTypes) && im.mediaTypes.length) $("foodPic").accept = im.mediaTypes.join(",");
+      $("foodPicBtn").hidden = false;
+    }, function () {});
+  }
+  function readFood() {
+    if (!sample || !foodOk) return;
+    if (reading) { var live = reading; reading = null; setReading(false); foodMsg(""); live.abort(); return; }
+    var text = $("foodIn").value.replace(/\s+/g, " ").trim().slice(0, 300), pic = shot;
+    if (!text && !pic) { foodMsg("Type what you are eating first."); $("foodIn").focus(); return; }
+    if (D().food.length >= 10) { foodMsg("That is 10 entries today. Remove one to add more."); return; }
+    var ctl = new AbortController(), opts = { signal: ctl.signal, onText: function () { if (reading === ctl) foodMsg("Counting it up."); } };
+    if (pic) opts.images = [pic];
+    reading = ctl; draftFood = null; setReading(true); foodMsg("Reading your plate. This can take up to a minute."); render();
+    sample(foodPrompt(text, !!pic), opts).then(function (r) {
+      if (reading !== ctl) return;
+      reading = null; setReading(false);
+      var j = parseJson(r && r.text), e = tidyFood(j, text);
+      if (!e) { foodMsg(j && j.error ? "That does not look like food or drink. Try again." : "Could not read that. Add a bit more detail and try again."); return; }
+      draftFood = e; foodMsg("Check the plate, then add it."); render();
+      try { $("plate").scrollIntoView({ block: "start", behavior: "smooth" }); } catch (x) {}
+    }, function (err) {
+      if (reading !== ctl) return;
+      reading = null; setReading(false);
+      var c = err && err.code;
+      if (c === "cancelled") return foodMsg("");
+      if (c === "not_granted" || c === "sampling_disabled" || c === "not_declared" || c === "capability_disabled" || c === "capability_removed") { foodOk = false; $("aiCard").hidden = true; return render(); }
+      if (c === "images_unavailable") { clearShot(); $("foodPicBtn").hidden = true; return foodMsg("Photos do not work in this view. Type it in."); }
+      foodMsg(c === "rate_limited" ? "Claude is at its limit right now. Try again later." : c === "image_rejected" ? "That photo did not work. Try a different one." : c === "session_expired" ? "Sign in to Claude again, then retry." : c === "refused" ? "Claude would not read that. Try different words." : "Could not read that just now. Try again.");
+    });
+  }
+  function addFood() {
+    var e = draftFood, d = D(), a, before;
+    if (!e) return;
+    if (d.food.length >= 10) return foodMsg("That is 10 entries today. Remove one to add more.");
+    a = e.add; before = Math.round(compute(Date.now()).P.fuel * 100);
+    e.t = Date.now(); while (d.food.some(function (x) { return x.t === e.t; })) e.t++;
+    ["meals", "protein", "veg", "water"].forEach(function (k) { d[k] = r2(d[k] + a[k]); });
+    d.food.push(e); draftFood = null; openFood = 0; $("foodIn").value = ""; clearShot(); commit();
+    var after = Math.round(compute(Date.now()).P.fuel * 100);
+    foodMsg("Logged. Fuel " + (after === before ? "stays at " + after : "went from " + before + " to " + after) + ".");
+  }
+  function dropFood(t) {
+    var d = D(), i = -1;
+    d.food.forEach(function (x, j) { if (x.t === t) i = j; });
+    if (i < 0) return;
+    var a = d.food[i].add;
+    ["meals", "protein", "veg", "water"].forEach(function (k) { d[k] = Math.max(0, r2(d[k] - a[k])); });
+    d.food.splice(i, 1); if (openFood === t) openFood = 0; foodMsg(""); commit();
+  }
+
+  /* ---------- Muscle card: say how it feels, get common steps ---------- */
+  var HELP = {
+    sore: { t: "What helps a sore muscle", steps: ["Keep moving. An easy walk, bike or swim beats sitting still.", "Massage or foam roll it. In a large review, massage did the most for soreness.", "Cold water or a cold pack can ease soreness. Cold and massage also did the most for inflammation.", "Compression tights or sleeves can help.", "Go light on this area until it eases. Soreness after hard work usually fades within about 5 days."],
+      check: ["It lasts more than a week.", "The pain turns sharp and constant, or there is a lot of swelling.", "Your pee turns dark like tea or cola. Get care right away."] },
+    tired: { t: "What helps a tired muscle", steps: ["Refuel. Carbs and protein soon, plus fluids.", "Go easy on it today. Light movement is fine.", "Leave about 48 hours before the next hard session for this muscle group.", "Massage, compression gear or time in water can cut the tired feeling.", "Protect your sleep tonight. Aim for 7 to 9 hours."],
+      check: ["It stays heavy for weeks even when you rest.", "You feel weak, with muscle pain and dark pee, after a very hard session. Get care right away."] },
+    sting: { t: "First steps for sharp pain", steps: ["Stop. Do not train through sharp pain.", "Protect and rest it for the first 2 to 3 days.", "Ice in a cloth for up to 20 minutes, every 2 to 3 hours.", "Wrap it for support. Keep it raised when you can.", "For the first couple of days, skip heat, alcohol and massage.", "Once you can move it without pain stopping you, keep it moving. Build back up slowly.", "Ask a pharmacist before you take pain medicine."],
+      note: "Sports doctors are split on ice. It dulls pain. There is no strong proof it speeds healing.",
+      now: "Go to emergency or call 911 if you heard a crack, it looks out of shape, or it is numb, tingling, cold or a strange colour.",
+      check: ["You cannot put weight on it or use it.", "There is a lot of swelling or bruising.", "The pain is strong or getting worse.", "It is no better after a few days."] }
+  };
+  var CLOT = "Throbbing pain and swelling in one calf, with no clear injury, can be a blood clot. Get seen today. Call 911 if you are also short of breath or have chest pain.";
+  var ALERT = { chest: "Chest pain that feels like pressure, squeezing or heaviness can be the heart. So can pain with sweating, nausea or shortness of breath. Call 911.", lowback: "Back pain with numbness around the groin, trouble peeing, or weakness or tingling in both legs is an emergency. Call 911.", calves: CLOT };
+  function helpHtml(m, kind, lvl) {
+    var h = HELP[kind], out = "";
+    function li(x) { return "<li>" + esc(x) + "</li>"; }
+    if (!h) return '<div class="lab">' + (kind === "tight" ? "What helps a tight muscle" : kind === "worked" ? "Easy stretch" : "Keep it loose") + '</div><p class="sub">' + esc(STRETCH[m]) + '</p><p class="sub">' + (kind === "fresh" ? "Nothing is flagged here. If your body says otherwise, tap how it feels." : "Tap how it feels to get steps that fit.") + "</p>";
+    if (kind === "sting" && lvl === 3) out += '<p class="alertbox">Severe pain needs a professional. Get it checked today.</p>';
+    out += '<div class="lab">' + h.t + '</div><ol class="steps">' + h.steps.concat(kind === "sore" ? ["Gentle stretch: " + STRETCH[m]] : []).map(li).join("") + "</ol>";
+    if (h.note) out += '<p class="sub">' + h.note + "</p>";
+    if (h.now) out += '<p class="alertbox">' + h.now + "</p>";
+    out += '<div class="lab">Get it checked if</div><ul class="checks">' + h.check.map(li).join("") + "</ul>";
+    if (ALERT[m] && kind !== "tired") out += '<p class="alertbox">' + ALERT[m] + "</p>";
+    return out + '<p class="sub">Common first aid, not a diagnosis. For nurse advice in most of Canada, call 811.</p>';
+  }
+  function drawMuscle(C, now) {
+    var o = C.M[sel], q = o.sd[selSide || o.side || "L"], kind = q.kind, st = q.st, r = feelFor(sel, selSide, now);
+    $("musCard").hidden = false;
+    $("musName").textContent = MUS[sel] + (selSide ? ", " + (selSide === "L" ? "left" : "right") : "");
+    $("musPill").className = "pill " + (kind === "sting" ? "bad" : st);
+    $("musPill").textContent = kind === "sting" ? "Sharp pain" : kind === "sore" ? "Sore" : kind === "tired" ? "Tired" : st === "bad" ? "Tight" : st === "warn" ? (o.stiff && !o.why.length ? "Stiff" : "Worked") : "Fresh";
+    $("musWhy").innerHTML = whyLines(o, now, selSide).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
+    $("feelSide").innerHTML = [["", "Both sides"], ["L", "Left"], ["R", "Right"]].map(function (x) { return '<button class="ch" type="button" data-fside="' + x[0] + '" aria-pressed="' + (selSide === x[0]) + '">' + x[1] + "</button>"; }).join("");
+    $("feelKind").innerHTML = ["fine", "tired", "sore", "sting"].map(function (k) { return '<button class="ch" type="button" data-feel="' + k + '" aria-pressed="' + (rep.kind === k) + '">' + FEEL[k][0] + "</button>"; }).join("");
+    $("feelMore").hidden = !LVL[rep.kind];
+    $("feelLvl").innerHTML = LVL[rep.kind] ? LVL[rep.kind].map(function (n, i) { return '<button class="ch" type="button" data-lvl="' + (i + 1) + '" aria-pressed="' + (rep.lvl === i + 1) + '">' + n + "</button>"; }).join("") : "";
+    var hh = helpHtml(sel, kind || (st === "bad" ? "tight" : st === "warn" ? "worked" : "fresh"), q.rep && q.rep.kind === kind ? q.rep.lvl : 0);
+    if (hh !== lastHelp) { lastHelp = hh; $("musHelp").innerHTML = hh; }
+    $("musDone").hidden = kind === "sting";
+    $("feelClear").hidden = !r;
+  }
+  function dropFeels() { var other = selSide === "L" ? "R" : "L"; S.feels = S.feels.filter(function (r) { if (r.m !== sel) return true; if (!selSide || r.side === selSide) return false; if (!r.side) r.side = other; return true; }); }
+  function saveFeel() { if (!sel || !FEEL[rep.kind]) return; dropFeels(); S.feels.push({ t: Date.now(), m: sel, side: selSide, kind: rep.kind, lvl: rep.kind === "fine" ? 1 : rep.lvl }); spun = true; commit(); }
+  function clearFeel() { if (!sel) return; dropFeels(); rep = { kind: "", lvl: 2 }; commit(); }
+
+  /* ---------- Journal: Claude reads the day, the page applies small, bounded effects ---------- */
+  var jrBusy = null, lastHelp = "";
+  var JRFACTS = "- Canadian 24 Hour Movement Guidelines for adults: 8 hours or less of sedentary time a day, no more than 3 hours of recreational screen time, break up long sitting as often as possible, and 7 to 9 hours of sleep.\n- In a lab study, 4.5 hours of sitting without moving raised back muscle stiffness. Regular muscle activity prevented it.\n- In one study, people who sat more than 7 hours a day and moved little had about 6 degrees less hip extension than active people who sat little. That is a link, not proof of cause.\n- A review found that mental fatigue lowers endurance performance and makes effort feel harder. Strength and power were not affected.\n- In cohort studies, more daily screen time is linked with slightly less sleep. The effect is small and cause is not proven.\n- For tired eyes from screens, optometrists suggest the 20 20 20 rule: every 20 minutes, look at something 20 feet away for 20 seconds.";
+  var JREX = { sitting_hours: 6.5, screen_hours: 1, body: [{ area: "hips", kind: "tight", level: 2, why: "Hours in a car seat keep the hips bent." }, { area: "lowback", kind: "tight", level: 1, why: "Long sitting is linked with a stiffer back." }, { area: "calves", kind: "worked", level: 2, why: "Two games is a lot of running and cutting." }], mind: { kind: "drained", level: 2, why: "Travel plus two games makes a long day." }, verdict: "A heavy day. The drive stiffened you up before you played. Two games on top is a big load.", do_now: ["Walk for 10 minutes to loosen up", "Stretch your hips for 2 minutes each side", "Eat a real meal with protein and carbs"], lesson: "Long drives count as load. Break them up when you can.", good: ["You competed twice"], care: "" };
+  function journalPrompt(text, C) {
+    var d = C.d, now = C.now, known = { sleep_hours: d.sleep, walks_logged: d.walks, stretch_minutes: d.stretch, workouts_last_2_days: S.workouts.filter(function (w) { return now - w.t < 2 * DAY; }).map(function (w) { return wname(w) + " " + whenWord(w.t, now); }) };
+    return "You read one day's journal entry inside a body status app for an athlete. Say honestly how the day likely affected their body and mind. Reply with only one JSON object and no other text.\n\n" +
+      "Journal entry: " + JSON.stringify(text) + "\nAthletic goal: " + (S.profile.goal || "not given") + "\nAlready logged in the app: " + JSON.stringify(known) + "\n\n" +
+      "Facts you can rely on. Do not make stronger claims than these:\n" + JRFACTS + "\n\nRules:\n" +
+      "- Be honest and direct. No flattery and no shaming. If the day was fine, say so. Name what was good about it too.\n" +
+      "- Where the evidence is weak, say so in a few words. General wellness only, never medical advice or a diagnosis.\n" +
+      "- Short sentences. Simple words. No dashes. No emojis.\n" +
+      "- sitting_hours and screen_hours: your best estimate from the entry. Use 0 if it does not say.\n" +
+      "- body: up to 4 areas the day likely affected. area must be one of: " + Object.keys(MUS).join(", ") + ". traps means neck and traps. lats means upper back. kind is \"tight\" for held still or bent for a long time, or \"worked\" for used hard. level is 1 light, 2 medium, 3 heavy. why is one short sentence. Leave out areas that only the logged workouts loaded.\n" +
+      "- mind: kind is one of \"overstimulated\", \"drained\", \"stressed\", \"steady\", \"charged\". level is 0 to 3. why is one short sentence.\n" +
+      "- verdict: 2 or 3 short sentences. The honest read of the day.\n" +
+      "- do_now: up to 3 small things to do in the rest of today, each under 12 words.\n" +
+      "- lesson: one sentence to carry forward.\n- good: up to 2 short things the day did well. It can be empty.\n" +
+      "- care: leave it empty unless the entry shows serious distress or thoughts of self harm. Then write a short, kind message that urges them to talk to someone they trust or a local crisis line right now, and keep the rest minimal.\n\n" +
+      "JSON shape, with example values for a different day:\n" + JSON.stringify(JREX);
+  }
+  function tidyJournal(r, text) {
+    if (!r || typeof r !== "object" || Array.isArray(r)) return null;
+    var m = r.mind && typeof r.mind === "object" ? r.mind : {};
+    var j = cleanJournal({ t: Date.now(), text: text, verdict: r.verdict, lesson: r.lesson, care: r.care, sit: r.sitting_hours, scr: r.screen_hours, mind: { kind: m.kind, lvl: m.level, why: m.why },
+      body: (Array.isArray(r.body) ? r.body : []).slice(0, 4).map(function (x) { return x && typeof x === "object" ? { m: x.area, kind: x.kind, lvl: x.level, why: x.why } : null; }), todo: r.do_now, good: r.good });
+    if (!j || !(j.verdict || j.lesson || j.care)) return null;
+    if (j.sit >= 6) ["hips", "lowback"].forEach(function (k) { if (!j.body.some(function (x) { return x.m === k; })) j.body.push({ m: k, kind: "tight", lvl: j.sit >= 9 ? 2 : 1, why: "Long sitting is linked with stiffer hips and back." }); });
+    return j;
+  }
+  function journalHtml(j) {
+    var h = "", rows = [], W = ["light", "medium", "heavy"];
+    if (j.care) h += '<p class="alertbox">' + esc(j.care) + "</p>";
+    if (j.verdict) h += '<p class="verdict">' + esc(j.verdict) + "</p>";
+    j.body.forEach(function (x) { rows.push("<li><b>" + esc(MUS[x.m]) + "</b> " + x.kind + ", " + W[x.lvl - 1] + ". " + esc(x.why) + "</li>"); });
+    if (j.mind.lvl > 0 && j.mind.kind !== "steady") rows.push("<li><b>Mind</b> " + j.mind.kind + ", " + W[j.mind.lvl - 1] + ". " + esc(j.mind.why) + "</li>");
+    if (j.sit > 0) rows.push("<li><b>Sitting</b> about " + g1(j.sit) + " h. The guideline is 8 h or less a day.</li>");
+    if (j.scr > 0) rows.push("<li><b>Screens</b> about " + g1(j.scr) + " h. The guideline is 3 h or less for fun.</li>");
+    if (rows.length) h += '<div class="lab">On your twin</div><ul class="why">' + rows.join("") + "</ul>";
+    if (j.todo.length) h += '<div class="lab">Do now</div><ul class="checks todo">' + j.todo.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
+    if (j.lesson) h += '<div class="lab">Lesson</div><p class="verdict lesson">' + esc(j.lesson) + "</p>";
+    if (j.good.length) h += '<div class="lab">Went well</div><div class="chips ok">' + j.good.map(chip).join("") + "</div>";
+    return h + '<div class="row"><button class="btn ghost small" type="button" data-jr="drop">Remove today\'s journal</button></div>';
+  }
+  function jrMsg(t) { $("jrMsg").textContent = t; }
+  function jrUi(on) { $("jrIn").disabled = on; $("jrScan").hidden = !on; $("jrGo").textContent = on ? "Stop" : D().journal ? "Read again" : "Read my day"; }
+  function drawJournal(C, now) {
+    var j = C.d.journal, can = !!(sample && foodOk), les = [], i, rec;
+    for (i = 1; i < 8; i++) { rec = S.days[dkey(now - i * DAY)]; if (rec && rec.journal && rec.journal.lesson) les.push("<li><b>" + DOW[new Date(now - i * DAY).getDay()].slice(0, 3) + "</b> " + esc(rec.journal.lesson) + "</li>"); }
+    $("jrCard").hidden = !can && !j && !les.length;
+    $("jrForm").hidden = !can;
+    if (!jrBusy) $("jrGo").textContent = j ? "Read again" : "Read my day";
+    $("jrOut").hidden = !j; $("jrOut").innerHTML = j ? journalHtml(j) : "";
+    $("jrLab").hidden = $("jrLessons").hidden = !les.length; $("jrLessons").innerHTML = les.join("");
+  }
+  function readDay() {
+    if (!sample || !foodOk) return;
+    if (jrBusy) { var live = jrBusy; jrBusy = null; jrUi(false); jrMsg(""); live.abort(); return; }
+    var text = $("jrIn").value.replace(/\s+/g, " ").trim().slice(0, 600);
+    if (text.length < 3) { jrMsg("Write a line or two about your day first."); $("jrIn").focus(); return; }
+    var ctl = new AbortController();
+    jrBusy = ctl; jrUi(true); jrMsg("Reading your day. This can take up to a minute.");
+    sample(journalPrompt(text, compute(Date.now())), { signal: ctl.signal, onText: function () { if (jrBusy === ctl) jrMsg("Working out what it did to you."); } }).then(function (r) {
+      if (jrBusy !== ctl) return;
+      jrBusy = null; jrUi(false);
+      var j = tidyJournal(parseJson(r && r.text), text);
+      if (!j) return jrMsg("Could not read that. Add a bit more detail and try again.");
+      D().journal = j; spun = false; jrMsg("Done. Your twin now shows it."); commit();
+      try { $("jrOut").scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (x) {}
+    }, function (err) {
+      if (jrBusy !== ctl) return;
+      jrBusy = null; jrUi(false);
+      var c = err && err.code;
+      if (c === "cancelled") return jrMsg("");
+      if (c === "not_granted" || c === "sampling_disabled" || c === "not_declared" || c === "capability_disabled" || c === "capability_removed") { foodOk = false; $("aiCard").hidden = true; return render(); }
+      jrMsg(c === "rate_limited" ? "Claude is at its limit right now. Try again later." : c === "session_expired" ? "Sign in to Claude again, then retry." : c === "refused" ? "Claude would not read that. Try different words." : "Could not read that just now. Try again.");
+    });
+  }
+  function dropJournal() { D().journal = null; $("jrIn").value = ""; jrMsg(""); commit(); }
+
+  /* ---------- Wiring ---------- */
+  function on(id, ev, fn) { $(id).addEventListener(ev, fn); }
+  function hit(e, attr) { var t = e.target.closest ? e.target.closest("[" + attr + "]") : null; return t ? t.getAttribute(attr) : null; }
+  on("av", "pointerdown", function (e) { if (e.button) return; dragging = true; moved = 0; lastX = e.clientX; lastT = e.timeStamp; downY = e.clientY; yawV = 0; yawTo = null; try { cv.setPointerCapture(e.pointerId); } catch (x) {} kick(); });
+  on("av", "pointermove", function (e) {
+    if (!dragging) return;
+    var dx = e.clientX - lastX, dt = Math.max(1, e.timeStamp - lastT);
+    moved += Math.abs(dx); yaw += dx * .012; yawV = clamp(.6 * yawV + .4 * (dx * .012 / dt), -.02, .02); lastX = e.clientX; lastT = e.timeStamp;
+    if (moved > 8) spun = true;
+    kick();
+  });
+  function endDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    if (e.type === "pointerup" && moved <= 8 && Math.abs(e.clientY - downY) < 10) { yawV = 0; tapStage(e); } else if (e.type !== "pointerup" || e.timeStamp - lastT > 90) yawV = 0;
+    kick();
+  }
+  on("av", "pointerup", endDrag); on("av", "pointercancel", endDrag);
+  on("av", "keydown", function (e) { var d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0; if (!d) return; e.preventDefault(); spun = true; yawV = 0; yawTo = (yawTo == null ? yaw : yawTo) + d * .5; kick(); });
+  if (window.IntersectionObserver) new IntersectionObserver(function (en) { shown = en[0].isIntersecting; if (shown) { dirtyDraw = true; kick(); } }).observe(cv);
+  window.addEventListener("resize", function () { dirtyDraw = true; kick(); });
+  $("pick").innerHTML = '<option value="">Pick a muscle</option>' + Object.keys(MUS).map(function (k) { return '<option value="' + k + '">' + MUS[k] + "</option>"; }).join("");
+  on("pick", "change", function (e) { var m = e.target.value; e.target.value = ""; if (MUS[m]) { selectMuscle(m, "", true); render(); } });
+  on("flags", "click", function (e) { var b = e.target.closest ? e.target.closest("[data-m]") : null; if (!b) return; selectMuscle(b.getAttribute("data-m"), b.getAttribute("data-side") || "", true); render(); });
+  on("feelSide", "click", function (e) { var v = hit(e, "data-fside"); if (v == null) return; selectMuscle(sel, v, !!v); render(); });
+  on("feelKind", "click", function (e) { var v = hit(e, "data-feel"); if (!v) return; rep.kind = v; saveFeel(); });
+  on("feelLvl", "click", function (e) { var v = hit(e, "data-lvl"); if (!v) return; rep.lvl = +v; if (LVL[rep.kind]) saveFeel(); else render(); });
+  on("feelClear", "click", clearFeel);
+  on("jrGo", "click", readDay);
+  on("jrOut", "click", function (e) { if (hit(e, "data-jr") === "drop") dropJournal(); });
+  on("sceneBtn", "click", function () { openScenes($("scenes").hidden); });
+  on("scenes", "click", function (e) { var b = e.target.closest(".scn"); if (!b) return; S.profile.scene = b.dataset.scene; commit(); markScenes(); });
+  on("tune", "click", function () { var el = $("setup"); el.open = true; try { el.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) { el.scrollIntoView(); } });
+  on("flip", "click", function () { spun = true; yawV = 0; yawTo = nearest(Math.cos(yaw) > 0 ? Math.PI : 0); kick(); });
+  on("musClose", "click", function () { sel = ""; selSide = ""; render(); });
+  on("musDone", "click", function () { if (sel) addStretch(sel, 5); });
+  on("tips", "click", function (e) { var a = hit(e, "data-act"); if (a) act(a); });
+  on("tiles", "click", function (e) { var b = e.target.closest ? e.target.closest("[data-k]") : null; if (b) bump(b.getAttribute("data-k"), +b.getAttribute("data-s")); });
+  on("vits", "click", function (e) { var v = hit(e, "data-v"); if (v == null) return; var n = S.vits[+v], d = D(); d.vit[n] = !d.vit[n]; commit(); });
+  on("wkTypes", "click", function (e) { var v = hit(e, "data-type"); if (v) { draft.type = v; drawChoices(); } });
+  on("wkLevel", "click", function (e) { var v = hit(e, "data-level"); if (v) { draft.level = +v; drawChoices(); } });
+  on("wkWhen", "click", function (e) { var v = hit(e, "data-when"); if (v != null) { draft.when = +v; drawChoices(); } });
+  on("wkCool", "click", function () { draft.cool = !draft.cool; drawChoices(); });
+  on("wkAdd", "click", addWorkout);
+  on("wkList", "click", function (e) {
+    var t = hit(e, "data-del"), c = hit(e, "data-cool");
+    if (t) S.workouts = S.workouts.filter(function (w) { return String(w.t) !== t; });
+    else if (c) S.workouts.forEach(function (w) { if (String(w.t) === c) w.cool = !w.cool; });
+    else return;
+    commit();
+  });
+  on("syncBtn", "click", function () { syncStrava(); });
+  $("stRow").innerHTML = Object.keys(AREAS).map(function (k) { return '<button class="ch" type="button" data-area="' + k + '">' + AREAS[k][0] + ", 10 min</button>"; }).join("");
+  on("stRow", "click", function (e) { var a = hit(e, "data-area"); if (a) addStretch(a, 10); });
+  ["energy", "mood", "stress", "spirit"].forEach(function (k) { on("ck-" + k, "input", function () { slideLabel(k); }); });
+  on("ckSave", "click", function () { var c = {}; ["energy", "mood", "stress", "spirit"].forEach(function (k) { c[k] = +$("ck-" + k).value; }); D().check = c; commit(); });
+  on("aiMeals", "click", function () { ask("meals"); }); on("aiRecover", "click", function () { ask("recover"); }); on("aiTrain", "click", function () { ask("train"); });
+  on("foodGo", "click", readFood);
+  on("foodShotX", "click", clearShot);
+  on("foodShot", "error", function () { $("foodShot").hidden = true; });
+  on("foodPic", "change", function (e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    if (!/^image\//.test(f.type) || f.size > picMax) return foodMsg("That photo did not work. Try a different one.");
+    clearShot(); shot = f;
+    $("foodShot").hidden = false;
+    try { shotUrl = URL.createObjectURL(f); $("foodShot").src = shotUrl; } catch (x) { $("foodShot").hidden = true; }
+    $("foodShotRow").hidden = false; foodMsg("");
+  });
+  on("plate", "click", function (e) {
+    var a = hit(e, "data-pl");
+    if (a === "add") addFood();
+    else if (a === "edit") { draftFood = null; render(); foodMsg("Add detail, like sizes or what is in it. Then read again."); $("foodIn").focus(); }
+  });
+  on("foodList", "click", function (e) {
+    var del = hit(e, "data-fdel"), open = hit(e, "data-food"), a = hit(e, "data-pl");
+    if (del) dropFood(+del);
+    else if (a === "del") dropFood(openFood);
+    else if (a === "close") { openFood = 0; render(); }
+    else if (open) { openFood = openFood === +open ? 0 : +open; render(); }
+  });
+  on("setup", "click", function (e) {
+    var P = S.profile, v;
+    if ((v = hit(e, "data-skin")) != null) P.skin = +v; else if ((v = hit(e, "data-kit")) != null) P.kit = +v; else if ((v = hit(e, "data-hair"))) P.hair = v; else if ((v = hit(e, "data-beard"))) P.beard = v; else if ((v = hit(e, "data-build"))) P.build = +v; else return;
+    fillSetup(); commit();
+  });
+  on("setup", "change", function (e) {
+    var t = e.target, k;
+    if (t.id === "pName") S.profile.name = t.value.trim().slice(0, 24);
+    else if (t.id === "pGoal") S.profile.goal = t.value.trim().slice(0, 120);
+    else if (t.id === "pFoods") S.profile.foods = t.value.trim().slice(0, 300);
+    else if (t.id === "pVits") S.vits = t.value.split("\n").map(function (x) { return x.trim().slice(0, 30); }).filter(Boolean).slice(0, 8);
+    else if ((k = t.getAttribute("data-tg"))) { var def = TDEF.filter(function (x) { return x[0] === k; })[0], n = clamp(+t.value || S.targets[k], def[2], def[3]); S.targets[k] = n; t.value = n; }
+    else return;
+    commit();
+  });
+  on("wipe", "click", function () { $("wipeYes").hidden = !$("wipeYes").hidden; });
+  on("wipeYes", "click", function () { var P = S.profile; S = blank(); S.profile = P; sel = ""; selSide = ""; spun = false; draftFood = null; openFood = 0; foodMsg(""); $("jrIn").value = ""; jrMsg(""); $("wipeYes").hidden = true; fillSetup(); commit(); });
+  setInterval(render, 60000);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) return; render(); if (mcp && S.sync.strava && Date.now() - S.sync.strava > 20 * 60000) syncStrava(); });
+  drawChoices(); fillSetup(); render();
+
+  /* ---------- Sample athlete and Strava file (added for the PSYCH 302/305 site) ----------
+     The sample is invented. It lives in memory only, so it never replaces a visitor's own log. */
+  function sampleAthlete() {
+    var b = blank(), now = Date.now(), i, k;
+    b.profile.name = "Sample athlete";
+    [[0.4, "bike", 2], [1.4, "legs", 3], [2.4, "run", 2], [3.4, "pull", 2], [5.4, "team", 3], [6.4, "push", 2]].forEach(function (w) { b.workouts.push({ t: now - w[0] * DAY, type: w[1], level: w[2], cool: w[2] < 3, src: "" }); });
+    for (i = 0; i < 7; i++) {
+      k = dkey(now - i * DAY);
+      b.days[k] = { water: [1500, 2750, 3000, 2250, 2500, 3250, 2000][i], sleep: [6.5, 7.5, 8, 7, 6, 8.5, 7][i], protein: [2, 5, 4, 5, 3, 5, 4][i], veg: [2, 4, 5, 3, 4, 5, 3][i], meals: [1, 3, 3, 3, 2, 3, 3][i], focus: [2, 4, 3, 4, 5, 2, 1][i], rest: [1, 2, 3, 2, 1, 3, 2][i], walks: [1, 2, 1, 2, 1, 2, 2][i], stretch: [0, 10, 5, 10, 0, 15, 5][i], check: { energy: [3, 4, 4, 3, 2, 5, 4][i], mood: [4, 4, 4, 3, 3, 5, 4][i], stress: [3, 2, 2, 3, 4, 1, 2][i], spirit: 4 } };
+    }
+    b.days[dkey(now)].meals = 1;
+    return adopt(b);
+  }
+  function csvRows(text) {
+    var rows = [], row = [], f = "", q = false, i, c;
+    for (i = 0; i < text.length; i++) {
+      c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { f += c; i++; } else q = false; } else f += c; }
+      else if (c === '"') q = true;
+      else if (c === ",") { row.push(f); f = ""; }
+      else if (c === "\n") { row.push(f.replace(/\r$/, "")); rows.push(row); row = []; f = ""; }
+      else f += c;
+    }
+    if (f || row.length) { row.push(f); rows.push(row); }
+    return rows;
+  }
+  function importCsv(text) {
+    var rows = csvRows(text.replace(/^﻿/, "")), h = rows.shift() || [], iD = h.indexOf("Activity Date"), iT = h.indexOf("Activity Type"), iE = h.indexOf("Elapsed Time"), iN = h.indexOf("Activity Name"), n = 0;
+    if (iD < 0 || iT < 0) return -1;
+    rows.forEach(function (r) {
+      var kind = String(r[iT] || ""), type = /run/i.test(kind) ? "run" : /ride|cycl|bike/i.test(kind) ? "bike" : /swim/i.test(kind) ? "swim" : /weight|strength|crossfit/i.test(kind) ? "lift" : "", t = Date.parse(String(r[iD]) + (/(UTC|GMT|Z)$/.test(r[iD]) ? "" : " UTC")), min = (+r[iE] || 0) / 60;
+      if (!type || !isFinite(t) || Date.now() - t > 14 * DAY || t > Date.now()) return;
+      if (S.workouts.some(function (w) { return Math.abs(w.t - t) < 6e4; })) return;
+      S.workouts.push({ t: t, type: type, level: min > 75 ? 3 : min > 30 ? 2 : 1, cool: false, src: "strava", name: String(r[iN] || "").slice(0, 60) }); n++;
+    });
+    return n;
+  }
+  (function () {
+    var bar = document.createElement("div"), msg, file;
+    bar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;font-size:14px";
+    bar.innerHTML = '<button type="button" id="sampleBtn">Show sample athlete</button><label>Load my Strava activities.csv <input type="file" id="stravaFile" accept=".csv"></label><label>Load my private Gemelo file <input type="file" id="privFile" accept=".json"></label><button type="button" id="privSave">Save a private copy</button><span id="sampleMsg" role="status"></span>';
+    document.body.insertBefore(bar, document.body.firstChild);
+    msg = $("sampleMsg"); file = $("stravaFile");
+    $("sampleBtn").onclick = function () { demo = true; S = sampleAthlete(); sel = ""; fillSetup(); render(); sync("Sample data, not saved"); msg.textContent = "Invented data. Nothing is saved. Reload to go back to your own."; };
+    file.onchange = function () { var f = file.files[0]; if (!f) return; f.text().then(function (x) { if (demo) { demo = false; S = adopt(loadLocal()); } var n = importCsv(x); if (n > 0) commit(); msg.textContent = n < 0 ? "That is not a Strava activities.csv file." : n + " new workouts from the last 14 days. The file stays in this browser."; }); };
+    function recalledNote() { try { if (!demo && localStorage.getItem("gs-recalled") === "1") msg.textContent = "Some of these days are recalled from memory, not measured. They stay in this browser."; } catch (e) {} }
+    $("privFile").onchange = function () {
+      var f = this.files[0], input = this; if (!f) return;
+      f.text().then(function (x) {
+        var d; try { d = JSON.parse(x); } catch (e) { d = null; }
+        if (!d || typeof d !== "object" || !d.days || !Array.isArray(d.workouts)) { msg.textContent = "That is not a Gemelo file. Nothing changed."; return; }
+        if (demo) { demo = false; S = adopt(loadLocal()); }
+        var inc = adopt(d), k, f, mine;
+        inc.workouts.forEach(function (w) { if (!S.workouts.some(function (x) { return Math.abs(x.t - w.t) < 30 * 6e4 && family(x.type) === family(w.type); })) S.workouts.push(w); });
+        inc.stretches.forEach(function (w) { if (!S.stretches.some(function (x) { return Math.abs(x.t - w.t) < 30 * 6e4; })) S.stretches.push(w); });
+        for (k in inc.days) { mine = S.days[k]; if (!mine) { S.days[k] = inc.days[k]; continue; } for (f in inc.days[k]) if (mine[f] == null || mine[f] === 0) mine[f] = inc.days[k][f]; }
+        if (!S.profile.name) S.profile = inc.profile;
+        sel = ""; fillSetup(); commit();
+        try { if (d.recalled) localStorage.setItem("gs-recalled", "1"); } catch (e) {}
+        input.value = "";
+        msg.textContent = "Added to what you already had. It is saved in this browser only."; recalledNote();
+      });
+    };
+    $("privSave").onclick = function () {
+      if (demo) { msg.textContent = "This is the sample athlete. Reload first to save your own data."; return; }
+      var o = clone(S), a = document.createElement("a"); try { o.recalled = localStorage.getItem("gs-recalled") === "1"; } catch (e) {}
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: "application/json" })); a.download = "gemelo-private.json"; a.click();
+      msg.textContent = "Saved to your downloads as gemelo-private.json. Keep it out of the repo.";
+    };
+    recalledNote();
+    if (/sample/.test(location.search)) $("sampleBtn").click();
+  })();
+  try { initCloud(); } catch (e) { sync("Saved on this device"); }
+})();
+</script>
+
+</body></html>

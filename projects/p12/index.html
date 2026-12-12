@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Quest · Hand Dominance Go/No-Go Task (PSYCH 302/305 Final)</title>
+  <style>
+    :root {
+      --bg-dark: #140f23;
+      --bg-card: #1f1735;
+      --bg-card-alt: #291f45;
+      --lavender: #dfd3ff;
+      --lavender-muted: #a998d4;
+      --gold: #f5c542;
+      --gold-hover: #ffd966;
+      --border: #3d2e63;
+      --green: #4ade80;
+      --red: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--lavender);
+      line-height: 1.6;
+      padding: 2rem 1rem 4rem;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      padding: 2rem 1.5rem;
+      background: linear-gradient(145deg, var(--bg-card), #18122b);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      margin-bottom: 1.75rem;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(245, 197, 66, 0.15);
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.6rem;
+    }
+
+    h1 {
+      font-size: 1.95rem;
+      color: #ffffff;
+      margin-bottom: 0.4rem;
+    }
+
+    .subtitle {
+      color: var(--lavender-muted);
+      font-size: 1rem;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.75rem;
+      margin-bottom: 1.75rem;
+    }
+
+    h2 {
+      color: var(--gold);
+      font-size: 1.3rem;
+      margin-bottom: 0.9rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.45rem;
+    }
+
+    p {
+      margin-bottom: 0.9rem;
+    }
+
+    .setup-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-card-alt);
+      padding: 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 1.25rem;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #ffffff;
+    }
+
+    select {
+      background: var(--bg-dark);
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      padding: 0.45rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .game-arena {
+      background: #100c1c;
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      padding: 1.75rem 1rem;
+      text-align: center;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      background: rgba(41, 31, 69, 0.75);
+      padding: 0.65rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1.25rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .hud span {
+      color: var(--gold);
+    }
+
+    .stimulus-box {
+      font-size: 5rem;
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0.75rem 0;
+      user-select: none;
+    }
+
+    .feedback-text {
+      min-height: 1.6rem;
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    .btn {
+      background: var(--gold);
+      color: #140f23;
+      border: none;
+      padding: 0.75rem 1.4rem;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin: 0.25rem;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--gold-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--lavender);
+      border: 1px solid var(--lavender-muted);
+    }
+
+    .btn-success {
+      background: var(--green);
+      color: #0b2414;
+    }
+
+    .post-session-note {
+      display: none;
+      margin-top: 1.25rem;
+      background: var(--bg-card-alt);
+      border-left: 4px solid var(--green);
+      padding: 1rem 1.25rem;
+      border-radius: 8px;
+      text-align: left;
+    }
+
+    code {
+      color: var(--gold);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">PSYCH 302 / 305 · Final Progress Project</div>
+      <h1>Focus Quest: Hand Dominance Go/No-Go Task</h1>
+      <p class="subtitle">
+        Collect Left or Right hand trials, download the CSV into <code>week10-project/</code>, and run <code>analyze_project.py</code> to build <code>output/numbers.md</code> and figures
+      </p>
+    </header>
+
+    <section>
+      <h2>Run Session &amp; Export CSV</h2>
+      <p>
+        Select the hand you are testing and press <strong>SPACE</strong> (or click the button) when <strong>🧠</strong> appears. Do <strong>not</strong> press when <strong>📱</strong> appears. Download the CSV into <code>week10-project/</code>, then run <code>python3 analyze_project.py</code> to generate your report and figures in <code>output/</code>.
+      </p>
+
+      <div class="setup-bar">
+        <div class="control-group">
+          <label for="hand-select">Hand:</label>
+          <select id="hand-select">
+            <option value="left">Left Hand (Non-Dominant)</option>
+            <option value="right">Right Hand (Dominant)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="turns-select">Trials:</label>
+          <select id="turns-select">
+            <option value="15">15 Trials</option>
+            <option value="25" selected>25 Trials</option>
+            <option value="40">40 Trials</option>
+          </select>
+        </div>
+
+        <button class="btn" id="start-btn" onclick="startGame()">Start Session</button>
+      </div>
+
+      <div class="game-arena">
+        <div class="hud">
+          <div>Hand: <span id="hud-hand">Left</span></div>
+          <div>Turn: <span id="hud-turn">0 / 25</span></div>
+          <div>Level: <span id="hud-level">1</span></div>
+          <div>Score: <span id="hud-score">0</span></div>
+        </div>
+
+        <div class="stimulus-box" id="stimulus-box">🧠 / 📱</div>
+        <div class="feedback-text" id="feedback-text">Click "Start Session" to begin.</div>
+
+        <div>
+          <button class="btn btn-secondary" id="press-btn" onclick="recordPress()" disabled>Press SPACE (Go)</button>
+          <button class="btn btn-success" id="download-btn" onclick="downloadCsv()" disabled>⬇ Download CSV</button>
+        </div>
+
+        <div class="post-session-note" id="post-note">
+          <strong>Session Complete!</strong> Click <strong>Download CSV</strong> to save your file into <code>week10-project/</code>, then run <code>python3 analyze_project.py</code> in VS Code to generate <code>output/numbers.md</code> and your chart inside <code>output/</code>.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let logs = [];
+    let isRunning = false;
+    let totalTurns = 25;
+    let turn = 0;
+    let hand = "left";
+    let level = 1;
+    let score = 0;
+    let currentKind = null;
+    let currentThing = "";
+    let onScreenMs = 1000;
+    let startTime = 0;
+    let responded = false;
+    let timer = null;
+
+    const handSelect = document.getElementById("hand-select");
+    const turnsSelect = document.getElementById("turns-select");
+    const startBtn = document.getElementById("start-btn");
+    const pressBtn = document.getElementById("press-btn");
+    const downloadBtn = document.getElementById("download-btn");
+    const stimBox = document.getElementById("stimulus-box");
+    const feedbackText = document.getElementById("feedback-text");
+    const postNote = document.getElementById("post-note");
+
+    handSelect.addEventListener("change", () => {
+      document.getElementById("hud-hand").textContent = handSelect.value === "left" ? "Left" : "Right";
+    });
+
+    turnsSelect.addEventListener("change", () => {
+      document.getElementById("hud-turn").textContent = `0 / ${turnsSelect.value}`;
+    });
+
+    function startGame() {
+      logs = [];
+      isRunning = true;
+      turn = 0;
+      score = 0;
+      level = 1;
+      hand = handSelect.value;
+      totalTurns = parseInt(turnsSelect.value, 10);
+
+      document.getElementById("hud-hand").textContent = hand === "left" ? "Left" : "Right";
+      document.getElementById("hud-score").textContent = "0";
+      document.getElementById("hud-level").textContent = "1";
+      postNote.style.display = "none";
+
+      startBtn.disabled = true;
+      handSelect.disabled = true;
+      turnsSelect.disabled = true;
+      pressBtn.disabled = false;
+      downloadBtn.disabled = true;
+
+      nextTurn();
+    }
+
+    function nextTurn() {
+      if (turn >= totalTurns) {
+        endGame();
+        return;
+      }
+
+      turn++;
+      level = Math.min(5, Math.floor((turn - 1) / 5) + 1);
+      onScreenMs = Math.max(550, 1050 - (level - 1) * 100);
+
+      document.getElementById("hud-turn").textContent = `${turn} / ${totalTurns}`;
+      document.getElementById("hud-level").textContent = level;
+
+      currentKind = null;
+      responded = false;
+      stimBox.textContent = "⏳";
+      feedbackText.style.color = "var(--lavender-muted)";
+      feedbackText.textContent = `Turn ${turn}: Wait for stimulus...`;
+
+      const isi = 650 + Math.random() * 800;
+      timer = setTimeout(() => {
+        const isGo = Math.random() < 0.7;
+        currentKind = isGo ? "go" : "stop";
+        currentThing = isGo ? "🧠" : "📱";
+        stimBox.textContent = currentThing;
+        startTime = performance.now();
+
+        feedbackText.style.color = "#ffffff";
+        feedbackText.textContent = isGo ? "GO! Press SPACE!" : "STOP! Do not press!";
+
+        timer = setTimeout(() => {
+          if (!responded) {
+            saveTurn(0, "no_keypress", "");
+          }
+          setTimeout(nextTurn, 450);
+        }, onScreenMs);
+      }, isi);
+    }
+
+    function recordPress() {
+      if (!isRunning || !currentKind || responded) return;
+      const rt = Math.round(performance.now() - startTime);
+      saveTurn(1, "pressed", rt);
+    }
+
+    function saveTurn(pressed, responseType, rtMs) {
+      responded = true;
+      let correct = 0;
+
+      if (currentKind === "go" && pressed === 1) {
+        correct = 1;
+        score += 10;
+        feedbackText.style.color = "var(--green)";
+        feedbackText.textContent = `Correct! RT = ${rtMs} ms (+10)`;
+      } else if (currentKind === "stop" && pressed === 0) {
+        correct = 1;
+        score += 5;
+        feedbackText.style.color = "var(--green)";
+        feedbackText.textContent = `Withheld on 📱! (+5)`;
+      } else if (currentKind === "go" && pressed === 0) {
+        correct = 0;
+        feedbackText.style.color = "var(--red)";
+        feedbackText.textContent = `Missed 🧠!`;
+      } else {
+        correct = 0;
+        score = Math.max(0, score - 5);
+        feedbackText.style.color = "var(--red)";
+        feedbackText.textContent = `Pressed on 📱! (-5)`;
+      }
+
+      document.getElementById("hud-score").textContent = score;
+
+      logs.push({
+        turn,
+        hand,
+        level,
+        kind: currentKind,
+        thing: currentThing,
+        on_screen_ms: onScreenMs,
+        pressed,
+        response_type: responseType,
+        rt_ms: rtMs,
+        correct,
+        score
+      });
+    }
+
+    function endGame() {
+      isRunning = false;
+      startBtn.disabled = false;
+      handSelect.disabled = false;
+      turnsSelect.disabled = false;
+      pressBtn.disabled = true;
+      downloadBtn.disabled = false;
+
+      stimBox.textContent = "🏁";
+      feedbackText.style.color = "var(--gold)";
+      feedbackText.textContent = "Session finished! Download the CSV and run analyze_project.py.";
+      postNote.style.display = "block";
+    }
+
+    function downloadCsv() {
+      if (logs.length === 0) return;
+      const headers = ["turn", "hand", "level", "kind", "thing", "on_screen_ms", "pressed", "response_type", "rt_ms", "correct", "score"];
+      const lines = [headers.join(",")];
+      for (const row of logs) {
+        lines.push(headers.map(h => row[h]).join(","));
+      }
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `focus-quest-${hand}-hand.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && isRunning) {
+        e.preventDefault();
+        recordPress();
+      }
+    });
+  </script>
+</body>
+</html>

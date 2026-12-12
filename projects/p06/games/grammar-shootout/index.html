@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Grammar Shootout</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Chakra+Petch:wght@500;700&display=swap">
+<style>
+/* Layout: one floodlit night match, phone first. Scoreboard, goal mouth, question, keypad, stacked in one narrow column. Single dark look on purpose. */
+:root {
+  --night: #0A1320;
+  --panel: #111D2C;
+  --edge: #27384D;
+  --pitch: #1E7B3C;
+  --pitch-deep: #176430;
+  --chalk: #F3F6EE;
+  --muted: #8FA2B6;
+  --kit: #FFC21A;
+  --goal: #3DDC84;
+  --miss: #FF5A4F;
+  --shout: "Bowlby One", "Impact", "Arial Black", sans-serif;
+  --ui: "Chakra Petch", "Trebuchet MS", "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--night); color: var(--chalk); font-family: var(--ui); font-weight: 500; font-size: 16px; line-height: 1.35; }
+.wrap { max-width: 520px; margin: 0 auto; padding-block: 14px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 12px; }
+button { font-family: var(--ui); color: var(--chalk); cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--kit); outline-offset: 2px; }
+
+.main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.locker { --shirt: #F3F6EE; --shirt-ink: #0A1320; }
+.locker .shirt { width: 132px; max-width: 100%; height: auto; align-self: center; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label, .locker .lab { font-weight: 700; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.field input { width: 100%; min-width: 0; background: var(--night); color: var(--chalk); border: 1px solid var(--edge); border-radius: 8px; padding: 10px; font: 700 1rem var(--ui); text-transform: uppercase; }
+.fields { display: grid; grid-template-columns: 1fr 76px; gap: 8px; }
+.kits { display: flex; flex-wrap: wrap; gap: 8px; }
+.kit { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--edge); padding: 0; }
+.kit[aria-pressed="true"] { border-color: var(--chalk); box-shadow: 0 0 0 2px var(--night), 0 0 0 4px var(--kit); }
+@media (min-width: 840px) {
+  .wrap { max-width: 860px; flex-direction: row; align-items: flex-start; gap: 16px; }
+  .locker { width: 260px; flex: none; position: sticky; top: 14px; }
+  .main { flex: 1; }
+}
+@media (max-width: 839px) { .in-match .locker { display: none; } }
+
+.board { background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.score .side { font-weight: 700; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.score .side:last-child { text-align: right; }
+.score .nums { font-family: var(--shout); font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; display: flex; gap: 10px; align-items: baseline; }
+.score .nums i { font-style: normal; color: var(--muted); font-size: 1.3rem; }
+#you { color: var(--goal); } #keep { color: var(--miss); }
+.dots { display: flex; justify-content: center; gap: 8px; }
+.dots span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--edge); background: transparent; }
+.dots span.g { background: var(--goal); border-color: var(--goal); }
+.dots span.s { background: var(--miss); border-color: var(--miss); }
+.dots span.now { border-color: var(--chalk); }
+
+.scene { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--edge); background: var(--pitch); }
+.scene svg { display: block; width: 100%; height: auto; }
+#ballShadow { transition: opacity .2s; }
+.trail { fill: none; stroke-linecap: round; stroke-linejoin: round; transition: opacity .25s; }
+#trail1 { stroke: #E23B3B; } #trail2 { stroke: #FF8A2A; } #trail3 { stroke: #FFD23F; }
+#mane { transform-box: fill-box; transform-origin: 50% 0; animation: mane 1.6s ease-in-out infinite alternate; }
+@keyframes mane { from { transform: skewX(-5deg); } to { transform: skewX(5deg); } }
+@media (prefers-reduced-motion: reduce) { #mane { animation: none; } }
+#flame { transition: transform .12s; }
+#flick { animation: flick .13s linear infinite alternate; }
+@keyframes flick { from { transform: scale(1, 1) skewX(-4deg); } to { transform: scale(.84, 1.16) skewX(5deg); } }
+.ember { opacity: 0; fill: #FFB02E; transform-box: fill-box; transform-origin: center; }
+.ember.live { animation: ember .5s ease-out forwards; }
+@keyframes ember { 0% { opacity: .95; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--dx, 0px), -18px) scale(.3); } }
+@media (prefers-reduced-motion: reduce) { #flick { animation: none; } }
+#spin { transform-box: fill-box; transform-origin: center; }
+#spin.fly { animation: spin .28s linear infinite; }
+#ring { opacity: 0; fill: none; stroke-width: 3; transform-box: fill-box; transform-origin: center; }
+#ring.pop { animation: ring .55s ease-out; }
+.scene.shake svg { animation: shake .32s linear; }
+#kickArc { opacity: 0; stroke-dasharray: 70; }
+#kicker.strike #kickArc { animation: arc .3s ease-out forwards; }
+#kicker .arm { transform-box: fill-box; transform-origin: 50% 0; }
+#kicker.run #armL { animation: swingA .2s linear infinite; }
+#kicker.run #armR { animation: swingB .2s linear infinite; }
+#kicker.strike #armL { transform: rotate(62deg); }
+#kicker.strike #armR { transform: rotate(-28deg); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes ring { 0% { opacity: .95; transform: scale(.3); } 100% { opacity: 0; transform: scale(2.4); } }
+@keyframes shake { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-4px, 2px); } 45% { transform: translate(4px, -2px); } 70% { transform: translate(-2px, 1px); } }
+@keyframes arc { 0% { opacity: 0; stroke-dashoffset: 70; } 35% { opacity: .95; } 100% { opacity: 0; stroke-dashoffset: 0; } }
+@keyframes swingA { 0%, 100% { transform: rotate(24deg); } 50% { transform: rotate(-24deg); } }
+@keyframes swingB { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
+#keeper { transform-box: fill-box; transform-origin: 50% 60%; transition: transform .38s cubic-bezier(.2, .8, .3, 1); }
+#kicker { transition: transform .52s cubic-bezier(.45, 0, .85, .6); }
+#kicker .leg { transform-box: fill-box; transform-origin: 50% 0; }
+#kicker.run #kbody { animation: bob .2s linear infinite; }
+#kicker.run #legL { animation: stepA .2s linear infinite; }
+#kicker.run #legR { animation: stepB .2s linear infinite; }
+#kicker.strike #legL { transform: rotate(14deg); }
+#kicker.strike #legR { animation: strike .16s ease-in forwards; }
+#kicker.strike #kbody { transform: rotate(-6deg); transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes stepA { 0%, 100% { transform: rotate(32deg); } 50% { transform: rotate(-32deg); } }
+@keyframes stepB { 0%, 100% { transform: rotate(-32deg); } 50% { transform: rotate(32deg); } }
+@keyframes strike { 0% { transform: rotate(58deg); } 100% { transform: rotate(-72deg); } }
+.snap #ball, .snap #keeper, .snap #kicker { transition: none; }
+.banner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; pointer-events: none; padding: 8px; }
+.banner b { font-family: var(--shout); font-weight: 400; font-size: clamp(2.4rem, 13vw, 4rem); line-height: 1; letter-spacing: .02em; text-shadow: 0 3px 0 var(--night), 0 0 18px var(--night); }
+.banner small { font-weight: 700; font-size: 1.05rem; background: var(--night); padding: 3px 10px; border-radius: 6px; }
+.banner.g b { color: var(--goal); } .banner.s b { color: var(--miss); }
+
+.card { background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.card h2 { margin: 0; font-family: var(--shout); font-weight: 400; font-size: 1.5rem; line-height: 1.1; text-wrap: balance; }
+.card p { margin: 0; color: var(--muted); }
+.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lvl { background: transparent; border: 2px solid var(--edge); border-radius: 8px; padding: 10px 4px; display: flex; flex-direction: column; gap: 2px; align-items: center; font-weight: 700; font-size: 15px; min-width: 0; }
+.lvl small { font-weight: 500; font-size: 12.5px; color: var(--muted); }
+.lvl[aria-pressed="true"] { border-color: var(--kit); background: rgba(255, 194, 26, .1); }
+.go { background: var(--goal); color: var(--night); border: 0; border-radius: 8px; padding: 14px; font-weight: 700; font-size: 1.1rem; letter-spacing: .06em; text-transform: uppercase; }
+.ghost { background: transparent; border: 2px solid var(--edge); border-radius: 8px; padding: 12px; font-weight: 700; font-size: 1rem; }
+.row { display: flex; gap: 8px; } .row > * { flex: 1; min-width: 0; }
+
+.ask { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; font-weight: 700; font-size: clamp(1.7rem, 8.5vw, 2.4rem); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ask .eq { color: var(--muted); }
+.ask .ans { min-width: 2.6em; text-align: center; padding: 2px 10px; border: 2px solid var(--kit); border-radius: 8px; color: var(--kit); background: var(--night); }
+.clock { height: 8px; background: var(--night); border-radius: 4px; overflow: hidden; }
+.clock i { display: block; height: 100%; background: var(--goal); transform-origin: left center; }
+.clock i.low { background: var(--miss); }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pad button { height: 54px; background: var(--night); border: 1px solid var(--edge); border-radius: 8px; font-weight: 700; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.pad button:active { background: var(--edge); }
+.pad .shoot { background: var(--goal); color: var(--night); border-color: var(--goal); font-size: 1.05rem; letter-spacing: .06em; text-transform: uppercase; }
+.pad .del { font-size: 1rem; color: var(--muted); }
+.pad button:disabled { opacity: .45; cursor: default; }
+
+.askrow { display: flex; align-items: center; gap: 14px; }
+.bodyfig { width: 92px; flex: none; height: auto; background: var(--night); border: 1px solid var(--edge); border-radius: 8px; }
+#mark { fill: var(--kit); } #markRing { fill: none; stroke: var(--kit); stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: markPulse 1s ease-out infinite; }
+@keyframes markPulse { from { transform: scale(.6); opacity: 1; } to { transform: scale(2.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #markRing { animation: none; } }
+.qwrap { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.qkind { font-weight: 700; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--kit); }
+.qtext { font-weight: 700; font-size: 1.2rem; line-height: 1.25; text-wrap: balance; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt { min-width: 0; min-height: 60px; display: flex; align-items: center; gap: 8px; text-align: left; background: var(--night); border: 2px solid var(--edge); border-radius: 8px; padding: 8px 10px; font-weight: 700; font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; }
+.opt b { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--edge); display: grid; place-items: center; font-size: 13px; }
+.opt:disabled { opacity: .5; cursor: default; }
+.opt.right, .opt.right:disabled { opacity: 1; border-color: var(--goal); background: rgba(61, 220, 132, .14); }
+.opt.wrong, .opt.wrong:disabled { opacity: 1; border-color: var(--miss); background: rgba(255, 90, 79, .14); }
+.explain { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--edge); padding-top: 12px; }
+.explain h3 { margin: 0; font-family: var(--shout); font-weight: 400; font-size: 1.15rem; line-height: 1.15; }
+.explain h3.g { color: var(--goal); } .explain h3.s { color: var(--miss); }
+.explain p { margin: 0; color: var(--chalk); }
+.explain p b { display: block; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.levels { grid-template-columns: repeat(2, 1fr); }
+.lvl.passed::after { content: "Passed"; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--goal); }
+.lesson { display: flex; flex-direction: column; gap: 6px; padding: 12px; background: var(--night); border: 1px solid var(--edge); border-radius: 8px; }
+.lesson h3 { margin: 0; font-weight: 700; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--kit); }
+.lesson ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; color: var(--chalk); }
+#resNote { margin: 0; color: var(--chalk); }
+.pic svg { display: block; width: 100%; height: auto; background: var(--night); border: 1px solid var(--edge); border-radius: 8px; }
+.lesson .pic svg { background: var(--panel); }
+.pic text { font-family: var(--ui); font-size: 10px; font-weight: 500; fill: var(--muted); }
+.pic .p-unit { font-size: 9px; }
+.pic .p-acct { fill: var(--kit); font-weight: 700; font-size: 11.5px; }
+.pic .p-ondark { fill: var(--chalk); font-size: 9.5px; }
+.pic .p-line { stroke: var(--muted); stroke-width: 1; fill: none; }
+.pic .p-dot { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; fill: none; }
+.pic .p-grid { stroke: var(--edge); stroke-width: 1; fill: none; }
+.pic .p-acc { fill: var(--kit); }
+.pic .p-accs { stroke: var(--kit); stroke-width: 2; fill: none; }
+.pic .p-dash { stroke: var(--kit); stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
+.pic .p-obj { fill: #34485F; stroke: #8FA2B6; stroke-width: 1; }
+.pic .p-obj2 { fill: #5B7189; }
+.pic .p-hi { fill: rgba(255, 194, 26, .28); stroke: var(--kit); stroke-width: 1.5; }
+.explain p.cap, .cap { margin: 0; font-size: 13.5px; color: var(--muted); }
+.parse { --c-sub: #6EC1F2; --c-verb: #FF8A7E; --c-obj: #3DDC84; --c-mod: #FFC21A; --c-link: #C7A6FF; display: flex; flex-wrap: wrap; gap: 8px 6px; padding: 12px; background: var(--night); border: 1px solid var(--edge); border-radius: 8px; }
+.lesson .parse { background: var(--panel); }
+.pt { --c: var(--c-mod); min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 5px 8px 6px; border-bottom: 3px solid var(--c); background: rgba(255, 255, 255, .04); border-radius: 6px 6px 0 0; }
+.pt b { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--c); }
+.pt span { font-size: 1.05rem; font-weight: 700; color: var(--chalk); overflow-wrap: anywhere; }
+.pt-sub { --c: var(--c-sub); } .pt-verb { --c: var(--c-verb); } .pt-obj { --c: var(--c-obj); } .pt-mod { --c: var(--c-mod); } .pt-link { --c: var(--c-link); }
+.missed { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
+.missed li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--edge); padding-block: 5px; }
+.missed li b { color: var(--kit); }
+.stats { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; color: var(--muted); }
+.stats b { color: var(--chalk); }
+@media (prefers-reduced-motion: reduce) { #ball, #keeper { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <aside class="card locker" id="locker" aria-label="Your player">
+    <h2>Your player</h2>
+    <svg class="shirt" viewBox="0 0 132 120" role="img" aria-label="Your shirt">
+      <path d="M40 8 L14 20 L4 46 L24 54 L30 42 V112 H102 V42 L108 54 L128 46 L118 20 L92 8 Q66 22 40 8 Z" fill="var(--shirt)" stroke="#27384D" stroke-width="2" stroke-linejoin="round"/>
+      <text id="shirtName" x="66" y="46" text-anchor="middle" fill="var(--shirt-ink)" font-family="Chakra Petch, Trebuchet MS, sans-serif" font-weight="700" font-size="11" letter-spacing="1"></text>
+      <text id="shirtNum" x="66" y="92" text-anchor="middle" fill="var(--shirt-ink)" font-family="Bowlby One, Impact, sans-serif" font-size="40"></text>
+    </svg>
+    <div class="fields">
+      <div class="field"><label for="pName">Name on shirt</label><input id="pName" type="text" maxlength="12" autocomplete="off" placeholder="Your name"></div>
+      <div class="field"><label for="pNum">Number</label><input id="pNum" type="text" inputmode="numeric" maxlength="2" autocomplete="off"></div>
+    </div>
+    <span class="lab">Kit colour</span>
+    <div class="kits" id="kits" role="group" aria-label="Kit colour"></div>
+  </aside>
+
+  <div class="main">
+  <header class="board">
+    <div class="score">
+      <span class="side" id="youName">You</span>
+      <span class="nums" aria-live="polite"><span id="you">0</span><i>:</i><span id="keep">0</span></span>
+      <span class="side">Mathewson</span>
+    </div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </header>
+
+  <div class="scene" id="scene">
+    <svg viewBox="0 0 360 260" role="img" aria-label="Penalty kick at goal">
+      <defs>
+        <pattern id="net" width="12" height="12" patternUnits="userSpaceOnUse">
+          <path d="M0 0 L12 12 M12 0 L0 12" stroke="#F3F6EE" stroke-opacity=".28" stroke-width="1" fill="none"/>
+        </pattern>
+        <pattern id="crowd" width="14" height="10" patternUnits="userSpaceOnUse">
+          <circle cx="3" cy="3" r="1.6" fill="#8FA2B6" fill-opacity=".45"/>
+          <circle cx="10" cy="8" r="1.6" fill="#FFC21A" fill-opacity=".35"/>
+        </pattern>
+        <radialGradient id="glow" cx="50%" cy="0%" r="80%">
+          <stop offset="0" stop-color="#F3F6EE" stop-opacity=".22"/>
+          <stop offset="1" stop-color="#F3F6EE" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="ballShade" cx="35%" cy="30%" r="75%">
+          <stop offset="0" stop-color="#FFFFFF"/>
+          <stop offset=".7" stop-color="#E4E9E0"/>
+          <stop offset="1" stop-color="#9AA7A0"/>
+        </radialGradient>
+        <radialGradient id="fireGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#FF8A2A" stop-opacity=".7"/>
+          <stop offset="1" stop-color="#FF8A2A" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="bodyShade" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#000000" stop-opacity="0"/>
+          <stop offset=".55" stop-color="#000000" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000000" stop-opacity=".28"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="360" height="150" fill="#0A1320"/>
+      <rect x="0" y="0" width="360" height="150" fill="url(#crowd)"/>
+      <rect x="0" y="0" width="360" height="150" fill="url(#glow)"/>
+      <rect x="0" y="150" width="360" height="110" fill="#1E7B3C"/>
+      <rect x="0" y="158" width="360" height="10" fill="#176430"/>
+      <rect x="0" y="180" width="360" height="16" fill="#176430"/>
+      <rect x="0" y="214" width="360" height="24" fill="#176430"/>
+      <path d="M44 150 L14 192 H346 L316 150" fill="none" stroke="#F3F6EE" stroke-opacity=".75" stroke-width="2.5"/>
+      <rect x="60" y="40" width="240" height="110" fill="#0A1320" fill-opacity=".55"/>
+      <rect x="60" y="40" width="240" height="110" fill="url(#net)"/>
+      <path d="M60 152 V40 H300 V152" fill="none" stroke="#F3F6EE" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M20 150 H340" stroke="#F3F6EE" stroke-width="2.5" fill="none"/>
+      <ellipse cx="180" cy="233" rx="6" ry="2.4" fill="#F3F6EE"/>
+      <g font-family="Bowlby One, Impact, sans-serif" font-size="13" fill="#F3F6EE" fill-opacity=".7" text-anchor="middle">
+        <text x="76" y="60">A</text><text x="284" y="60">B</text><text x="76" y="142">C</text><text x="284" y="142">D</text>
+      </g>
+      <ellipse cx="180" cy="151" rx="22" ry="3.5" fill="#0A1320" fill-opacity=".35"/>
+      <g id="keeper"><g transform="translate(180 150) scale(.9 1.3) translate(-180 -150)">
+        <path d="M174 132 L172.5 141 M186 132 L187.5 141" stroke="#E0BC97" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+        <path d="M172.5 141 L172 147 M187.5 141 L188 147" stroke="#F3F6EE" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <path d="M167 148 h8 a2 2 0 0 1 2 2 v1 h-10 z M185 148 h8 v3 h-10 v-1 a2 2 0 0 1 2 -2 z" fill="#0A1320"/>
+        <path d="M168 121 H192 L193 134 H182 L180 128 L178 134 H167 Z" fill="#101B2B"/>
+        <path d="M168 101 L156 96 L150 87 M192 101 L204 96 L210 87" stroke="#D8232A" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M166 99 Q180 93 194 99 L192 123 H168 Z" fill="#D8232A"/>
+        <path d="M167.6 115 H192.4 L192.1 119 H167.9 Z" fill="#F3F6EE"/>
+        <path d="M180 100.5 l1.2 2.4 l2.4 -.8 l-.8 2.4 l2 1.2 l-2.4 1.6 l.4 2 l-2.4 -.6 v2.4 h-.8 v-2.4 l-2.4 .6 l.4 -2 l-2.4 -1.6 l2 -1.2 l-.8 -2.4 l2.4 .8 z" fill="#F3F6EE"/>
+        <path d="M166 99 Q180 93 194 99 L192 123 H168 Z" fill="url(#bodyShade)"/>
+        <g id="mane">
+          <path d="M170.5 86 Q168 75.5 180 75 Q192 75.5 189.5 86 Q193 93 190.5 99 Q194 105 190 111 Q188.5 105 187 101 Q186 95 186 90 L174 90 Q174 95 173 101 Q171.5 105 170 111 Q166 105 169.5 99 Q167 93 170.5 86 Z" fill="#F2C230"/>
+          <path d="M171.5 92 Q170 99 171.5 106 M188.5 92 Q190 99 188.5 106" fill="none" stroke="#C9951A" stroke-width=".9" stroke-linecap="round"/>
+        </g>
+        <rect x="177" y="92" width="6" height="5" fill="#E0BC97"/>
+        <circle cx="180" cy="86" r="8.5" fill="#E0BC97"/>
+        <path d="M171 87 Q169.5 76 180 76 Q190.5 76 189 87 Q186.5 81.5 181 82.5 Q175 81 171 87 Z" fill="#F2C230"/>
+        <path d="M176 78.5 Q179 80 180.5 82.5 M184.5 78.5 Q183 80 182 82" fill="none" stroke="#C9951A" stroke-width=".8" stroke-linecap="round"/>
+        <circle cx="177" cy="87" r="1" fill="#0A1320"/><circle cx="183" cy="87" r="1" fill="#0A1320"/>
+        <rect x="143.5" y="76" width="12" height="13" rx="4.5" fill="#F3F6EE" stroke="#0A1320" stroke-width="1"/>
+        <rect x="204.5" y="76" width="12" height="13" rx="4.5" fill="#F3F6EE" stroke="#0A1320" stroke-width="1"/>
+        <path d="M145 86 h9 M206 86 h9" stroke="#D8232A" stroke-width="1.6" fill="none"/>
+      </g></g>
+      <ellipse id="ballShadow" cx="181" cy="234" rx="10" ry="3" fill="#0A1320" fill-opacity=".4"/>
+      <g id="kicker" style="transform: translate(-58px, 3px)">
+        <ellipse cx="150" cy="254" rx="19" ry="3.6" fill="#0A1320" fill-opacity=".38"/>
+        <path id="kickArc" d="M144 250 Q168 258 187 230" fill="none" stroke="#F3F6EE" stroke-width="4" stroke-linecap="round"/>
+        <g class="leg" id="legL">
+          <path d="M144 216 L143.6 233" stroke="#D9B38C" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+          <path d="M143.6 233 L143.2 246" stroke="#F3F6EE" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+          <path d="M138.5 247 h8.5 a2.5 2.5 0 0 1 2.5 2.5 v2 h-11 z" fill="#0A1320"/>
+          <path d="M139.5 250.5 h9" stroke="#FFC21A" stroke-width="1.1" fill="none"/>
+        </g>
+        <g class="leg" id="legR">
+          <path d="M156 216 L156.4 233" stroke="#D9B38C" stroke-width="7.5" stroke-linecap="round" fill="none"/>
+          <path d="M156.4 233 L156.8 246" stroke="#F3F6EE" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+          <path d="M152 247 h8.5 a2.5 2.5 0 0 1 2.5 2.5 v2 h-11 z" fill="#0A1320"/>
+          <path d="M153 250.5 h9" stroke="#FFC21A" stroke-width="1.1" fill="none"/>
+        </g>
+        <g id="kbody">
+          <path d="M137.5 203 H162.5 L164.5 221 H152.5 L150 213 L147.5 221 H135.5 Z" fill="#101B2B"/>
+          <path d="M161 204 L163 220" stroke="var(--shirt)" stroke-width="1.6" fill="none"/>
+          <g class="arm" id="armL">
+            <path d="M138.5 180 L132 195" stroke="var(--shirt)" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <path d="M132 195 L133.5 208" stroke="#D9B38C" stroke-width="5.2" stroke-linecap="round" fill="none"/>
+          </g>
+          <g class="arm" id="armR">
+            <path d="M161.5 180 L168 195" stroke="var(--shirt)" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <path d="M168 195 L166.5 208" stroke="#D9B38C" stroke-width="5.2" stroke-linecap="round" fill="none"/>
+          </g>
+          <path d="M136.5 178 Q150 171.5 163.5 178 L161.5 206 H138.5 Z" fill="var(--shirt)" stroke="#0A1320" stroke-width=".8" stroke-linejoin="round"/>
+          <path d="M136.5 178 Q150 171.5 163.5 178 L161.5 206 H138.5 Z" fill="url(#bodyShade)"/>
+          <path d="M145 175.2 Q150 177.5 155 175.2" fill="none" stroke="var(--shirt-ink)" stroke-opacity=".55" stroke-width="1.2"/>
+          <text id="backName" x="150" y="185" text-anchor="middle" fill="var(--shirt-ink)" font-family="Chakra Petch, Trebuchet MS, sans-serif" font-weight="700" font-size="4.6"></text>
+          <text id="backNum" x="150" y="200.5" text-anchor="middle" fill="var(--shirt-ink)" font-family="Bowlby One, Impact, sans-serif" font-size="14"></text>
+          <rect x="147" y="169" width="6" height="6" fill="#D9B38C"/>
+          <circle cx="141.6" cy="165" r="1.9" fill="#D9B38C"/><circle cx="158.4" cy="165" r="1.9" fill="#D9B38C"/>
+          <circle cx="150" cy="164" r="8.5" fill="#D9B38C"/>
+          <path d="M141.5 166 A8.5 8.5 0 1 1 158.5 166 Q150 171 141.5 166 Z" fill="#2A1F18"/>
+        </g>
+      </g>
+      <path class="trail" id="trail1" d="" stroke-width="2" stroke-opacity=".4"/>
+      <path class="trail" id="trail2" d="" stroke-width="5" stroke-opacity=".4"/>
+      <path class="trail" id="trail3" d="" stroke-width="8" stroke-opacity=".5"/>
+      <circle id="ring" cx="180" cy="100" r="11" stroke="#3DDC84"/>
+      <g id="embers"></g>
+      <g id="ball" style="transform: translate(180px, 224px) scale(1)">
+        <circle r="19" fill="url(#fireGlow)"/>
+        <g id="flame" style="transform: rotate(0deg) scale(.8)"><g id="flick">
+          <path d="M-9.5 3 Q-13 -9 -5 -15 Q-6 -22 0 -31 Q6 -22 5 -16 Q13 -9 9.5 3 Z" fill="#E23B3B"/>
+          <path d="M-7.5 3 Q-10 -7 -3 -12 Q-3.5 -17 .5 -24 Q4.5 -17 4 -13 Q10 -7 7.5 3 Z" fill="#FF8A2A"/>
+          <path d="M-5 3 Q-6.5 -5 -1.5 -9 Q-1.5 -13 .5 -17 Q3 -13 2.8 -10 Q6.5 -5 5 3 Z" fill="#FFD23F"/>
+        </g></g>
+        <circle r="9.5" fill="url(#ballShade)" stroke="#0A1320" stroke-width="1.2"/>
+        <g id="spin">
+          <path d="M0 -3.6 L3.4 -1.1 L2.1 2.9 L-2.1 2.9 L-3.4 -1.1 Z" fill="#0A1320"/>
+          <path d="M0 -3.6 V-9 M3.4 -1.1 L8.6 -2.8 M2.1 2.9 L5.3 7.3 M-2.1 2.9 L-5.3 7.3 M-3.4 -1.1 L-8.6 -2.8" stroke="#0A1320" stroke-width="1" fill="none"/>
+        </g>
+      </g>
+    </svg>
+    <div class="banner" id="banner" aria-live="assertive"></div>
+  </div>
+
+  <section class="card" id="setup">
+    <h2>Five kicks. Beat the keeper.</h2>
+    <p>In goal: Kyle Mathewson, the long, tall keeper from Canada.</p>
+    <p>Start at Kindergarten and climb to University. Read the coach's notes, then take five kicks. Score 4 of 5 to pass a level. Every kick ends with a short explanation, so a miss still teaches you.</p>
+    <div class="levels" role="group" aria-label="Level">
+      <button class="lvl" type="button" id="lvl-k" data-l="k">Kindergarten<small>Sentences and capitals</small></button>
+      <button class="lvl" type="button" id="lvl-elem" data-l="elem">Grades 1 to 3<small>Parts of speech</small></button>
+      <button class="lvl" type="button" id="lvl-mid" data-l="mid">Grades 4 to 6<small>Subjects and agreement</small></button>
+      <button class="lvl" type="button" id="lvl-jr" data-l="jr">Grades 7 to 9<small>Clauses and voice</small></button>
+      <button class="lvl" type="button" id="lvl-hs" data-l="hs">High school<small>Verbals and modifiers</small></button>
+      <button class="lvl" type="button" id="lvl-uni" data-l="uni">University<small>Syntax</small></button>
+      <button class="lvl" type="button" id="lvl-mix" data-l="mix">Everyday mix ups<small>Their, there, they're</small></button>
+      <button class="lvl" type="button" id="lvl-mixed" data-l="mixed">Mixed<small>Every level</small></button>
+    </div>
+    <div class="lesson"><h3 id="lesTitle"></h3><ul id="lesList"></ul><div class="pic" id="lesPic"></div><p class="cap" id="lesCap"></p></div>
+    <div class="stats" id="record"></div>
+    <button class="go" type="button" id="kickoff">Kick off</button>
+  </section>
+
+  <section class="card" id="play" hidden>
+    <div class="askrow">
+      <div class="qwrap"><div class="qkind" id="qkind"></div><div class="qtext" id="qtext"></div></div>
+    </div>
+    <div class="clock"><i id="clock"></i></div>
+    <div class="opts" id="pad">
+      <button class="opt" type="button" id="opt0" data-k="0"><b>A</b><span></span></button>
+      <button class="opt" type="button" id="opt1" data-k="1"><b>B</b><span></span></button>
+      <button class="opt" type="button" id="opt2" data-k="2"><b>C</b><span></span></button>
+      <button class="opt" type="button" id="opt3" data-k="3"><b>D</b><span></span></button>
+    </div>
+    <div class="explain" id="explain" hidden>
+      <h3 id="exHead"></h3>
+      <p id="exRight"></p>
+      <div class="pic" id="exPic" hidden></div>
+      <p class="cap" id="exCap" hidden></p>
+      <p id="exPick"></p>
+      <button class="go" type="button" id="nextBtn">Next kick</button>
+    </div>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h2 id="resHead"></h2>
+    <div class="stats" id="resStats"></div>
+    <ul class="missed" id="missed"></ul>
+    <p id="resNote"></p>
+    <button class="go" type="button" id="nextLvl" hidden>Next level</button>
+    <div class="row">
+      <button class="ghost" type="button" id="again">Play again</button>
+      <button class="ghost" type="button" id="change">Change level</button>
+    </div>
+  </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KICKS = 5;
+  var LEVELS = { k: { name: "Kindergarten", secs: 20 }, elem: { name: "Grades 1 to 3", secs: 20 }, mid: { name: "Grades 4 to 6", secs: 22 }, jr: { name: "Grades 7 to 9", secs: 24 }, hs: { name: "High school", secs: 26 }, uni: { name: "University", secs: 28 }, mix: { name: "Everyday mix ups", secs: 20 }, mixed: { name: "Mixed", secs: 24 } };
+  var ORDER = ["k", "elem", "mid", "jr", "hs", "uni"];
+  var LESSON = {
+    k: ["A sentence tells a whole idea.", "It starts with a capital letter.", "It ends with a period, a question mark or an exclamation mark.", "Naming words are nouns. Action words are verbs."],
+    elem: ["Noun: a person, place or thing.", "Verb: an action or a state.", "Adjective: describes a noun.", "Pronoun: stands in for a noun, like he, she, it, they."],
+    mid: ["Every sentence has a subject and a predicate.", "The subject is who or what. The predicate is what they do.", "One dog barks. Two dogs bark. The verb must match the subject.", "An apostrophe and s shows ownership: the dog's toy."],
+    jr: ["An independent clause can stand alone as a sentence.", "A dependent clause cannot. It starts with words like because, when, although.", "Compound: two independent clauses. Complex: one independent plus one dependent.", "Active: the subject acts. Passive: the subject is acted on."],
+    hs: ["Gerund: an ing form used as a noun. Infinitive: to plus a verb. Participle: a verb form used as an adjective.", "Keep a modifier next to the word it describes.", "Keep list items in the same form. That is parallel structure.", "Extra information gets commas. Needed information does not."],
+    uni: ["Words group into constituents: units that move or get replaced together.", "Every phrase has a head. The head names the phrase: noun phrase, verb phrase.", "A sentence is a noun phrase plus a verb phrase: S → NP VP.", "Arguments are required by the verb. Adjuncts are optional extras."],
+    mix: ["They're = they are. Their = belongs to them. There = a place.", "It's = it is. Its = belongs to it.", "Fewer for things you count. Less for amounts.", "After a preposition, use me, him, her, us, them."],
+    mixed: ["A bit of every level.", "Find the verb first. Then ask who or what does it.", "Read the sentence out loud in your head.", "Every miss comes with an explanation."]
+  };
+  var LESSONPIC = {
+    k: { p: [["The dog", "who (noun)"], ["runs.", "does what (verb)"]] },
+    elem: { p: [["The", "article"], ["tall", "adjective"], ["girl", "noun"], ["laughed.", "verb"]] },
+    mid: { p: [["The old dog", "subject"], ["slept on the porch.", "predicate"]] },
+    jr: { p: [["I stayed home", "independent clause"], ["because", "subordinating conjunction"], ["I was sick.", "dependent clause"]] },
+    hs: { p: [["My car,", "subject"], ["which is ten years old,", "extra information"], ["still runs.", "predicate"]], c: "The middle piece is extra information, so it sits between two commas." },
+    uni: { p: [["The dog", "NP (subject)"], ["chased", "V (head of VP)"], ["the cat", "NP (object)"], ["in the garden.", "PP (adjunct)"]], c: "Each piece is a constituent. The last one is optional, so it is an adjunct." },
+    mix: { p: [["They're", "they are"], ["over there", "a place"], ["with their dog.", "belongs to them"]], c: "Three words that sound the same and mean different things." },
+    mixed: { p: [["Sam", "subject"], ["kicked", "verb"], ["the ball.", "direct object"]] }
+  };
+  var BANK = {
+    k: [
+      { q: "Which one is a complete sentence?", a: "The dog runs.", w: ["The dog", "Runs fast", "Big brown dog"], why: "A sentence needs a who and a does what. The dog (who) runs (does what).", n: ["That has a who, but nothing happens.", "That has an action, but no who.", "That only names something."], p: [["The dog", "who (noun)"], ["runs.", "does what (verb)"]] },
+      { q: "What goes at the end of a telling sentence?", a: "A period", w: ["A comma", "A question mark", "Nothing"], why: "A telling sentence ends with a period. Like this one." },
+      { q: "What goes at the end of an asking sentence?", a: "A question mark", w: ["A period", "A comma", "An exclamation mark"], why: "Where is my hat? Asking sentences end with a question mark." },
+      { q: "Which word is a naming word (a noun)?", a: "cat", w: ["jump", "happy", "quickly"], why: "A noun names a person, place or thing. A cat is a thing you can point to.", n: ["That is an action word, a verb.", "That is a describing word, an adjective.", "That tells how something is done. It is an adverb."] },
+      { q: "Which word is an action word (a verb)?", a: "jump", w: ["table", "green", "apple"], why: "A verb is something you can do. You can jump.", n: ["That names a thing. It is a noun.", "That describes. It is an adjective.", "That names a thing. It is a noun."] },
+      { q: "How should a sentence start?", a: "With a capital letter", w: ["With a period", "With a small letter", "With a comma"], why: "Every sentence starts with a capital letter. It shows where a new idea begins." },
+      { q: "Which one is written correctly?", a: "I like cake.", w: ["i like cake.", "I like cake", "i Like Cake"], why: "Start with a capital. The word I is always a capital. End with a period.", n: ["The word I must be a capital.", "It needs a period at the end.", "The capitals are in the wrong places."] },
+      { q: "Which word describes the ball? The red ball.", a: "red", w: ["The", "ball", "none of them"], why: "Red tells what the ball is like. Describing words are called adjectives.", p: [["The", "article"], ["red", "adjective"], ["ball", "noun"]] },
+      { q: "Which one names more than one?", a: "cats", w: ["cat", "a cat", "the cat"], why: "Add s to show more than one. One cat, two cats." },
+      { q: "Which word fits? ___ apple", a: "an", w: ["a", "am", "at"], why: "Use an before a vowel sound: an apple, an egg. Use a before other sounds: a dog.", n: ["A goes before other sounds, like a dog."] },
+      { q: "Who is this sentence about? The bird sings.", a: "The bird", w: ["sings", "The", "bird sings"], why: "The bird is who the sentence is about. That part is called the subject.", p: [["The bird", "who (noun)"], ["sings.", "does what (verb)"]] },
+      { q: "Which word is a name that needs a capital letter?", a: "Canada", w: ["country", "river", "city"], why: "The names of particular people and places get a capital. Canada is one particular country." }
+    ],
+    elem: [
+      { q: "What is a noun?", a: "A person, place or thing", w: ["An action", "A describing word", "A joining word"], why: "Nouns name things: teacher, park, shoe.", n: ["That is a verb.", "That is an adjective.", "That is a conjunction."] },
+      { q: "What is a verb?", a: "An action or a state of being", w: ["A person, place or thing", "A describing word", "A word that replaces a noun"], why: "Verbs show doing or being: run, think, is.", n: ["That is a noun.", "That is an adjective.", "That is a pronoun."] },
+      { q: "What does an adjective do?", a: "It describes a noun", w: ["It describes a verb", "It joins two sentences", "It replaces a noun"], why: "Adjectives tell what kind or how many: a tall tree, three birds.", n: ["That is an adverb.", "That is a conjunction.", "That is a pronoun."] },
+      { q: "Which word is a pronoun? Maya said she was tired.", a: "she", w: ["Maya", "said", "tired"], why: "A pronoun stands in for a noun. She stands in for Maya.", p: [["Maya", "noun"], ["said", "verb"], ["she", "pronoun"], ["was tired.", "verb + adjective"]] },
+      { q: "What is the past tense of run?", a: "ran", w: ["runned", "running", "runs"], why: "Run is irregular. It does not add ed. Today I run. Yesterday I ran." },
+      { q: "What is the plural of child?", a: "children", w: ["childs", "childes", "childrens"], why: "Child is irregular. One child, two children.", n: ["", "", "Children is already plural. It needs no s."] },
+      { q: "Which word is the verb? The frog jumped into the pond.", a: "jumped", w: ["frog", "into", "pond"], why: "Jumped is the action. Ask: what did the frog do?", p: [["The frog", "subject"], ["jumped", "verb"], ["into the pond.", "where"]] },
+      { q: "Which sentence is correct?", a: "She walks to school.", w: ["She walk to school.", "She walking to school.", "Her walks to school."], why: "With he, she or it, the verb gets an s. She walks.", n: ["The verb needs an s after she.", "Walking needs a helper: she is walking.", "Her cannot be the subject. Use she."] },
+      { q: "Which word is an adjective? The tall girl laughed.", a: "tall", w: ["The", "girl", "laughed"], why: "Tall describes the girl. Adjectives describe nouns.", p: [["The", "article"], ["tall", "adjective"], ["girl", "noun"], ["laughed.", "verb"]] },
+      { q: "Which word joins the two parts? I was hungry, so I ate.", a: "so", w: ["was", "hungry", "ate"], why: "So is a conjunction. It joins two ideas and shows a result." },
+      { q: "Pick the right word: There ___ three birds.", a: "are", w: ["is", "am", "be"], why: "Three birds is more than one, so use are. One bird is. Three birds are." },
+      { q: "Which one is a question?", a: "Where is my shoe?", w: ["My shoe is here.", "Find my shoe.", "What a big shoe!"], why: "A question asks something and ends with a question mark.", n: ["That is a statement.", "That is a command.", "That is an exclamation."] },
+      { q: "What is the plural of box?", a: "boxes", w: ["boxs", "boxies", "box"], why: "Words that end in x, s, sh or ch add es. One box, two boxes." }
+    ],
+    mid: [
+      { q: "What is the subject? The old dog slept on the porch.", a: "The old dog", w: ["slept", "on the porch", "porch"], why: "The subject is who or what the sentence is about. Ask: who slept?", p: [["The old dog", "subject"], ["slept on the porch.", "predicate"]] },
+      { q: "What is the predicate? The old dog slept on the porch.", a: "slept on the porch", w: ["The old dog", "the porch", "old"], why: "The predicate is the verb and everything that goes with it. It tells what the subject did.", p: [["The old dog", "subject"], ["slept on the porch.", "predicate"]] },
+      { q: "Which word is an adverb? She sang loudly.", a: "loudly", w: ["She", "sang", "none of them"], why: "An adverb describes a verb. Loudly tells how she sang. Many adverbs end in ly.", p: [["She", "subject"], ["sang", "verb"], ["loudly.", "adverb"]] },
+      { q: "Which word is a preposition? The cat hid under the bed.", a: "under", w: ["cat", "hid", "bed"], why: "A preposition shows position or relation. Under links hid to the bed.", p: [["The cat", "subject"], ["hid", "verb"], ["under", "preposition"], ["the bed.", "object of preposition"]] },
+      { q: "Which sentence has correct agreement?", a: "The dogs bark at night.", w: ["The dogs barks at night.", "The dog bark at night.", "The dogs barking at night."], why: "A plural subject takes a plural verb. Dogs bark. One dog barks.", n: ["Dogs is plural, so the verb has no s.", "Dog is singular, so the verb needs an s.", "Barking needs a helper: are barking."] },
+      { q: "Which one is a compound sentence?", a: "I ran, and she walked.", w: ["I ran fast.", "Running is fun.", "Because I ran."], why: "A compound sentence joins two complete sentences with a word like and, but or so.", n: ["That is one simple sentence.", "That is one simple sentence.", "That is a fragment. It cannot stand alone."], p: [["I ran,", "independent clause"], ["and", "coordinating conjunction"], ["she walked.", "independent clause"]] },
+      { q: "Which one is a sentence fragment?", a: "Because it was raining.", w: ["It was raining.", "We stayed inside.", "Rain fell all day."], why: "It starts a thought but never finishes it. Because it was raining, what happened?" },
+      { q: "A toy belongs to one dog. Which is correct?", a: "the dog's toy", w: ["the dogs toy", "the dogs' toy", "the dog's' toy"], why: "One dog owns it, so add an apostrophe and s.", n: ["It needs an apostrophe to show ownership.", "That means the toy belongs to more than one dog."] },
+      { q: "Which sentence is in the future tense?", a: "She will walk.", w: ["She walked.", "She walks.", "She is walking."], why: "Will plus a verb shows the future.", n: ["That is the past tense.", "That is the present tense.", "That is the present continuous."] },
+      { q: "What is the direct object? Sam kicked the ball.", a: "the ball", w: ["Sam", "kicked", "none of them"], why: "The direct object receives the action. Kicked what? The ball.", p: [["Sam", "subject"], ["kicked", "verb"], ["the ball.", "direct object"]] },
+      { q: "What is the comparative form of big?", a: "bigger", w: ["biggest", "more big", "most big"], why: "To compare two things, add er to short adjectives. Big, bigger.", n: ["That is the superlative. It compares three or more."] },
+      { q: "Which list is punctuated correctly?", a: "I bought eggs, milk, and bread.", w: ["I bought eggs milk and bread.", "I bought, eggs, milk and, bread.", "I bought eggs; milk; and bread."], why: "Commas separate the items in a list." }
+    ],
+    jr: [
+      { q: "Which one is an independent clause?", a: "the rain stopped", w: ["when the rain stopped", "after the game", "running down the hall"], why: "An independent clause has a subject and a verb and can stand alone as a sentence.", n: ["When makes it dependent. It cannot stand alone.", "That is a prepositional phrase. It has no verb.", "That is a participial phrase. It has no subject."] },
+      { q: "Which one is a dependent clause?", a: "although she was tired", w: ["she was tired", "tired and hungry", "in the morning"], why: "It has a subject and a verb, but although leaves the thought unfinished.", n: ["That can stand alone. It is independent.", "That has no subject or verb. It is a phrase.", "That is a prepositional phrase."] },
+      { q: "What kind of sentence is this? I stayed home because I was sick.", a: "Complex", w: ["Simple", "Compound", "Fragment"], why: "One independent clause plus one dependent clause makes a complex sentence.", n: ["A simple sentence has only one clause.", "A compound sentence joins two independent clauses."], p: [["I stayed home", "independent clause"], ["because", "subordinating conjunction"], ["I was sick.", "dependent clause"]] },
+      { q: "Which sentence is in the active voice?", a: "The chef cooked the meal.", w: ["The meal was cooked by the chef.", "The meal was being cooked.", "The meal had been cooked."], why: "In the active voice the subject does the action. The chef cooked.", p: [["The chef", "subject (does the action)"], ["cooked", "verb"], ["the meal.", "direct object"]] },
+      { q: "Which sentence is in the passive voice?", a: "The window was broken by the ball.", w: ["The ball broke the window.", "The ball is breaking the window.", "The ball will break the window."], why: "In the passive voice the subject receives the action. Look for a form of be plus a past participle.", p: [["The window", "subject (receives the action)"], ["was broken", "passive verb"], ["by the ball.", "agent"]] },
+      { q: "Which one is a run on sentence?", a: "I love pizza I eat it daily.", w: ["I love pizza, and I eat it daily.", "I love pizza. I eat it daily.", "I love pizza; I eat it daily."], why: "Two complete sentences are jammed together with nothing joining them." },
+      { q: "Which one fixes this comma splice? It rained, we stayed in.", a: "It rained, so we stayed in.", w: ["It rained we stayed in.", "It rained, we, stayed in.", "It rained, stayed in."], why: "A comma alone cannot join two sentences. Add a joining word, or use a period or a semicolon.", p: [["It rained,", "independent clause"], ["so", "coordinating conjunction"], ["we stayed in.", "independent clause"]] },
+      { q: "Which pronoun is correct? The gift is for Sam and ___.", a: "me", w: ["I", "myself", "mine"], why: "After a preposition like for, use the object form. Test it without Sam: the gift is for me." },
+      { q: "Which pronoun is correct? Sam and ___ went to the store.", a: "I", w: ["me", "myself", "us"], why: "This is the subject, so use I. Test it without Sam: I went to the store." },
+      { q: "What is the indirect object? She gave her brother a book.", a: "her brother", w: ["She", "a book", "gave"], why: "Gave what? A book. To whom? Her brother. The one who receives it is the indirect object.", n: ["", "That is the direct object."], p: [["She", "subject"], ["gave", "verb"], ["her brother", "indirect object"], ["a book.", "direct object"]] },
+      { q: "What does a semicolon join?", a: "Two related independent clauses", w: ["A clause and a phrase", "Items in a simple list", "A subject and its verb"], why: "A semicolon sits between two complete sentences that are closely linked. It rained; we stayed in." },
+      { q: "Which word is a coordinating conjunction?", a: "but", w: ["because", "although", "when"], why: "The coordinating conjunctions are for, and, nor, but, or, yet, so. Remember FANBOYS.", n: ["That is a subordinating conjunction.", "That is a subordinating conjunction.", "That is a subordinating conjunction."] },
+      { q: "What does it refer to? The car stalled because it was out of gas.", a: "The car", w: ["gas", "stalled", "because"], why: "It stands in for the car. The noun a pronoun points back to is called its antecedent." }
+    ],
+    hs: [
+      { q: "What is the gerund? Swimming is good exercise.", a: "Swimming", w: ["is", "good", "exercise"], why: "A gerund is an ing form used as a noun. Here Swimming is the subject.", p: [["Swimming", "gerund (subject)"], ["is", "linking verb"], ["good exercise.", "subject complement"]] },
+      { q: "What is the infinitive? She wants to travel.", a: "to travel", w: ["She", "wants", "She wants"], why: "An infinitive is to plus the base form of a verb.", p: [["She", "subject"], ["wants", "verb"], ["to travel.", "infinitive (object)"]] },
+      { q: "What is the participle? The barking dog woke us.", a: "barking", w: ["dog", "woke", "us"], why: "A participle is a verb form used as an adjective. Barking describes the dog.", p: [["The", "article"], ["barking", "participle (adjective)"], ["dog", "subject noun"], ["woke", "verb"], ["us.", "direct object"]] },
+      { q: "Which sentence has a dangling modifier?", a: "Walking home, the rain soaked me.", w: ["Walking home, I got soaked by the rain.", "As I walked home, the rain soaked me.", "The rain soaked me as I walked home."], why: "Walking home should describe the person walking. The next noun is the rain, so it sounds like the rain was walking." },
+      { q: "Which sentence has parallel structure?", a: "She likes hiking, swimming, and biking.", w: ["She likes hiking, to swim, and biking.", "She likes to hike, swimming, and bikes.", "She likes hiking, swimming, and to bike."], why: "Items in a list should share the same form. All three are ing words." },
+      { q: "Which one uses the subjunctive mood correctly?", a: "If I were you, I would wait.", w: ["If I was you, I would wait.", "If I am you, I would wait.", "If I be you, I would wait."], why: "For things that are not real, formal English uses were, even with I.", n: ["Common in speech, but formal writing uses were here."] },
+      { q: "Who or whom? ___ did you invite?", a: "Whom", w: ["Who", "Whose", "Who's"], why: "Use whom for an object. Test it: you invited him, so whom. If the answer is he, use who.", n: ["Who is for subjects. Here it is the object of invite.", "Whose asks about ownership.", "Who's means who is."] },
+      { q: "The clause tells which book. Which is punctuated correctly?", a: "The book that I borrowed is overdue.", w: ["The book, that I borrowed, is overdue.", "The book that, I borrowed is overdue.", "The book that I borrowed, is overdue."], why: "The clause is needed to know which book. Needed clauses take no commas.", p: [["The book", "subject"], ["that I borrowed", "needed clause (no commas)"], ["is overdue.", "predicate"]] },
+      { q: "The clause adds extra information. Which is punctuated correctly?", a: "My car, which is ten years old, still runs.", w: ["My car which is ten years old, still runs.", "My car, which is ten years old still runs.", "My car which, is ten years old, still runs."], why: "Extra information is set off by a pair of commas, one before and one after.", p: [["My car,", "subject"], ["which is ten years old,", "extra information"], ["still runs.", "predicate"]] },
+      { q: "What is the appositive? My friend Kofi, a nurse, works nights.", a: "a nurse", w: ["My friend", "works nights", "Kofi works"], why: "An appositive renames the noun beside it. A nurse renames Kofi.", p: [["My friend Kofi,", "subject"], ["a nurse,", "appositive (extra information)"], ["works nights.", "predicate"]] },
+      { q: "What tense is this? She has finished her work.", a: "Present perfect", w: ["Simple past", "Past perfect", "Present continuous"], why: "Has or have plus a past participle is the present perfect. It links a past action to now.", n: ["Simple past would be: She finished.", "Past perfect would be: She had finished.", "Present continuous would be: She is finishing."] },
+      { q: "What tense is this? They had left before we arrived.", a: "Past perfect", w: ["Present perfect", "Simple past", "Past continuous"], why: "Had plus a past participle is the past perfect. It marks the earlier of two past events.", n: ["Present perfect would be: They have left.", "Simple past would be: They left.", "Past continuous would be: They were leaving."] },
+      { q: "Which verb is correct? Neither the players nor the coach ___ ready.", a: "is", w: ["are", "am", "be"], why: "With neither and nor, the verb agrees with the nearer subject. Coach is singular, so use is." },
+      { q: "Which verb is correct? Each of the students ___ a laptop.", a: "has", w: ["have", "are having", "were"], why: "Each is singular, even when a plural noun follows it. Each one has." }
+    ],
+    uni: [
+      { q: "In syntax, what is a constituent?", a: "A group of words that acts as a unit", w: ["Any two words side by side", "The first word of a sentence", "A word with a suffix"], why: "A constituent can be moved, replaced or questioned as one piece. 'The old dog' can be replaced by 'it'.", p: [["The old dog", "NP (one constituent)"], ["chased", "V"], ["the cat.", "NP (one constituent)"]] },
+      { q: "What is the head of this phrase? the very old dog", a: "dog", w: ["the", "very", "old"], why: "The head sets the category of the phrase. This is a noun phrase because its head is a noun.", p: [["the", "determiner"], ["very old", "adjective phrase"], ["dog", "head noun"]] },
+      { q: "What kind of phrase is this? in the garden", a: "Prepositional phrase", w: ["Noun phrase", "Verb phrase", "Adjective phrase"], why: "It is headed by the preposition in. The noun phrase 'the garden' is its complement.", p: [["in", "preposition (head)"], ["the garden", "noun phrase (complement)"]] },
+      { q: "Which of these is a test for a constituent?", a: "Replacing the words with a pronoun", w: ["Counting the syllables", "Checking the spelling", "Reversing the word order"], why: "Substitution is a classic test. If one word like it or there can replace the string, the string is a constituent. Movement and coordination are other tests." },
+      { q: "What is a transitive verb?", a: "A verb that takes a direct object", w: ["A verb with no object", "A verb that links a subject to a complement", "A verb in the past tense"], why: "Kick is transitive. You kick something.", n: ["That is an intransitive verb, like sleep.", "That is a linking verb, like seem."] },
+      { q: "What is a ditransitive verb?", a: "A verb that takes two objects", w: ["A verb that takes no object", "A verb with two subjects", "A verb in two tenses"], why: "Give is ditransitive. You give someone something.", p: [["She", "subject"], ["gave", "ditransitive verb"], ["her brother", "indirect object"], ["a book.", "direct object"]] },
+      { q: "What is the complement? She seems tired.", a: "tired", w: ["She", "seems", "none of them"], why: "Seems is a linking verb. Tired is a subject complement. It describes she.", p: [["She", "subject"], ["seems", "linking verb"], ["tired.", "subject complement"]] },
+      { q: "Why is this ambiguous? I saw the man with the telescope.", a: "'With the telescope' can attach to saw or to man", w: ["The word saw has two tenses", "The sentence has no subject", "The word man is plural"], why: "This is structural ambiguity. Either I used the telescope, or the man had it. Same words, two different trees.", p: [["I", "subject"], ["saw", "verb"], ["the man", "object"], ["with the telescope.", "PP (attaches to saw, or to man)"]] },
+      { q: "What is a morpheme?", a: "The smallest unit of meaning", w: ["The smallest unit of sound", "A complete sentence", "A type of clause"], why: "Unhappiness has three morphemes: un, happy and ness.", n: ["That is a phoneme."] },
+      { q: "How do arguments differ from adjuncts?", a: "Arguments are required by the verb. Adjuncts are optional.", w: ["Arguments are optional. Adjuncts are required.", "Arguments are nouns. Adjuncts are verbs.", "They do not differ."], why: "In 'She put the book on the shelf yesterday', put needs the book and on the shelf. Yesterday is an optional adjunct.", p: [["She", "subject"], ["put", "verb"], ["the book", "object (argument)"], ["on the shelf", "PP (argument)"], ["yesterday.", "adjunct"]] },
+      { q: "Which part is the relative clause? The student who won the prize smiled.", a: "who won the prize", w: ["The student", "smiled", "The student smiled"], why: "A relative clause modifies a noun. It usually starts with who, which or that.", p: [["The student", "head noun phrase"], ["who won the prize", "relative clause"], ["smiled.", "main verb"]] },
+      { q: "What is the basic word order of English?", a: "Subject, verb, object", w: ["Subject, object, verb", "Verb, subject, object", "Object, verb, subject"], why: "The dog (S) chased (V) the cat (O).", n: ["That is the order in Japanese and Korean.", "That is the order in Irish and classical Arabic."], p: [["The dog", "subject"], ["chased", "verb"], ["the cat.", "object"]] },
+      { q: "What does prescriptive grammar do?", a: "It says how people should speak and write", w: ["It describes how people really speak", "It lists every word in a language", "It studies only dead languages"], why: "Prescriptive rules say what is proper. Descriptive grammar, used in linguistics, records what speakers really do.", n: ["That is descriptive grammar."] },
+      { q: "Which rule describes a basic English sentence?", a: "S → NP VP", w: ["S → VP NP", "S → PP NP", "S → NP NP"], why: "A sentence is a noun phrase followed by a verb phrase.", p: [["The dog", "NP"], ["chased the cat.", "VP"]] },
+      { q: "In 'What did you eat?', what happened to the object?", a: "It moved to the front as a question word", w: ["It was deleted", "It became the subject", "It turned into a verb"], why: "The object of eat is what. English moves question words to the front. This is called wh movement." }
+    ],
+    mix: [
+      { q: "Fill in: ___ going to be late.", a: "They're", w: ["Their", "There", "Theyre"], why: "They're means they are.", n: ["Their shows ownership: their car.", "There is a place: over there.", "It needs an apostrophe."] },
+      { q: "Fill in: The dog wagged ___ tail.", a: "its", w: ["it's", "its'", "it is"], why: "Its shows ownership. It's always means it is or it has.", n: ["That means it is. The dog wagged it is tail makes no sense.", "That form does not exist."] },
+      { q: "Fill in: ___ coat is this?", a: "Whose", w: ["Who's", "Whos", "Who"], why: "Whose asks about ownership.", n: ["That means who is."] },
+      { q: "Fill in: The rain will ___ the game.", a: "affect", w: ["effect", "affects", "effected"], why: "Affect is usually the verb. It means to influence. Effect is usually the noun.", n: ["Effect is usually a noun: a big effect."] },
+      { q: "Fill in: The new rule had a big ___.", a: "effect", w: ["affect", "effected", "affecting"], why: "Effect is the noun. It means a result. Affect is usually the verb.", n: ["Affect is usually a verb: it will affect us."] },
+      { q: "Fill in: I have ___ books than you.", a: "fewer", w: ["less", "lesser", "more few"], why: "Use fewer for things you can count. Use less for amounts: less water.", n: ["Less is for amounts you cannot count."] },
+      { q: "Fill in: She did ___ on the test.", a: "well", w: ["good", "goodly", "more good"], why: "Well is the adverb. It describes how she did. Good is an adjective: a good test.", n: ["Good describes nouns, not actions."] },
+      { q: "Fill in: I should ___ called you.", a: "have", w: ["of", "has", "had of"], why: "It sounds like should of when spoken, but the words are should have.", n: ["That is a spelling of the sound of should've."] },
+      { q: "Fill in: Give it to Ana and ___.", a: "me", w: ["I", "myself", "mine"], why: "After a preposition like to, use me. Test it without Ana: give it to me." },
+      { q: "Fill in: I need to ___ down for a while.", a: "lie", w: ["lay", "laid", "lain"], why: "Lie means to recline and takes no object. Lay needs an object: lay the book down.", n: ["Lay needs an object. You lay something down."] },
+      { q: "Fill in: Between you and ___, I think it is fine.", a: "me", w: ["I", "myself", "we"], why: "Between is a preposition. After a preposition use me, not I." },
+      { q: "Fill in: The team is better ___ last year.", a: "than", w: ["then", "that", "them"], why: "Than compares. Then is about time.", n: ["Then is about time: first this, then that."] },
+      { q: "Fill in: Please ___ my apology.", a: "accept", w: ["except", "expect", "access"], why: "Accept means to receive. Except means leaving out.", n: ["Except means leaving out: everyone except me."] },
+      { q: "Fill in: ___ the best player on the team.", a: "You're", w: ["Your", "Youre", "Yours"], why: "You're means you are. Your shows ownership: your shoes.", n: ["Your shows ownership."] },
+      { q: "Fill in: Do not ___ your keys.", a: "lose", w: ["loose", "loss", "lost"], why: "Lose means to misplace. Loose means not tight.", n: ["Loose means not tight: a loose knot."] }
+    ]
+  };
+  var P = null;
+  function build(tag, text, right, wrongs, why) {
+    var seen = {}, list = [], notes = {}, pic = P;
+    P = null;
+    seen[right[0]] = 1;
+    wrongs.forEach(function (w) { if (!seen[w[0]] && list.length < 3) { seen[w[0]] = 1; list.push(w); } });
+    if (list.length < 3) return null;
+    var all = shuffle(list.concat([right]));
+    all.forEach(function (o) { notes[o[0]] = o[1] || ""; });
+    return { t: text, tag: tag, text: text, a: right[0], why: why, opts: all.map(function (o) { return o[0]; }), notes: notes, label: text, pic: pic };
+  }
+  function fixed(tag, list) {
+    var f = pick(list);
+    P = f.p ? { p: f.p, c: f.pc } : null;
+    return build(tag, f.q, [f.a], f.w.map(function (w, i) { return [w, f.n ? f.n[i] : ""]; }), f.why);
+  }
+  var GEN = {
+    k: function () { return fixed("Kindergarten", BANK.k); }, elem: function () { return fixed("Grades 1 to 3", BANK.elem); }, mid: function () { return fixed("Grades 4 to 6", BANK.mid); },
+    jr: function () { return fixed("Grades 7 to 9", BANK.jr); }, hs: function () { return fixed("High school", BANK.hs); }, uni: function () { return fixed("University", BANK.uni); }, mix: function () { return fixed("Everyday mix ups", BANK.mix); }
+  };
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function partColour(label) {
+    var l = label.toLowerCase();
+    if (/^adverb/.test(l)) return "mod";
+    if (/clause|conjunction|preposition|^pp|agent/.test(l) && !/object of/.test(l)) return "link";
+    if (/object|complement/.test(l)) return "obj";
+    if (/verb|predicate|^v$|^v |^vp/.test(l)) return "verb";
+    if (/subject|noun|^np|who/.test(l)) return "sub";
+    return "mod";
+  }
+  function renderPic(spec) {
+    if (!spec || !spec.p) return null;
+    var h = '<div class="parse" role="img" aria-label="The sentence split into labelled parts">';
+    spec.p.forEach(function (x) { h += '<span class="pt pt-' + partColour(x[1]) + '"><b>' + esc(x[1]) + '</b><span>' + esc(x[0]) + '</span></span>'; });
+    return { svg: h + '</div>', cap: spec.c || "Each coloured piece is one part of the sentence. The small label says what job it does." };
+  }
+  var shot = 0;
+  var $ = function (id) { return document.getElementById(id); };
+  var level = "k", state = "idle", kick = 0, goals = 0, saves = 0, results = [], seen = {}, missed = [], times = [];
+  var q = null, typed = "", t0 = 0, raf = 0, record = {};
+
+  try { record = JSON.parse(localStorage.getItem("gs-record") || "{}") || {}; } catch (e) { record = {}; }
+  try { var l = localStorage.getItem("gs-level"); if (LEVELS[l]) level = l; } catch (e) {}
+
+  var KITS = [["White", "#F3F6EE", "#0A1320"], ["Red", "#E23B3B", "#F3F6EE"], ["Blue", "#2B62D9", "#F3F6EE"], ["Sky", "#6EC1F2", "#0A1320"], ["Orange", "#FF8A2A", "#0A1320"], ["Black", "#1B2330", "#F3F6EE"]];
+  var player = { name: "", num: "10", kit: 0 };
+  try {
+    var saved = JSON.parse(localStorage.getItem("ms-player") || "null");
+    if (saved && typeof saved === "object") {
+      player.name = String(saved.name || "").slice(0, 12);
+      player.num = String(saved.num || "10").replace(/\D/g, "").slice(0, 2) || "10";
+      player.kit = KITS[saved.kit] ? saved.kit : 0;
+    }
+  } catch (e) {}
+  function drawPlayer() {
+    var k = KITS[player.kit];
+    [$("locker"), $("scene")].forEach(function (n) { n.style.setProperty("--shirt", k[1]); n.style.setProperty("--shirt-ink", k[2]); });
+    $("shirtName").textContent = player.name.toUpperCase();
+    $("shirtNum").textContent = player.num;
+    $("backNum").textContent = player.num;
+    var bn = $("backName"); bn.textContent = player.name.toUpperCase();
+    if (player.name.length > 6) { bn.setAttribute("textLength", "20"); bn.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+    else { bn.removeAttribute("textLength"); bn.removeAttribute("lengthAdjust"); }
+    $("youName").textContent = player.name || "You";
+    Array.prototype.forEach.call($("kits").children, function (b, i) { b.setAttribute("aria-pressed", String(i === player.kit)); });
+    try { localStorage.setItem("ms-player", JSON.stringify(player)); } catch (e) {}
+  }
+  KITS.forEach(function (k, i) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "kit"; b.id = "kit-" + i; b.style.background = k[1];
+    b.setAttribute("aria-label", k[0]);
+    b.addEventListener("click", function () { player.kit = i; drawPlayer(); });
+    $("kits").appendChild(b);
+  });
+  $("pName").value = player.name; $("pNum").value = player.num;
+  $("pName").addEventListener("input", function () { player.name = this.value.trim().slice(0, 12); drawPlayer(); });
+  $("pNum").addEventListener("input", function () { player.num = this.value.replace(/\D/g, "").slice(0, 2) || "10"; drawPlayer(); });
+
+  function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function pick(a) { return a[ri(0, a.length - 1)]; }
+
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = ri(0, i), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function makeQ() {
+    var out = null, tries = 0;
+    while (!out && tries++ < 60) out = GEN[level === "mixed" ? pick(Object.keys(GEN)) : level]();
+    return out;
+  }
+  function showQ() {
+    $("qkind").textContent = q.tag; $("qtext").textContent = q.text;
+    for (var i = 0; i < 4; i++) { var b = $("opt" + i); b.className = "opt"; b.querySelector("span").textContent = q.opts[i]; }
+  }
+  function freshQ() {
+    var x, tries = 0;
+    do { x = makeQ(); tries++; } while (seen[x.t] && tries < 20);
+    seen[x.t] = 1;
+    return x;
+  }
+  function solved(x) { return x.a; }
+
+  function show(id) { ["setup", "play", "result"].forEach(function (k) { $(k).hidden = k !== id; }); }
+  function drawBoard() {
+    $("you").textContent = String(goals); $("keep").textContent = String(saves);
+    var d = $("dots"); d.textContent = "";
+    for (var i = 0; i < KICKS; i++) {
+      var s = document.createElement("span");
+      if (results[i]) s.className = results[i];
+      else if (i === kick && state !== "idle" && state !== "done") s.className = "now";
+      d.appendChild(s);
+    }
+  }
+  function drawLevels() {
+    Object.keys(LEVELS).forEach(function (k) {
+      $("lvl-" + k).setAttribute("aria-pressed", String(k === level));
+      $("lvl-" + k).classList.toggle("passed", !!(record[k] && record[k].best >= 4));
+    });
+    $("lesTitle").textContent = "Coach's notes: " + LEVELS[level].name;
+    var ll = $("lesList"); ll.textContent = "";
+    LESSON[level].forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ll.appendChild(li); });
+    var LR = renderPic(LESSONPIC[level]); $("lesPic").innerHTML = LR ? LR.svg : ""; $("lesCap").textContent = LR ? LR.cap : "";
+    var r = record[level], box = $("record"); box.textContent = "";
+    var span = document.createElement("span");
+    if (r) { span.append("Your best on " + LEVELS[level].name + ": "); var b = document.createElement("b"); b.textContent = r.best + " of " + KICKS; span.appendChild(b); span.append(". Wins: " + r.wins); }
+    else span.textContent = "No match played on " + LEVELS[level].name + " yet.";
+    box.appendChild(span);
+  }
+  function banner(cls, big, small) {
+    var b = $("banner"); b.className = "banner" + (cls ? " " + cls : ""); b.textContent = "";
+    if (big) { var x = document.createElement("b"); x.textContent = big; b.appendChild(x); }
+    if (small) { var y = document.createElement("small"); y.textContent = small; b.appendChild(y); }
+  }
+  function place(ballT, keeperT, snap) {
+    var sc = $("scene");
+    if (snap) sc.classList.add("snap");
+    $("ball").style.transform = ballT;
+    $("keeper").style.transform = keeperT;
+    if (snap) { void sc.offsetWidth; sc.classList.remove("snap"); }
+  }
+  function resetScene() {
+    var k = $("kicker"), sc = $("scene");
+    sc.classList.add("snap");
+    k.classList.remove("run", "strike");
+    k.style.transform = "translate(-58px, 3px)";
+    place("translate(180px, 224px) scale(1)", "translate(0px, 0px) rotate(0deg)", true);
+    $("ballShadow").style.opacity = "1";
+    $("flame").style.transform = "rotate(0deg) scale(.8)";
+    $("spin").classList.remove("fly");
+    ["trail1", "trail2", "trail3"].forEach(function (id) { $(id).setAttribute("d", ""); });
+    banner("", "", "");
+  }
+  var embers = [], emberAt = 0;
+  for (var e = 0; e < 16; e++) {
+    var c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("class", "ember"); c.setAttribute("r", e % 3 ? "2" : "3"); c.setAttribute("cx", "0"); c.setAttribute("cy", "0");
+    $("embers").appendChild(c); embers.push(c);
+  }
+  function setBall(x, y, s) { $("ball").style.transform = "translate(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px) scale(" + s.toFixed(3) + ")"; }
+  function restart(node, cls) { node.classList.remove(cls); void node.getBoundingClientRect(); node.classList.add(cls); }
+  function impact(x, y, good) {
+    var ring = $("ring");
+    ring.setAttribute("cx", x); ring.setAttribute("cy", y);
+    ring.setAttribute("stroke", good ? "#3DDC84" : "#FF5A4F");
+    if (calm) return;
+    restart(ring, "pop");
+    if (good) restart($("scene"), "shake");
+  }
+  function flyBall(tx, ty, dur, bend, good) {
+    var sx = 180, sy = 224, cx = (sx + tx) / 2 + bend, cy = (sy + ty) / 2 - 30;
+    function pt(t) { var u = 1 - t; return [u * u * sx + 2 * u * t * cx + t * t * tx, u * u * sy + 2 * u * t * cy + t * t * ty]; }
+    function seg(from, to) {
+      var d = "";
+      for (var i = 0; i <= 10; i++) { var p = pt(from + (to - from) * i / 10); d += (i ? " L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }
+      return d;
+    }
+    var trails = [["trail1", .5], ["trail2", .3], ["trail3", .14]];
+    $("ballShadow").style.opacity = "0";
+    if (calm) { setBall(tx, ty, .6); impact(tx, ty, good); return; }
+    trails.forEach(function (tr) { $(tr[0]).style.opacity = "1"; });
+    $("spin").classList.add("fly");
+    var start = performance.now();
+    (function step(now) {
+      var raw = Math.min(1, Math.max(0, (now - start) / dur)), t = 1 - Math.pow(1 - raw, 2);
+      var p = pt(t);
+      setBall(p[0], p[1], 1 - .4 * t);
+      var vx = 2 * (1 - t) * (cx - sx) + 2 * t * (tx - cx), vy = 2 * (1 - t) * (cy - sy) + 2 * t * (ty - cy);
+      $("flame").style.transform = "rotate(" + (Math.atan2(-vy, -vx) * 180 / Math.PI + 90).toFixed(1) + "deg) scale(1.15, 1.7)";
+      var em = embers[emberAt++ % embers.length];
+      em.setAttribute("cx", (p[0] + ri(-5, 5)).toFixed(1)); em.setAttribute("cy", (p[1] + ri(-4, 4)).toFixed(1));
+      em.style.setProperty("--dx", ri(-10, 10) + "px");
+      restart(em, "live");
+      trails.forEach(function (tr) { $(tr[0]).setAttribute("d", seg(Math.max(0, t - tr[1]), t)); });
+      if (raw < 1) { requestAnimationFrame(step); return; }
+      trails.forEach(function (tr) { $(tr[0]).style.opacity = "0"; });
+      $("spin").classList.remove("fly");
+      $("flame").style.transform = "rotate(0deg) scale(.8)";
+      impact(tx, ty, good);
+    })(start);
+  }
+  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function runUp(then) {
+    var k = $("kicker");
+    if (calm) { k.style.transform = "translate(10px, 0px)"; then(); return; }
+    k.classList.add("run");
+    k.style.transform = "translate(10px, 0px)";
+    setTimeout(function () {
+      k.classList.remove("run"); k.classList.add("strike");
+      setTimeout(then, 120);
+    }, 520);
+  }
+
+  function drawAnswer() {}
+  function setPad(on) { Array.prototype.forEach.call($("pad").querySelectorAll("button"), function (b) { b.disabled = !on; }); }
+
+  function tick() {
+    if (state !== "ask") return;
+    var left = 1 - (performance.now() - t0) / (LEVELS[level].secs * 1000);
+    var bar = $("clock");
+    bar.style.transform = "scaleX(" + Math.max(0, left) + ")";
+    bar.className = left < 0.3 ? "low" : "";
+    if (left <= 0) { settle("late"); return; }
+    raf = requestAnimationFrame(tick);
+  }
+  function line(node, label, text) {
+    node.textContent = "";
+    var b = document.createElement("b"); b.textContent = label;
+    node.appendChild(b); node.append(text);
+  }
+  function explain(kind, asked, picked) {
+    state = "explain";
+    var h = $("exHead");
+    h.className = kind === "goal" ? "g" : "s";
+    h.textContent = kind === "goal" ? "Goal! You picked " + picked + "."
+      : kind === "late" ? "Out of time. No stress. Here is how it works."
+      : "Saved this time. You picked " + picked + ".";
+    line($("exRight"), kind === "goal" ? "How it works" : "Right answer: " + asked.a, asked.why);
+    var R = renderPic(asked.pic); $("exPic").hidden = $("exCap").hidden = !R;
+    if (R) { $("exPic").innerHTML = R.svg; $("exCap").textContent = R.cap; }
+    var pk = $("exPick");
+    if (kind === "saved" && asked.notes[picked]) { pk.hidden = false; line(pk, "Your pick: " + picked, asked.notes[picked]); }
+    else pk.hidden = true;
+    $("nextBtn").textContent = kick >= KICKS ? "See the result" : "Next kick";
+    $("explain").hidden = false;
+    $("clock").parentNode.hidden = true;
+    try { $("explain").scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" }); } catch (e) {}
+    $("nextBtn").focus({ preventScroll: true });
+  }
+  function advance() {
+    if (state !== "explain") return;
+    if (kick >= KICKS) finish(); else nextKick();
+  }
+  function nextKick() {
+    $("explain").hidden = true; $("clock").parentNode.hidden = false;
+    resetScene();
+    q = freshQ(); typed = ""; state = "ask";
+    showQ();
+    drawAnswer(); setPad(true); drawBoard();
+    t0 = performance.now(); raf = requestAnimationFrame(tick);
+  }
+  function settle(kind) {
+    if (state !== "ask") return;
+    state = "wait"; cancelAnimationFrame(raf); setPad(false);
+    if (kind === "late") shot = ri(0, 3);
+    for (var oi = 0; oi < 4; oi++) {
+      if (q.opts[oi] === q.a) $("opt" + oi).classList.add("right");
+      else if (oi === shot && kind === "saved") $("opt" + oi).classList.add("wrong");
+    }
+    var took = (performance.now() - t0) / 1000;
+    var corner = [[85, 62], [275, 62], [85, 132], [275, 132]][shot], tx = corner[0], ty = corner[1], side = tx < 180 ? -1 : 1, high = ty < 100;
+    function dive(s) { return "translate(" + (s * 62) + "px, " + (high ? -28 : 8) + "px) rotate(" + (s * (high ? 55 : 80)) + "deg)"; }
+    var asked = q;
+    runUp(function () {
+      var cls, big, curl = pick([-1, 1]) * ri(26, 44);
+      if (kind === "goal") {
+        goals++; results[kick] = "g"; times.push(took);
+        $("keeper").style.transform = dive(-side);
+        flyBall(tx, ty, 460, curl, true);
+        cls = "g"; big = "GOAL";
+      } else if (kind === "late") {
+        saves++; results[kick] = "s"; missed.push(asked);
+        flyBall(180, 118, 640, 0, false);
+        cls = "s"; big = "TIME UP";
+      } else {
+        saves++; results[kick] = "s"; missed.push(asked);
+        $("keeper").style.transform = dive(side);
+        flyBall(tx - side * 14, ty + (high ? 6 : 0), 440, curl, false);
+        cls = "s"; big = "SAVED";
+      }
+      kick++;
+      var picked = kind === "late" ? null : asked.opts[shot];
+      setTimeout(function () { banner(cls, big, solved(asked)); drawBoard(); }, calm ? 0 : (kind === "late" ? 700 : 520));
+      setTimeout(function () { explain(kind, asked, picked); }, calm ? 0 : (kind === "late" ? 1300 : 1100));
+    });
+  }
+  function finish() {
+    state = "done"; drawBoard(); resetScene();
+    $("wrap").classList.remove("in-match");
+    var won = goals > saves;
+    banner(won ? "g" : "s", won ? "YOU WIN" : "KYLE WINS", goals + " to " + saves);
+    $("resHead").textContent = won ? "You beat Kyle Mathewson " + goals + " to " + saves + "." : "Kyle Mathewson wins " + saves + " to " + goals + ".";
+    var r = record[level] || { best: 0, wins: 0 };
+    var isBest = goals > r.best;
+    r.best = Math.max(r.best, goals); if (won) r.wins++;
+    record[level] = r;
+    try { localStorage.setItem("gs-record", JSON.stringify(record)); } catch (e) {}
+    var st = $("resStats"); st.textContent = "";
+    function stat(label, val) { var s = document.createElement("span"); s.append(label + " "); var b = document.createElement("b"); b.textContent = val; s.appendChild(b); st.appendChild(s); }
+    stat("Level", LEVELS[level].name);
+    if (times.length) stat("Average scoring time", (times.reduce(function (a, b) { return a + b; }, 0) / times.length).toFixed(1) + " s");
+    stat("Best", r.best + " of " + KICKS + (isBest ? " (new)" : ""));
+    var ul = $("missed"); ul.textContent = "";
+    missed.forEach(function (m) {
+      var li = document.createElement("li"); var a = document.createElement("span"); a.textContent = m.label;
+      var b = document.createElement("b"); b.textContent = m.a;
+      li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+    });
+    ul.hidden = !missed.length;
+    var nxt = ORDER[ORDER.indexOf(level) + 1], passed = goals >= 4, onLadder = ORDER.indexOf(level) >= 0;
+    $("resNote").textContent = passed
+      ? (onLadder && nxt ? "You passed " + LEVELS[level].name + ". Ready for " + LEVELS[nxt].name + "?" : onLadder ? "You passed the top level. That is the whole ladder." : "Strong round. 4 or more is a pass.")
+      : "Score 4 of 5 to pass. Your misses are listed here with the right answers. Have another go.";
+    var nb = $("nextLvl"); nb.hidden = !(passed && onLadder && nxt);
+    if (!nb.hidden) nb.textContent = "Next level: " + LEVELS[nxt].name;
+    show("result");
+  }
+  function startMatch() {
+    $("explain").hidden = true; $("clock").parentNode.hidden = false;
+    kick = 0; goals = 0; saves = 0; results = []; seen = {}; missed = []; times = [];
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    $("wrap").classList.add("in-match");
+    show("play"); nextKick();
+  }
+  function press(k) {
+    if (state !== "ask") return;
+    var i = Number(k);
+    if (!(i >= 0 && i < 4)) return;
+    shot = i;
+    settle(q.opts[i] === q.a ? "goal" : "saved");
+  }
+
+  $("pad").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) press(b.getAttribute("data-k")); });
+  document.addEventListener("keydown", function (e) {
+    if (state !== "ask" || (e.target && e.target.tagName === "INPUT")) return;
+    var ix = "abcd".indexOf(e.key.toLowerCase()); if (ix < 0) ix = "1234".indexOf(e.key);
+    if (ix >= 0) { press(String(ix)); e.preventDefault(); }
+  });
+  Object.keys(LEVELS).forEach(function (k) {
+    $("lvl-" + k).addEventListener("click", function () {
+      level = k; try { localStorage.setItem("gs-level", k); } catch (e) {}
+      drawLevels();
+    });
+  });
+  $("nextBtn").addEventListener("click", advance);
+  $("nextLvl").addEventListener("click", function () {
+    var nxt = ORDER[ORDER.indexOf(level) + 1];
+    if (!nxt) return;
+    level = nxt; try { localStorage.setItem("gs-level", nxt); } catch (e) {}
+    $("change").click();
+  });
+  $("kickoff").addEventListener("click", startMatch);
+  $("again").addEventListener("click", startMatch);
+  $("change").addEventListener("click", function () { state = "idle"; results = []; goals = 0; saves = 0; kick = 0; resetScene(); drawBoard(); drawLevels(); show("setup"); });
+
+  drawBoard(); drawLevels(); drawPlayer();
+})();
+</script>
+</body>
+</html>
