@@ -25,6 +25,7 @@
       .tile img { width: 112px; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 9px; display: block; background: #000; }
       .tile .num { font: 600 0.72rem/1 ui-monospace, Menlo, monospace; color: var(--gold); letter-spacing: .08em; }
       .tile[hidden] { display: none; }
+      .tile .by { display: block; font-size: .82rem; color: var(--muted); margin-top: 2px; }
       .tile .tag { display:inline-block; margin-top:6px; font-size:.72rem; padding:1px 8px; border-radius:999px; border:1px solid var(--panel-border); color:var(--muted); }
       .tile .tag.live { color: var(--sky); border-color: var(--sky); }
       .tile .name { display: block; margin-top: 4px; font-size: 0.98rem; line-height: 1.2; color: var(--ink); }
@@ -74,7 +75,7 @@
         <div>
           <div class="kicker">Final projects · Fall 2026</div>
           <h1>🧪 Student projects</h1>
-          <p>The final projects made by students in this class. Pick one on the left and it opens on the right.
+          <p>The final projects made by the students in this class. Pick one on the left and it opens on the right.
             Everything runs in your web browser. Nothing you do here is sent anywhere.</p>
         </div>
         <a class="button secondary" href="project.html">About the project</a>
@@ -110,31 +111,31 @@
       // Each project is a copy of a student's week10-project/ folder, kept in projects/pNN/.
       // how: "live" = runs as the student made it. Anything else is a workaround, explained in "how".
       const PROJECTS = [
-        { id: "p01", kind: "game", live: true, title: "Night Swerve", what: "Does music slow down your reactions? Follow the lead car around sinkholes with F and J, once with music and once in silence." },
-        { id: "p02", kind: "experiment", live: true, title: "Are Humans Bad at Being Random?", what: "Press F or J like coin flips, 500 times. In one mode a mind-reader guesses your next key and shows its score." },
-        { id: "p03", kind: "explain", live: true, title: "Wardrobe Assistant", what: "Pick a mood, an occasion and the weather, and it builds an outfit from the student's own clothes. Does what we wear follow how we feel?" },
-        { id: "p04", kind: "game", live: true, title: "Soccer Penalty Anticipation", what: "Save penalties with F and J. The shooter leans before the kick, and sometimes the lean lies. Does practice help you ignore it?" },
-        { id: "p05", kind: "experiment", live: true, title: "Simple vs Choice Reaction Time", what: "Press SPACE when a square appears, then press F or J depending on its colour. How much does one extra choice slow you down?" },
-        { id: "p06", kind: "game", live: true, title: "Solar Arcade", what: "A whole website: a 2 by 2 distraction experiment, eleven learning games, and a training twin. Click a planet to start." },
-        { id: "p07", kind: "explain", live: true, title: "Müller-Lyer in Real Rooms", what: "Two red lines of the same length look different inside rooms and hallways. Use the slider to remove the room and check." },
-        { id: "p08", kind: "experiment", live: true, title: "First Impression Challenge", what: "Rate faces with and without makeup on confidence, professionalism, attractiveness and trust.",
+        { id: "p01", by: "Ahmed Mergani", kind: "game", live: true, title: "Night Swerve", what: "Does music slow down your reactions? Follow the lead car around sinkholes with F and J, once with music and once in silence." },
+        { id: "p02", by: "Arshdeep Bajaj", kind: "experiment", live: true, title: "Are Humans Bad at Being Random?", what: "Press F or J like coin flips, 500 times. In one mode a mind-reader guesses your next key and shows its score." },
+        { id: "p03", by: "Ava Nice", kind: "explain", live: true, title: "Wardrobe Assistant", what: "Pick a mood, an occasion and the weather, and it builds an outfit from the student's own clothes. Does what we wear follow how we feel?" },
+        { id: "p04", by: "Abdiaziz Farah", kind: "game", live: true, title: "Soccer Penalty Anticipation", what: "Save penalties with F and J. The shooter leans before the kick, and sometimes the lean lies. Does practice help you ignore it?" },
+        { id: "p05", by: "Illia Syvozhelizov", kind: "experiment", live: true, title: "Simple vs Choice Reaction Time", what: "Press SPACE when a square appears, then press F or J depending on its colour. How much does one extra choice slow you down?" },
+        { id: "p06", by: "Isaac Abimbola", kind: "game", live: true, title: "Solar Arcade", what: "A whole website: a 2 by 2 distraction experiment, eleven learning games, and a training twin. Click a planet to start." },
+        { id: "p07", by: "Gyumin Jung", kind: "explain", live: true, title: "Müller-Lyer in Real Rooms", what: "Two red lines of the same length look different inside rooms and hallways. Use the slider to remove the room and check." },
+        { id: "p08", by: "Nathasha", kind: "experiment", live: true, title: "First Impression Challenge", what: "Rate faces with and without makeup on confidence, professionalism, attractiveness and trust.",
           how: "Photos swapped: the original photos are not ours to share online, so drawings stand in for them." },
-        { id: "p09", kind: "data", live: true, title: "Who Hears the Forest?", what: "Listen to real forest recordings, see their spectrograms, and compare the birds people heard with what two AI tools reported." },
-        { id: "p10", kind: "data", live: true, title: "The Morality Machine", what: "Judge ten moral dilemmas yourself, then see whether an AI judged them differently when the same story was worded in a positive or negative way." },
-        { id: "p11", kind: "game", live: true, title: "The Museum of Unreliable Memories", what: "Study a museum scene, read a witness statement, then answer memory questions. Can a misleading statement change what you remember?" },
-        { id: "p12", kind: "experiment", live: true, title: "Focus Quest", what: "Press SPACE for 🧠 and hold back for 📱. Play once with each hand to see if your weaker hand is slower." },
-        { id: "p13", kind: "experiment", live: true, title: "Does Time Fly When You're Busy?", what: "Guess when a set time has passed, once on a blank screen and once while checking maths problems." },
-        { id: "p14", kind: "experiment", live: false, title: "Find the A", what: "Click the letter A as fast as you can, hidden among other letters (hard) or among simple shapes (easy).",
+        { id: "p09", by: "Ash Kumar", kind: "data", live: true, title: "Who Hears the Forest?", what: "Listen to real forest recordings, see their spectrograms, and compare the birds people heard with what two AI tools reported." },
+        { id: "p10", by: "Melody Ewubare", kind: "data", live: true, title: "The Morality Machine", what: "Judge ten moral dilemmas yourself, then see whether an AI judged them differently when the same story was worded in a positive or negative way." },
+        { id: "p11", by: "Raezan Villamor", kind: "game", live: true, title: "The Museum of Unreliable Memories", what: "Study a museum scene, read a witness statement, then answer memory questions. Can a misleading statement change what you remember?" },
+        { id: "p12", by: "Ruzbah Aria", kind: "experiment", live: true, title: "Focus Quest", what: "Press SPACE for 🧠 and hold back for 📱. Play once with each hand to see if your weaker hand is slower." },
+        { id: "p13", by: "Seeratpreet Kaur", kind: "experiment", live: true, title: "Does Time Fly When You're Busy?", what: "Guess when a set time has passed, once on a blank screen and once while checking maths problems." },
+        { id: "p14", by: "Shiyu Shi", kind: "experiment", live: false, title: "Find the A", what: "Click the letter A as fast as you can, hidden among other letters (hard) or among simple shapes (easy).",
           how: "Wrapped to run: the student wrote a p5.js sketch with no web page around it, so we added one. The code is unchanged." },
-        { id: "p15", kind: "explain", live: false, title: "Love in Sign", what: "Learn American Sign Language: lessons, a fingerspelling quiz, and practice pages where your camera checks your handshape.",
+        { id: "p15", by: "Mariana Tafur", kind: "explain", live: false, title: "Love in Sign", what: "Learn American Sign Language: lessons, a fingerspelling quiz, and practice pages where your camera checks your handshape.",
           how: "Built for the web: this is a React app that normally needs a developer server, so we built it into plain files. Practice pages ask to use your camera; open full screen if the camera does not start." },
-        { id: "p16", kind: "data", live: false, title: "CuraXAI", what: "Does a triage model sort patients better when it also knows their anxiety, mood and stress? Uses made-up (simulated) patients.",
+        { id: "p16", by: "Nitin Kumar", kind: "data", live: false, title: "CuraXAI", what: "Does a triage model sort patients better when it also knows their anxiety, mood and stress? Uses made-up (simulated) patients.",
           how: "Python in your browser: the student's Python program runs inside the page with Pyodide. Press Run and wait about a minute the first time." },
-        { id: "p17", kind: "explain", live: false, title: "Decision-Making Inventory", what: "Answer ten questions about how you make decisions, save your answers, then upload them to see your scores and a chart.",
+        { id: "p17", by: "Mariam S. Boulaksout", kind: "explain", live: false, title: "Decision-Making Inventory", what: "Answer ten questions about how you make decisions, save your answers, then upload them to see your scores and a chart.",
           how: "Python in your browser: this is a Python (Flask) web app that normally needs a server. Here the student's app.py runs inside the page with Pyodide." },
-        { id: "p18", kind: "data", live: false, title: "Wearable Eye Tracker", what: "A home-made eye tracker you wear on your head, with a skin sensor, from circuit boards to 3D-printed mount to analysis software.",
+        { id: "p18", by: "Joshua Tokarsky", kind: "data", live: false, title: "Wearable Eye Tracker", what: "A home-made eye tracker you wear on your head, with a skin sensor, from circuit boards to 3D-printed mount to analysis software.",
           how: "Build journal and videos: this is real hardware, so it cannot run in a browser. Here is the student's build journal with screen recordings." },
-        { id: "p19", kind: "game", live: false, title: "Project Solomon", what: "A horror twist on signal detection: is there an Observer hiding in each photo? Answer fast, and watch out for jump scares.",
+        { id: "p19", by: "Nathan Wang", kind: "game", live: false, title: "Project Solomon", what: "A horror twist on signal detection: is there an Observer hiding in each photo? Answer fast, and watch out for jump scares.",
           how: "Web remake: the game was built in the Unity game engine. We re-made it in JavaScript from the student's own code, pictures, sounds and settings. Loud jump scares (you can turn them off)." },
       ];
 
@@ -156,8 +157,9 @@
         b.innerHTML =
           '<img loading="lazy" alt="" src="projects/thumbs/' + p.id + '.jpg">' +
           '<span><span class="num">PROJECT ' + String(i + 1).padStart(2, "0") + '</span>' +
-          '<span class="name"></span><span class="tag"></span></span>';
+          '<span class="name"></span><span class="by"></span><span class="tag"></span></span>';
         b.querySelector(".name").textContent = p.title;
+        b.querySelector(".by").textContent = "by " + p.by;
         const tag = b.querySelector(".tag");
         tag.textContent = p.live ? "Runs as made" : p.how.split(":")[0];
         if (p.live) tag.classList.add("live");
@@ -171,7 +173,7 @@
         const src = "projects/" + p.id + "/index.html";
         player.src = src;
         newTab.href = src;
-        nowTitle.textContent = p.title;
+        nowTitle.textContent = p.title + " · " + p.by;
         about.innerHTML = "<b>What it is:</b> ";
         about.append(p.what);
         hint.textContent = p.how ? "How it runs here · " + p.how : "This project runs here just as the student made it.";
