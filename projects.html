@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Projects · PSYCH 302 / 305</title>
+    <link rel="stylesheet" href="studio.css" />
+    <style>
+      .arcade-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+      .arcade-head h1 { margin: 4px 0 0; font-size: clamp(2rem, 4vw, 3rem); }
+      .arcade-head p { margin: 6px 0 0; color: var(--muted); max-width: 60ch; }
+      .arcade { display: grid; grid-template-columns: 320px 1fr; gap: 18px; align-items: start; }
+      .shelf {
+        display: grid; gap: 10px; max-height: calc(100vh - 140px); overflow-y: auto;
+        padding: 4px 8px 4px 2px; position: sticky; top: 16px;
+      }
+      .tile {
+        all: unset; cursor: pointer; display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center;
+        padding: 8px; border-radius: 14px; border: 1px solid var(--panel-border); background: var(--panel);
+        transition: transform .12s ease, border-color .12s ease, background .12s ease;
+      }
+      .tile:hover { transform: translateX(3px); border-color: var(--gold); }
+      .tile:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+      .tile[aria-current="true"] { border-color: var(--gold); background: var(--gold-soft); box-shadow: 0 0 0 1px var(--gold) inset; }
+      .tile img { width: 112px; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 9px; display: block; background: #000; }
+      .tile .num { font: 600 0.72rem/1 ui-monospace, Menlo, monospace; color: var(--gold); letter-spacing: .08em; }
+      .tile[hidden] { display: none; }
+      .tile .by { display: block; font-size: .82rem; color: var(--muted); margin-top: 2px; }
+      .tile .tag { display:inline-block; margin-top:6px; font-size:.72rem; padding:1px 8px; border-radius:999px; border:1px solid var(--panel-border); color:var(--muted); }
+      .tile .tag.live { color: var(--sky); border-color: var(--sky); }
+      .tile .name { display: block; margin-top: 4px; font-size: 0.98rem; line-height: 1.2; color: var(--ink); }
+      .stage { border-radius: 18px; border: 1px solid var(--panel-border); background: var(--panel); box-shadow: var(--shadow); overflow: hidden; }
+      .stage-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--panel-border); }
+      .stage-bar h2 { margin: 0; font-size: 1.3rem; }
+      .stage-bar .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+      .stage-bar button, .stage-bar a {
+        font: inherit; font-size: .9rem; cursor: pointer; text-decoration: none; color: var(--ink);
+        border: 1px solid var(--panel-border); background: rgba(255,255,255,.04); border-radius: 999px; padding: 6px 14px;
+      }
+      .stage-bar button:hover, .stage-bar a:hover { border-color: var(--gold); color: var(--gold); }
+      .stage iframe { display: block; width: 100%; height: min(78vh, 760px); border: 0; background: #fff; }
+      .about { padding: 12px 16px 2px; color: var(--muted); font-size: .95rem; }
+      .about b { color: var(--ink); }
+      .filters { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+      .filters button { font: inherit; font-size:.85rem; cursor:pointer; color: var(--ink); border:1px solid var(--panel-border); background: rgba(255,255,255,.04); border-radius:999px; padding:4px 12px; }
+      .filters button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+      .hint { color: var(--muted); font-size: .88rem; padding: 10px 16px; border-top: 1px solid var(--panel-border); }
+      @media (max-width: 820px) {
+        .arcade { grid-template-columns: 1fr; }
+        .shelf { position: static; max-height: none; grid-auto-flow: column; grid-auto-columns: 200px; overflow-x: auto; overflow-y: hidden; }
+        .tile { grid-template-columns: 1fr; }
+        .tile img { width: 100%; }
+        .stage iframe { height: 70vh; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <nav class="topnav">
+        <a class="brand" href="index.html">
+          <small>University of Alberta · Fall 2026</small>
+          <strong>PSYCH 302 / 305</strong>
+        </a>
+        <div class="nav-links">
+          <a href="index.html">Overview</a>
+          <a href="schedule.html">Schedule</a>
+          <a href="workflow.html">Computing</a>
+          <a href="labs.html">Labs</a>
+          <a href="games.html">Arcade</a>
+          <a href="projects.html" aria-current="page">Projects</a>
+        </div>
+      </nav>
+
+      <header class="arcade-head">
+        <div>
+          <div class="kicker">Final projects · Fall 2026</div>
+          <h1>🧪 Student projects</h1>
+          <p>The final projects made by the students in this class. Pick one on the left and it opens on the right.
+            Everything runs in your web browser. Nothing you do here is sent anywhere.</p>
+        </div>
+        <a class="button secondary" href="project.html">About the project</a>
+      </header>
+
+      <div class="filters" id="filters" role="group" aria-label="Show">
+        <button type="button" data-f="all" aria-pressed="true">All</button>
+        <button type="button" data-f="experiment">Experiments</button>
+        <button type="button" data-f="game">Games</button>
+        <button type="button" data-f="explain">Demos and tools</button>
+        <button type="button" data-f="data">Data and models</button>
+      </div>
+
+      <div class="arcade">
+        <div class="shelf" id="shelf" role="list" aria-label="Projects"></div>
+        <section class="stage" aria-live="polite">
+          <div class="stage-bar">
+            <h2 id="nowTitle">…</h2>
+            <div class="tools">
+              <button type="button" id="restart">↻ Restart</button>
+              <button type="button" id="random">🎲 Random</button>
+              <a id="newTab" href="#" target="_blank" rel="noopener">Open full screen ↗</a>
+            </div>
+          </div>
+          <div class="about" id="about"></div>
+          <iframe id="player" title="Project" allow="camera; microphone; fullscreen; autoplay; clipboard-write"></iframe>
+          <div class="hint" id="hint"></div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      // Each project is a copy of a student's week10-project/ folder, kept in projects/pNN/.
+      // how: "live" = runs as the student made it. Anything else is a workaround, explained in "how".
+      const PROJECTS = [
+        { id: "p01", by: "Ahmed Mergani", kind: "game", live: true, title: "Night Swerve", what: "Does music slow down your reactions? Follow the lead car around sinkholes with F and J, once with music and once in silence." },
+        { id: "p02", by: "Arshdeep Bajaj", kind: "experiment", live: true, title: "Are Humans Bad at Being Random?", what: "Press F or J like coin flips, 500 times. In one mode a mind-reader guesses your next key and shows its score." },
+        { id: "p03", by: "Ava Nice", kind: "explain", live: true, title: "Wardrobe Assistant", what: "Pick a mood, an occasion and the weather, and it builds an outfit from the student's own clothes. Does what we wear follow how we feel?" },
+        { id: "p04", by: "Abdiaziz Farah", kind: "game", live: true, title: "Soccer Penalty Anticipation", what: "Save penalties with F and J. The shooter leans before the kick, and sometimes the lean lies. Does practice help you ignore it?" },
+        { id: "p05", by: "Illia Syvozhelizov", kind: "experiment", live: true, title: "Simple vs Choice Reaction Time", what: "Press SPACE when a square appears, then press F or J depending on its colour. How much does one extra choice slow you down?" },
+        { id: "p06", by: "Isaac Abimbola", kind: "game", live: true, title: "Solar Arcade", what: "A whole website: a 2 by 2 distraction experiment, eleven learning games, and a training twin. Click a planet to start." },
+        { id: "p07", by: "Gyumin Jung", kind: "explain", live: true, title: "Müller-Lyer in Real Rooms", what: "Two red lines of the same length look different inside rooms and hallways. Use the slider to remove the room and check." },
+        { id: "p08", by: "Nathasha", kind: "experiment", live: true, title: "First Impression Challenge", what: "Rate faces with and without makeup on confidence, professionalism, attractiveness and trust.",
+          how: "Photos swapped: the original photos are not ours to share online, so drawings stand in for them." },
+        { id: "p09", by: "Ash Kumar", kind: "data", live: true, title: "Who Hears the Forest?", what: "Listen to real forest recordings, see their spectrograms, and compare the birds people heard with what two AI tools reported." },
+        { id: "p10", by: "Melody Ewubare", kind: "data", live: true, title: "The Morality Machine", what: "Judge ten moral dilemmas yourself, then see whether an AI judged them differently when the same story was worded in a positive or negative way." },
+        { id: "p11", by: "Raezan Villamor", kind: "game", live: true, title: "The Museum of Unreliable Memories", what: "Study a museum scene, read a witness statement, then answer memory questions. Can a misleading statement change what you remember?" },
+        { id: "p12", by: "Ruzbah Aria", kind: "experiment", live: true, title: "Focus Quest", what: "Press SPACE for 🧠 and hold back for 📱. Play once with each hand to see if your weaker hand is slower." },
+        { id: "p13", by: "Seeratpreet Kaur", kind: "experiment", live: true, title: "Does Time Fly When You're Busy?", what: "Guess when a set time has passed, once on a blank screen and once while checking maths problems." },
+        { id: "p14", by: "Shiyu Shi", kind: "experiment", live: false, title: "Find the A", what: "Click the letter A as fast as you can, hidden among other letters (hard) or among simple shapes (easy).",
+          how: "Wrapped to run: the student wrote a p5.js sketch with no web page around it, so we added one. The code is unchanged." },
+        { id: "p15", by: "Mariana Tafur", kind: "explain", live: false, title: "Love in Sign", what: "Learn American Sign Language: lessons, a fingerspelling quiz, and practice pages where your camera checks your handshape.",
+          how: "Built for the web: this is a React app that normally needs a developer server, so we built it into plain files. Practice pages ask to use your camera; open full screen if the camera does not start." },
+        { id: "p16", by: "Nitin Kumar", kind: "data", live: false, title: "CuraXAI", what: "Does a triage model sort patients better when it also knows their anxiety, mood and stress? Uses made-up (simulated) patients.",
+          how: "Python in your browser: the student's Python program runs inside the page with Pyodide. Press Run and wait about a minute the first time." },
+        { id: "p17", by: "Mariam S. Boulaksout", kind: "explain", live: false, title: "Decision-Making Inventory", what: "Answer ten questions about how you make decisions, save your answers, then upload them to see your scores and a chart.",
+          how: "Python in your browser: this is a Python (Flask) web app that normally needs a server. Here the student's app.py runs inside the page with Pyodide." },
+        { id: "p18", by: "Joshua Tokarsky", kind: "data", live: false, title: "Wearable Eye Tracker", what: "A home-made eye tracker you wear on your head, with a skin sensor, from circuit boards to 3D-printed mount to analysis software.",
+          how: "Build journal and videos: this is real hardware, so it cannot run in a browser. Here is the student's build journal with screen recordings." },
+        { id: "p19", by: "Nathan Wang", kind: "game", live: false, title: "Project Solomon", what: "A horror twist on signal detection: is there an Observer hiding in each photo? Answer fast, and watch out for jump scares.",
+          how: "Web remake: the game was built in the Unity game engine. We re-made it in JavaScript from the student's own code, pictures, sounds and settings. Loud jump scares (you can turn them off)." },
+      ];
+
+      const shelf = document.getElementById("shelf");
+      const player = document.getElementById("player");
+      const nowTitle = document.getElementById("nowTitle");
+      const about = document.getElementById("about");
+      const hint = document.getElementById("hint");
+      const newTab = document.getElementById("newTab");
+      let current = null;
+
+      PROJECTS.forEach((p, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "tile";
+        b.setAttribute("role", "listitem");
+        b.dataset.id = p.id;
+        b.dataset.kind = p.kind;
+        b.innerHTML =
+          '<img loading="lazy" alt="" src="projects/thumbs/' + p.id + '.jpg">' +
+          '<span><span class="num">PROJECT ' + String(i + 1).padStart(2, "0") + '</span>' +
+          '<span class="name"></span><span class="by"></span><span class="tag"></span></span>';
+        b.querySelector(".name").textContent = p.title;
+        b.querySelector(".by").textContent = "by " + p.by;
+        const tag = b.querySelector(".tag");
+        tag.textContent = p.live ? "Runs as made" : p.how.split(":")[0];
+        if (p.live) tag.classList.add("live");
+        b.addEventListener("click", () => open_(p.id, true));
+        shelf.appendChild(b);
+      });
+
+      function open_(id, focus) {
+        const p = PROJECTS.find((x) => x.id === id) || PROJECTS[0];
+        current = p;
+        const src = "projects/" + p.id + "/index.html";
+        player.src = src;
+        newTab.href = src;
+        nowTitle.textContent = p.title + " · " + p.by;
+        about.innerHTML = "<b>What it is:</b> ";
+        about.append(p.what);
+        hint.textContent = p.how ? "How it runs here · " + p.how : "This project runs here just as the student made it.";
+        document.querySelectorAll(".tile").forEach((t) =>
+          t.setAttribute("aria-current", t.dataset.id === p.id ? "true" : "false"));
+        history.replaceState(null, "", "#" + p.id);
+        if (focus) player.addEventListener("load", () => player.focus(), { once: true });
+      }
+
+      document.getElementById("restart").onclick = () => open_(current.id, true);
+      document.getElementById("random").onclick = () => {
+        const shown = PROJECTS.filter((p) => p !== current && !document.querySelector('.tile[data-id="' + p.id + '"]').hidden);
+        const p = shown[Math.floor(Math.random() * shown.length)] || current;
+        open_(p.id, true);
+        document.querySelector('.tile[data-id="' + p.id + '"]').scrollIntoView({ block: "nearest", inline: "nearest" });
+      };
+      document.querySelectorAll("#filters button").forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll("#filters button").forEach((b) => b.setAttribute("aria-pressed", b === btn ? "true" : "false"));
+          document.querySelectorAll(".tile").forEach((t) => (t.hidden = btn.dataset.f !== "all" && t.dataset.kind !== btn.dataset.f));
+        };
+      });
+
+      open_(location.hash.slice(1), false);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,990 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Scrub In</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@500;600;700&display=swap">
+<style>
+/* Layout: score bar, then Dub's heart monitor (it sticks to the top while you play), then one card at a time: home, body map, question, discharge or game over. */
+:root {
+  --bg: #E8F5F1; --ink: #12313A; --muted: #4F6F77; --card: #FBFEFD; --line: #C9E3DC; --chip: #D9EEE8;
+  --accent: #0B7F72; --accent-ink: #FFFFFF; --heart: #EF4D68;
+  --good: #19794B; --good-bg: #DDF4E6; --bad: #C2303D; --bad-bg: #FBE3E3; --warn: #A66A10;
+  --sheet: #BCE3DA; --pillow: #EAF8F4; --mon: #0D2229;
+  --dg-fill: #EEF8F5; --dg-line: #2E5560; --dg-soft: #CFE6E0; --blue: #2F6DB5; --red: #C93C50;
+  --head: "Fredoka", "Trebuchet MS", "Segoe UI", sans-serif; --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1D22; --ink: #E4F3EF; --muted: #9AB8B6; --card: #162B31; --line: #28454C; --chip: #1E3A41;
+    --accent: #37C5B1; --accent-ink: #052521; --heart: #FF6A82;
+    --good: #52D394; --good-bg: #13382A; --bad: #FF8088; --bad-bg: #46222A; --warn: #F2BC57;
+    --sheet: #1D4648; --pillow: #2A5C5C; --mon: #081519;
+    --dg-fill: #1B343B; --dg-line: #CFE6E0; --dg-soft: #2F5058; --blue: #6CA6E8; --red: #FF7C8C;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1D22; --ink: #E4F3EF; --muted: #9AB8B6; --card: #162B31; --line: #28454C; --chip: #1E3A41;
+  --accent: #37C5B1; --accent-ink: #052521; --heart: #FF6A82;
+  --good: #52D394; --good-bg: #13382A; --bad: #FF8088; --bad-bg: #46222A; --warn: #F2BC57;
+  --sheet: #1D4648; --pillow: #2A5C5C; --mon: #081519;
+  --dg-fill: #1B343B; --dg-line: #CFE6E0; --dg-soft: #2F5058; --blue: #6CA6E8; --red: #FF7C8C;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.4; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 10; background: var(--bg); }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, .spot:focus-visible .ring { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3, p, ul { margin: 0; }
+.wrap { max-width: 520px; margin: 0 auto; padding-block: 12px 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 10px; }
+
+.hud { display: grid; grid-template-columns: 1fr 1fr 1fr 46px; gap: 8px; }
+.stat { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 6px 8px 5px; text-align: center; min-width: 0; }
+.stat b { display: block; font: 700 1.35rem/1.05 var(--head); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.stat.pop b { animation: statpop .35s ease-out; }
+.mute { border-radius: 14px; border: 2px solid var(--line); background: var(--card); display: grid; place-items: center; padding: 0; }
+.mute svg { width: 22px; height: 22px; }
+.mute .off { display: none; }
+.mute[aria-pressed="true"] .off { display: inline; }
+.mute[aria-pressed="true"] .on { display: none; }
+
+/* Dub and his monitor */
+.mon { border-radius: 18px; background: var(--card); border: 2px solid var(--line); overflow: hidden; }
+.wrap.playing .mon { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 5; box-shadow: 0 10px 18px -10px rgba(0, 0, 0, .45); }
+.mon.quake { animation: quake .4s linear; }
+#monsvg { display: block; width: 100%; height: auto; max-height: 124px; }
+.m-screen { fill: var(--mon); stroke: #1E3A44; stroke-width: 2; }
+.m-ecg { fill: none; stroke: var(--ecg, #3BE38B); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.m-stat { font: 700 10px var(--body); letter-spacing: .14em; fill: var(--ecg, #3BE38B); }
+.m-bpm { font: 700 19px var(--head); fill: var(--ecg, #3BE38B); font-variant-numeric: tabular-nums; }
+.m-unit { font: 700 7.5px var(--body); letter-spacing: .12em; fill: #8FB3AD; }
+.m-pct { font: 700 10.5px var(--body); fill: var(--ecg, #3BE38B); font-variant-numeric: tabular-nums; }
+.m-cell { fill: #1C3640; }
+.m-cell.on { fill: var(--ecg, #3BE38B); }
+.m-hi { fill: var(--ecg, #3BE38B); transform-box: fill-box; transform-origin: center; animation: beat var(--bdur, 1s) ease-in-out infinite; }
+#ecgMove { animation: ecg var(--edur, 2s) linear infinite; }
+.mon.flat #ecgMove, .mon.flat .m-hi { animation: none; }
+.mon.flat .m-screen, .mon.crit .m-screen { animation: alarm .7s linear infinite; }
+.mon.flat .m-stat, .mon.crit .m-stat { animation: blink .7s steps(2, jump-none) infinite; }
+@keyframes ecg { to { transform: translateX(-240px); } }
+@keyframes alarm { 50% { stroke: #FF5C6C; } }
+@keyframes blink { 50% { opacity: .25; } }
+
+.dub { --dub: #EF4D68; }
+.d-body { fill: var(--dub); stroke: rgba(60, 10, 25, .55); stroke-width: 2; transition: fill .4s; }
+.d-shine { fill: #fff; opacity: .5; }
+.d-leg, .d-arm { fill: none; stroke: #5B2233; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.d-eye { fill: #2A0F18; } .d-glint { fill: #fff; }
+.d-line { fill: none; stroke: #2A0F18; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.d-mouth { fill: #7A1F33; }
+.d-band rect { fill: #F3D9B1; stroke: #B48A55; stroke-width: 1; }
+.d-crack { fill: none; stroke: #5B2233; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.d-sweat { fill: #7CC8F0; stroke: #4FA3CF; stroke-width: 1; }
+.dub [data-f], .dub .d-band, .dub .d-crack, .dub .d-sweat { display: none; }
+.dub.f-happy [data-f~="happy"], .dub.f-ok [data-f~="ok"], .dub.f-worry [data-f~="worry"], .dub.f-pain [data-f~="pain"], .dub.f-dizzy [data-f~="dizzy"], .dub.f-dead [data-f~="dead"] { display: inline; }
+.dub.band .d-band, .dub.crack .d-crack, .dub.sweat .d-sweat { display: inline; }
+.dub-in { transform-box: fill-box; transform-origin: center; animation: beat var(--bdur, 1s) ease-in-out infinite; }
+.dub.f-dead .dub-in { animation: none; transform: rotate(-14deg); }
+.dub.cheer .dub-in { animation: cheer .6s ease-out; }
+.dub.shake .dub-in { animation: dshake .26s linear infinite; }
+@keyframes beat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.08); } 24% { transform: scale(1); } 36% { transform: scale(1.05); } 48% { transform: scale(1); } }
+@keyframes cheer { 30% { transform: translateY(-9px) scale(1.12); } 60% { transform: translateY(0) scale(.95, 1.05); } 100% { transform: none; } }
+@keyframes dshake { 0%, 100% { transform: translateX(-2px) rotate(-3deg); } 50% { transform: translateX(2px) rotate(3deg); } }
+@keyframes quake { 20% { transform: translate(-5px, 2px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-4px, -2px); } 80% { transform: translate(3px, 2px); } }
+@keyframes statpop { 40% { transform: scale(1.25); } }
+
+.card { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+h1 { font: 700 2.1rem/1.05 var(--head); text-wrap: balance; }
+h2 { font: 700 1.3rem/1.2 var(--head); text-wrap: balance; }
+.lead { color: var(--muted); font-weight: 700; }
+.rules { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.rules li { padding-left: 14px; position: relative; }
+.rules li::before { content: ""; position: absolute; left: 0; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--heart); }
+.lab { font-size: 11.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.meta { font-size: 13.5px; color: var(--muted); font-weight: 700; }
+.note { font-size: 13px; color: var(--muted); border: 2px dashed var(--line); border-radius: 12px; padding: 9px 11px; }
+.go { background: var(--accent); color: var(--accent-ink); font: 700 1.2rem/1 var(--head); border: 0; border-radius: 14px; padding: 15px; box-shadow: 0 4px 0 rgba(0, 0, 0, .2); }
+.go:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, .2); }
+.ghost { background: transparent; border: 2px solid var(--line); border-radius: 14px; padding: 12px; font-weight: 700; }
+.systems { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.sys { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.sys .sn { font-size: 13.5px; font-weight: 700; line-height: 1.2; }
+.sys .sl { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+.bar { height: 6px; background: var(--chip); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--good); border-radius: 99px; }
+.chip { background: var(--chip); border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
+.chip.hot { background: var(--accent); color: var(--accent-ink); }
+
+/* Body map */
+.boardcard { padding: 12px; gap: 8px; }
+.btop { display: flex; align-items: center; gap: 8px; }
+.btop div { min-width: 0; margin-right: auto; }
+.btop h2 { font-size: 1.15rem; }
+.mapwrap.quake { animation: quake .4s linear; }
+#map { display: block; width: 100%; height: auto; max-height: max(360px, calc(100vh - 345px)); }
+.b-sheet { fill: var(--sheet); } .b-pillow { fill: var(--pillow); }
+.b-skin { fill: var(--skin, #E0A77E); } .b-limb { stroke: var(--skin, #E0A77E); stroke-width: 34; stroke-linecap: round; fill: none; } .b-leg { stroke: var(--skin, #E0A77E); stroke-width: 42; stroke-linecap: round; fill: none; }
+.b-gown { fill: var(--gown, #3FB8A6); } .b-window { fill: rgba(255, 255, 255, .34); stroke: rgba(255, 255, 255, .75); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.b-face { fill: none; stroke: rgba(0, 0, 0, .55); stroke-width: 2.2; stroke-linecap: round; } .b-cheek { fill: #E9717D; opacity: .35; }
+.b-lab { font: 700 8px var(--body); letter-spacing: .12em; fill: var(--muted); }
+.b-tray { fill: #AEBDC4; } .b-tray2 { fill: #DCE5E9; }
+.w { fill: #fff; stroke: rgba(0, 0, 0, .18); stroke-width: 1.5; }
+.o-brain { fill: #F2A3B3; stroke: #B85C73; stroke-width: 1.5; } .o-brainl { fill: none; stroke: #B85C73; stroke-width: 1.4; stroke-linecap: round; }
+.o-ear { fill: none; stroke: #2C7FA8; stroke-width: 2.6; stroke-linecap: round; }
+.o-tooth { fill: #fff; stroke: rgba(0, 0, 0, .55); stroke-width: 1.6; stroke-linejoin: round; } .o-toothl { fill: none; stroke: rgba(0, 0, 0, .45); stroke-width: 1.2; }
+.o-pipe { fill: none; stroke: #9CC3D6; stroke-width: 7; stroke-linecap: round; }
+.o-lung { fill: #F4A9B4; stroke: #C2637A; stroke-width: 1.5; }
+.o-heart { fill: #E8384F; stroke: #9E1F33; stroke-width: 1.5; }
+.o-liver { fill: #A8523F; stroke: #6F2E22; stroke-width: 1.5; }
+.o-stomach { fill: #F2B48A; stroke: #B9744A; stroke-width: 1.5; }
+.o-panc { fill: #F0CF62; stroke: #A98A1F; stroke-width: 1.5; }
+.o-kid { fill: #8D4A63; stroke: #5B2A3E; stroke-width: 1.5; }
+.o-colon { fill: none; stroke: #E58C7A; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; } .o-small { fill: none; stroke: #F3B7A4; stroke-width: 6; stroke-linecap: round; }
+.o-drop { fill: #D7263D; stroke: #8E1626; stroke-width: 1.5; }
+.o-mole { fill: #5E3620; }
+.o-bone { fill: #FBF7EC; stroke: #8C8371; stroke-width: 1.5; } .o-bonef { fill: #FBF7EC; }
+.o-kit { fill: #1E9E57; stroke: #0F6B38; stroke-width: 1.5; } .o-kith { fill: none; stroke: #0F6B38; stroke-width: 3; } .o-cross { fill: #fff; }
+.org.lo { opacity: .34; }
+.spot { cursor: pointer; outline: none; }
+.spot .hit { fill: transparent; }
+.spot .ring { fill: none; stroke: var(--accent); stroke-width: 3.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.spot.on .ring { opacity: 1; animation: ring 1.5s ease-in-out infinite; }
+.spot .ache, .spot .ok { display: none; }
+.spot.on .ache { display: inline; }
+.spot.done .ok { display: inline; animation: okpop .4s ease-out; transform-box: fill-box; transform-origin: center; }
+.spot.off, .spot.done { pointer-events: none; }
+.spot.zap .ring { stroke: var(--bad); stroke-width: 6; animation: blink .18s linear 4; }
+.ache { fill: var(--heart); stroke: #fff; stroke-width: 1.4; stroke-linejoin: round; }
+.ok circle { fill: #1E9E57; stroke: #fff; stroke-width: 2; } .ok path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.hiring { fill: none; stroke: var(--heart); stroke-width: 4; }
+@keyframes ring { 50% { transform: scale(1.16); opacity: .5; } }
+@keyframes okpop { 0% { transform: scale(0); } 70% { transform: scale(1.3); } }
+
+/* Question */
+.qtop { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.qn { font-size: 12.5px; color: var(--muted); font-weight: 700; margin-right: auto; }
+.hint { border: 2px solid var(--line); background: var(--bg); border-radius: 99px; padding: 5px 11px; font-size: 13px; font-weight: 700; }
+.hint:disabled { opacity: .4; cursor: default; }
+.clock { height: 8px; background: var(--chip); border-radius: 99px; overflow: hidden; }
+.clock i { display: block; height: 100%; background: var(--good); transform-origin: left center; }
+.q { font: 600 1.2rem/1.28 var(--head); }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opts.long { grid-template-columns: 1fr; }
+.opt { display: flex; gap: 9px; align-items: center; text-align: left; min-width: 0; min-height: 52px; padding: 9px 11px; background: var(--bg); border: 2px solid var(--line); border-radius: 14px; font-weight: 700; font-size: 15px; line-height: 1.25; }
+.opt .k { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--chip); display: grid; place-items: center; font: 700 12.5px/1 var(--head); }
+.opt span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.opt:disabled { cursor: default; color: var(--ink); }
+.opt.right { border-color: var(--good); background: var(--good-bg); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+.opt.cut { opacity: .28; text-decoration: line-through; }
+.fb { border-top: 2px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 9px; }
+.fb h3 { font: 700 1.35rem/1.1 var(--head); }
+.fb.good h3 { color: var(--good); } .fb.bad h3 { color: var(--bad); }
+.fb p { font-size: 15px; }
+.fb p b { display: block; }
+.fb .extra { font-weight: 700; color: var(--muted); font-size: 13.5px; }
+.cap { font-size: 13px; color: var(--muted); font-weight: 700; }
+
+/* Pictures in the explanations */
+.pic .dg { display: block; width: 100%; height: auto; background: var(--dg-fill); border: 2px solid var(--line); border-radius: 12px; }
+.dg .l { fill: none; stroke: var(--dg-line); stroke-width: 1.5; }
+.dg .l1 { stroke: var(--dg-line); stroke-width: 1; }
+.dg .s { fill: var(--dg-soft); }
+.dg text { font: 700 10px var(--body); fill: var(--dg-line); }
+.dg .t2 { font-size: 9px; fill: var(--muted); }
+.dg .z-good { fill: var(--good); } .dg .z-warn { fill: var(--warn); } .dg .z-bad { fill: var(--bad); }
+.dg .zt-good { fill: var(--good); } .dg .zt-warn { fill: var(--warn); } .dg .zt-bad { fill: var(--bad); }
+.dg .hb { fill: #2F6DB5; } .dg .hr { fill: #C93C50; }
+.dg .tw { fill: #fff; font-size: 9.5px; } .dg .tw2 { fill: #fff; font-size: 8px; opacity: .85; }
+.dg .ab { fill: none; stroke: var(--blue); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } .dg .ar { fill: none; stroke: var(--red); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.dg .tb { fill: var(--blue); font-size: 9px; } .dg .tr { fill: var(--red); font-size: 9px; }
+.dg .pl-v { fill: #4CAF6A; } .dg .pl-g { fill: #D9A441; } .dg .pl-p { fill: #C96B4A; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; }
+.tile { background: var(--chip); border-radius: 12px; padding: 8px 6px; text-align: center; min-width: 0; }
+.tile b { display: block; font: 700 1.5rem/1.1 var(--head); color: var(--accent); }
+.tile span { display: block; font-size: 12.5px; line-height: 1.25; font-weight: 700; }
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 2px; }
+.flow span { background: var(--chip); border-radius: 10px; padding: 6px 9px; font-size: 13px; font-weight: 700; }
+.flow svg { width: 14px; height: 14px; flex: none; color: var(--muted); }
+.where { display: flex; align-items: center; gap: 12px; background: var(--dg-fill); border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px 8px 8px; }
+.where svg { width: 104px; height: 128px; flex: none; border-radius: 10px; }
+.where p { font-size: 14px; font-weight: 700; }
+
+/* Discharge and game over */
+.big { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.big div { background: var(--bg); border: 2px solid var(--line); border-radius: 14px; padding: 8px; text-align: center; }
+.big b { display: block; font: 700 1.9rem/1.05 var(--head); font-variant-numeric: tabular-nums; }
+.big span { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.review { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; }
+.review li { padding: 8px 10px; background: var(--bg); border: 2px solid var(--line); border-radius: 12px; }
+.review b { display: block; color: var(--good); }
+#scene { display: block; width: 100%; height: auto; border-radius: 14px; }
+.g-body { fill: #fff; opacity: .9; } .g-halo { fill: none; stroke: #FFE169; stroke-width: 3; } .g-eye { fill: none; stroke: #5B6B73; stroke-width: 2; stroke-linecap: round; }
+.ghostfx { animation: rise 2.8s ease-in infinite; opacity: 0; }
+.s-clear { font: 700 22px var(--head); fill: #FFE169; opacity: 0; }
+.s-flash { fill: #fff; opacity: 0; pointer-events: none; }
+#scene.shock .ghostfx { display: none; }
+#scene.shock .s-clear { opacity: 1; }
+#scene.shock .s-flash { animation: flash .5s ease-out; }
+@keyframes rise { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .55; } 100% { transform: translateY(-58px); opacity: 0; } }
+@keyframes flash { 0% { opacity: .9; } 100% { opacity: 0; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  #ecgMove, .dub-in, .m-hi, .spot.on .ring, .ghostfx, .mon.quake, .mapwrap.quake, .stat.pop b, .mon.flat .m-screen, .mon.crit .m-screen { animation: none !important; }
+  .ghostfx { opacity: .45; transform: translateY(-34px); }
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="hud">
+    <div class="stat" id="sScore"><b id="score">0</b><span>Score</span></div>
+    <div class="stat"><b id="best">0</b><span>Best</span></div>
+    <div class="stat" id="sPat"><b id="pnum">1</b><span>Patient</span></div>
+    <button class="mute" id="mute" type="button" aria-pressed="false" aria-label="Sound off">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg>
+    </button>
+  </div>
+
+  <div class="mon" id="mon">
+    <svg id="monsvg" viewBox="0 0 360 104" role="img" aria-label="Dub the heart and his heart monitor">
+      <defs><clipPath id="mclip"><rect x="102" y="30" width="246" height="44"/></clipPath></defs>
+      <g transform="translate(48 56)"><g class="dub f-happy" id="dubA"></g></g>
+      <rect class="m-screen" x="96" y="6" width="258" height="92" rx="14"/>
+      <text class="m-stat" id="mstat" x="108" y="24">STEADY</text>
+      <g transform="translate(288 18) scale(.2)"><path class="m-hi" id="mheart" d=""/></g>
+      <text class="m-bpm" id="bpm" x="324" y="26" text-anchor="end">72</text>
+      <text class="m-unit" x="346" y="26" text-anchor="end">BPM</text>
+      <g clip-path="url(#mclip)"><g transform="translate(102 9)"><g id="ecgMove"><path id="ecg" class="m-ecg" d=""/></g></g></g>
+      <text class="m-unit" x="108" y="90">CHARGE</text>
+      <g id="cells"><rect class="m-cell" x="152" y="82" width="28" height="9" rx="3"/><rect class="m-cell" x="184" y="82" width="28" height="9" rx="3"/><rect class="m-cell" x="216" y="82" width="28" height="9" rx="3"/><rect class="m-cell" x="248" y="82" width="28" height="9" rx="3"/><rect class="m-cell" x="280" y="82" width="28" height="9" rx="3"/></g>
+      <text class="m-pct" id="pct" x="346" y="91" text-anchor="end">100%</text>
+    </svg>
+  </div>
+  <p class="sr" id="live" aria-live="polite"></p>
+
+  <section class="card" id="home">
+    <h1>Scrub In</h1>
+    <p class="lead">A body quiz on the operating table. Tap a glowing spot and answer to treat it. A wrong answer gives Dub, the patient's heart, a heartache. Five heartaches and he flatlines.</p>
+    <button class="go" id="start" type="button">Start your shift</button>
+    <p class="meta" id="dayline"></p>
+    <div class="lab">How it works</div>
+    <ul class="rules">
+      <li><b>Treat every glowing spot</b> to send the patient home. The next patient rolls in with more to fix.</li>
+      <li><b>Watch the monitor.</b> Each wrong answer drains 20 percent of Dub's charge. At zero the line goes flat.</li>
+      <li><b>Steady hands:</b> three right in a row multiplies your points, up to x5.</li>
+      <li><b>Healing:</b> every patient you send home gives Dub back 20 percent.</li>
+      <li><b>Second opinion:</b> removes two wrong answers. You earn one with each patient you send home.</li>
+      <li><b>Speed bonus:</b> fast answers score more. There is no penalty for taking your time.</li>
+    </ul>
+    <div class="lab">What you have learned</div>
+    <div class="systems" id="systems"></div>
+    <p class="note">This game teaches general health facts. It is not medical advice. For your own health, talk to a doctor, nurse or pharmacist. In an emergency, call 911.</p>
+  </section>
+
+  <section class="card boardcard" id="board" hidden>
+    <div class="btop"><div><h2 id="pname"></h2><p class="meta" id="pleft"></p></div><span class="chip" id="mult1" hidden></span></div>
+    <div class="mapwrap" id="mapwrap"><svg id="map" viewBox="0 0 360 486" role="group" aria-label="Body map of the patient"></svg></div>
+    <p class="meta">Tap a glowing spot. The patient faces you, so their right side is on your left.</p>
+  </section>
+
+  <section class="card" id="play" hidden>
+    <div class="qtop"><span class="chip" id="qcat"></span><span class="qn" id="qn"></span><span class="chip hot" id="mult2" hidden></span><button class="hint" id="hint" type="button">Second opinion</button></div>
+    <div class="clock" id="clockWrap" title="Speed bonus"><i id="clock"></i></div>
+    <h2 class="q" id="qtext" aria-live="polite"></h2>
+    <div class="opts" id="opts">
+      <button class="opt" id="o0" type="button"><span class="k">A</span><span></span></button>
+      <button class="opt" id="o1" type="button"><span class="k">B</span><span></span></button>
+      <button class="opt" id="o2" type="button"><span class="k">C</span><span></span></button>
+      <button class="opt" id="o3" type="button"><span class="k">D</span><span></span></button>
+    </div>
+    <div class="fb" id="fb" hidden aria-live="polite">
+      <h3 id="fbHead"></h3>
+      <p class="extra" id="fbNotes"></p>
+      <p id="fbPick"></p>
+      <p id="fbAns"></p>
+      <div class="pic" id="fbPic"></div>
+      <p class="cap" id="fbCap"></p>
+      <button class="go" id="next" type="button">Next</button>
+    </div>
+  </section>
+
+  <section class="card" id="disc" hidden>
+    <h2 id="dcHead"></h2>
+    <p class="lead" id="dcSub"></p>
+    <div class="chips" id="dcList"></div>
+    <button class="go" id="nextPat" type="button">Next patient</button>
+  </section>
+
+  <section class="card" id="over" hidden>
+    <svg id="scene" viewBox="0 0 320 132" role="img" aria-label="Dub has flatlined">
+      <rect class="m-screen" x="2" y="2" width="316" height="128" rx="14"/>
+      <g transform="translate(0 62)"><path id="flat" class="m-ecg" d="M0 46H320"/></g>
+      <g transform="translate(160 66)"><g class="ghostfx"><ellipse class="g-halo" cx="0" cy="-40" rx="15" ry="4.5"/><path class="g-body" id="gbody" d=""/><path class="g-eye" d="M-13 -11q4 4 8 0M5 -11q4 4 8 0"/></g></g>
+      <g transform="translate(160 84) scale(1.2)"><g class="dub f-dead" id="dubB"></g></g>
+      <text class="s-clear" x="160" y="30" text-anchor="middle">CLEAR!</text>
+      <rect class="s-flash" x="2" y="2" width="316" height="128" rx="14"/>
+    </svg>
+    <h2 id="ovHead"></h2>
+    <p class="lead" id="ovSub"></p>
+    <div class="big"><div><b id="ovScore">0</b><span>Score</span></div><div><b id="ovBest">0</b><span>Best</span></div></div>
+    <div class="chips" id="ovStats"></div>
+    <button class="go" id="again" type="button">Shock him back</button>
+    <p class="note"><b>In real life:</b> if someone collapses and is not breathing normally, call 911, push hard and fast on the centre of the chest, and use an AED as soon as one arrives.</p>
+    <div id="ovRevWrap"><div class="lab">Worth another look</div><ul class="review" id="ovRev"></ul></div>
+    <button class="ghost" id="toHome" type="button">Home</button>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var NS = "http://www.w3.org/2000/svg";
+  var calm = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function pick(a) { return a[ri(0, a.length - 1)]; }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = ri(0, i), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); }
+  function tween(ms, step, done) {
+    if (calm) { step(1); if (done) done(); return; }
+    var t0 = performance.now();
+    (function f(now) { var t = Math.max(0, Math.min(1, (now - t0) / ms)); step(t); if (t < 1) requestAnimationFrame(f); else if (done) done(); })(t0);
+  }
+
+  /* ---------- Body systems and questions ---------- */
+  var CATS = [
+    ["brain", "Brain", "The brain sits inside the skull. It uses about a fifth of the body's energy."],
+    ["eyes", "Eyes and ears", "The eyes and ears send their signals straight to the brain."],
+    ["teeth", "Teeth and gums", "Teeth and gums are the first step in digestion."],
+    ["lungs", "Lungs", "The lungs fill most of the chest, one on each side of the heart."],
+    ["heart", "Heart", "The heart sits in the middle of the chest, tilted a little to the left."],
+    ["liver", "Liver", "The liver sits on the right side, under the ribs. The patient faces you, so that is on your left."],
+    ["stomach", "Stomach", "The stomach sits on the upper left, under the ribs."],
+    ["panc", "Pancreas and hormones", "The pancreas lies behind the stomach."],
+    ["kid", "Kidneys", "The kidneys sit toward the back, just under the ribs, one on each side."],
+    ["gut", "Gut", "The intestines fill the lower belly. The appendix is on the lower right."],
+    ["blood", "Blood and immune system", "Blood reaches every part of the body. A blood test usually uses a vein in the arm."],
+    ["skin", "Skin", "Skin covers the whole body. It is the largest organ."],
+    ["bone", "Bones and muscles", "The knee is the largest joint in the body."],
+    ["aid", "First aid kit", ""]
+  ];
+  var SPOT = {
+    brain: [180, 38, "96 0 168 136"], eyes: [231, 68, "96 0 168 136"], teeth: [180, 90, "96 0 168 136"],
+    lungs: [134, 184, "84 116 192 258"], heart: [192, 198, "84 116 192 258"], liver: [148, 254, "84 116 192 258"], stomach: [224, 256, "84 116 192 258"],
+    panc: [186, 294, "84 116 192 258"], kid: [120, 303, "84 116 192 258"], gut: [180, 338, "84 116 192 258"],
+    blood: [78, 222, "24 120 184 248"], skin: [282, 222, "152 120 184 248"], bone: [143, 434, "60 336 220 150"], aid: [300, 438, ""]
+  };
+  var CNAME = {}, CWHERE = {}, ORDER = [];
+  CATS.forEach(function (c) { CNAME[c[0]] = c[1]; CWHERE[c[0]] = c[2]; ORDER.push(c[0]); });
+  var QS = [];
+  function Q(c, d, q, a, w, e, x) { x = x || {}; QS.push({ id: hash(c + q + a), c: c, d: d, q: q, a: a, w: w, n: x.n || null, e: e, p: x.p || null }); }
+  // HEART
+  Q("heart", 1, "What is the heart's main job?", "Pumping blood around the body", ["Cleaning waste from the blood", "Making new blood cells", "Storing oxygen for later"], "Your heart is a muscle about the size of your fist. It beats around 100,000 times a day to push blood to every part of you.", { n: ["The kidneys and liver do the cleaning.", "Bone marrow makes blood cells.", "The body cannot store much oxygen. That is why the heart never rests."] });
+  Q("heart", 1, "How many chambers does the human heart have?", "Four", ["Two", "Three", "Six"], "Two upper chambers collect blood. Two lower chambers pump it out. The right side sends blood to the lungs and the left side sends it to the body.", { p: { t: "heart" } });
+  Q("heart", 1, "What is a normal resting heart rate for most adults?", "60 to 100 beats a minute", ["20 to 40 beats a minute", "120 to 160 beats a minute", "Over 200 beats a minute"], "Count your pulse for 30 seconds and double it. Very fit people can sit below 60. A resting rate that stays above 100 is worth a check up.", { p: { t: "scale", k: "hr" } });
+  Q("heart", 1, "Which of these is a classic sign of a heart attack?", "Pressure or tightness in the chest", ["A sudden itchy rash", "Ringing in one ear", "A sharp pain in the big toe"], "Other signs are pain in the arm, jaw, neck or back, sweating, nausea, short breath and feeling light headed. Call 911. Do not drive yourself.", { n: ["A rash is more often an allergy.", "", "That is more typical of gout."] });
+  Q("heart", 1, "A blood pressure reading has two numbers, like 120 over 80. What does the top number measure?", "The pressure when the heart squeezes", ["The pressure when the heart rests", "How fast the heart beats", "How much oxygen is in the blood"], "The top number is the push on your artery walls with each beat. The bottom number is the pressure between beats, when the heart relaxes.", { n: ["That is the bottom number.", "That is your heart rate, or pulse.", "A finger clip called an oximeter measures that."], p: { t: "scale", k: "bp" } });
+  Q("heart", 2, "In Canada's 2025 guideline, blood pressure at or above what level counts as high?", "130 over 80", ["100 over 60", "110 over 70", "200 over 120"], "Hypertension Canada set the line at 130 over 80 in 2025. Readings are best taken seated and rested, and on more than one day.", { n: ["That is on the low side of normal.", "That is a healthy reading.", "That is far above the line and can be an emergency."], p: { t: "scale", k: "bp" } });
+  Q("heart", 2, "Why is high blood pressure called a silent killer?", "It usually causes no symptoms", ["It only happens during sleep", "It makes the heartbeat too quiet to hear", "It only affects people who rarely talk"], "Most people feel fine while high pressure slowly damages the heart, brain, kidneys and eyes. The only way to know your pressure is to measure it.");
+  Q("heart", 2, "What causes most heart attacks?", "A clot blocks an artery that feeds the heart", ["The heart's electrical signal suddenly stops", "A heart valve falls off", "The lungs press on the heart"], "Fatty plaque builds up inside the heart's own arteries. If a plaque cracks, a clot forms and blocks the flow. The muscle past the block starts to die, so every minute counts.", { n: ["That describes cardiac arrest, which is an electrical problem.", "", ""] });
+  Q("heart", 2, "Someone collapses, does not respond and is not breathing normally. You have called 911. What now?", "Push hard and fast on the centre of the chest", ["Give them sips of water", "Wait quietly for them to wake up", "Raise their legs and fan them"], "This is cardiac arrest. Start CPR at once and send someone for an AED. Push about 100 to 120 times a minute. Any CPR is better than none.", { p: { t: "tiles", k: "cpr" } });
+  Q("heart", 2, "What does an AED do?", "Gives a shock that can restore a normal heart rhythm", ["Pumps air into the lungs", "Measures blood sugar", "Cools the body down"], "AED stands for automated external defibrillator. It talks you through each step and only shocks if a shock is needed. You do not need training to use one.");
+  Q("heart", 2, "Which type of cholesterol is often called the bad one?", "LDL", ["HDL", "DNA", "ATP"], "LDL carries cholesterol into artery walls, where it can build plaque. HDL helps carry it away. A simple blood test measures both.", { n: ["HDL is the helpful one. Think H for healthy.", "DNA is your genetic code.", "ATP is the energy molecule inside cells."] });
+  Q("heart", 2, "What is the difference between arteries and veins?", "Arteries carry blood away from the heart and veins bring it back", ["Arteries are in the arms and veins are in the legs", "Arteries carry air and veins carry blood", "Arteries are found only near the heart"], "Arteries have thick, stretchy walls to handle each push from the heart. That push is the pulse you feel at your wrist. Veins have small valves that stop blood sliding backward.");
+  Q("heart", 2, "How much moderate to vigorous activity should adults get each week?", "At least 150 minutes", ["At least 15 minutes", "At least 45 minutes", "At least 900 minutes"], "That is about 30 minutes on five days. Brisk walking counts. Canada's guidelines add muscle strengthening on at least two days a week.", { p: { t: "tiles", k: "move" } });
+  Q("heart", 3, "What sets the pace of a normal heartbeat?", "A natural pacemaker in the heart called the SA node", ["A signal from the lungs with every breath", "The stomach, each time it empties", "The kidneys, as they filter blood"], "A small cluster of cells in the upper right chamber fires about once a second. The signal spreads through the heart and the muscle squeezes. An ECG records these signals.");
+  Q("heart", 3, "The lub dub sound of a heartbeat comes from what?", "Heart valves snapping shut", ["Blood hitting the ribs", "The lungs filling with air", "Heart muscle rubbing on bone"], "Lub is the valves between the upper and lower chambers closing. Dub is the valves at the exits closing. Extra whooshing sounds are called murmurs.", { p: { t: "heart" } });
+  Q("heart", 3, "About how much blood does an adult body hold?", "About 5 litres", ["About half a litre", "About 20 litres", "About 50 litres"], "At rest, the heart pumps roughly that whole amount every minute. A blood donation takes a little under half a litre.");
+
+  // BRAIN
+  Q("brain", 1, "The word FAST helps you spot which emergency?", "A stroke", ["A heart attack", "An asthma attack", "A broken bone"], "F is face. Is it drooping? A is arms. Can you raise both? S is speech. Is it slurred or jumbled? T is time to call 911 right away.", { p: { t: "tiles", k: "fast" } });
+  Q("brain", 1, "How many hours of sleep do most adults need each night?", "7 to 9", ["3 to 4", "5 to 6", "11 to 12"], "During sleep the brain clears waste and locks in memories. Too little sleep over time raises the risk of heart disease, diabetes and low mood.", { p: { t: "scale", k: "sleep" } });
+  Q("brain", 1, "Which of these headaches needs emergency care?", "A sudden, severe headache, the worst of your life", ["A mild headache after skipping lunch", "A headache that fades with water and rest", "A dull ache after a long day of screens"], "A thunderclap headache can mean bleeding in the brain. Also get urgent help for a headache with fever and a stiff neck, confusion, weakness or loss of vision.");
+  Q("brain", 2, "What is a stroke?", "Blood flow to part of the brain is cut off", ["The heart suddenly stops beating", "A seizure caused by a high fever", "A very bad tension headache"], "Most strokes come from a clot that blocks an artery in the brain. Some come from a burst blood vessel. Brain cells start dying within minutes, so fast treatment saves brain.", { n: ["That is cardiac arrest.", "", ""], p: { t: "tiles", k: "fast" } });
+  Q("brain", 2, "After a concussion, what is the usual first step?", "Rest for a day or two, then return to activity step by step", ["Go straight back into the game", "Stay in a dark room for a month", "Take a sleeping pill and sleep it off"], "A concussion is a brain injury, even with no blackout. Canadian guidance is 24 to 48 hours of rest, then a gradual return. A second hit before healing is dangerous.", { n: ["Playing on risks a much worse injury.", "Long, strict rest is no longer advised and can slow recovery.", ""] });
+  Q("brain", 2, "How do nerve cells send messages?", "With electrical and chemical signals", ["Through tiny tubes of blood", "With sound waves", "By changes in air pressure"], "A signal runs along a nerve cell as electricity. At the gap to the next cell it crosses as a chemical. Your brain has about 86 billion of these cells.");
+  Q("brain", 2, "Which part of the brain runs breathing and heartbeat without you thinking?", "The brainstem", ["The cerebellum", "The frontal lobe", "The outer cortex"], "The brainstem sits at the base of the brain and joins it to the spinal cord. It runs the basics that keep you alive, even in deep sleep.", { n: ["The cerebellum handles balance and smooth movement.", "The frontal lobe handles planning and self control.", "The cortex handles thinking, senses and voluntary movement."] });
+  Q("brain", 2, "Depression is best described as what?", "A common medical illness that can be treated", ["A sign of weak character", "Something people can always snap out of", "A normal part of growing older"], "Depression changes mood, sleep, energy and thinking for weeks at a time. Talk therapy, medicine, or both can help. A family doctor is a good first step.");
+  Q("brain", 2, "In Canada, which number can you call or text at any hour in a suicide crisis?", "988", ["811", "311", "411"], "988 is Canada's Suicide Crisis Helpline. It is free and open 24 hours a day, by call or text. If someone is in immediate danger, call 911.", { n: ["811 is Health Link in Alberta, for health advice from a nurse.", "311 is for city services.", "411 is directory assistance."] });
+  Q("brain", 3, "The left side of the brain mostly controls which side of the body?", "The right side", ["The left side", "Both sides equally", "Only the legs"], "Most nerve pathways cross over in the brainstem. That is why a stroke on the left side of the brain often weakens the right arm and leg.");
+  Q("brain", 3, "Which habit helps protect the brain as you age?", "Regular physical activity", ["Sleeping less to get more done", "Avoiding other people", "Skipping blood pressure checks"], "What is good for the heart is good for the brain. Activity, good sleep, healthy blood pressure, hearing care and staying social are all linked to a lower risk of dementia.");
+  Q("brain", 3, "What is the spinal cord's main job?", "Carrying messages between the brain and the body", ["Holding the body upright", "Making blood cells", "Storing memories"], "The spinal cord is a thick bundle of nerves inside the backbone. It also runs reflexes, like pulling your hand off a hot stove before you feel the pain.", { n: ["The bones of the spine do that. The cord runs inside them.", "Bone marrow makes blood cells.", ""] });
+
+  // LUNGS
+  Q("lungs", 1, "What is the main job of the lungs?", "Bringing in oxygen and removing carbon dioxide", ["Pumping blood around the body", "Digesting food", "Filtering blood to make urine"], "Air travels down the windpipe into millions of tiny air sacs. Oxygen passes into the blood there. Carbon dioxide passes out and you breathe it away.", { n: ["That is the heart.", "That is the stomach and gut.", "That is the kidneys."], p: { t: "flow", k: "air" } });
+  Q("lungs", 1, "What is the single best thing a smoker can do for their lungs?", "Quit smoking", ["Switch to light cigarettes", "Smoke only outdoors", "Take extra vitamin C"], "Quitting helps at any age. Breathing gets easier within weeks. Over the years, the risk of lung cancer, heart attack and stroke keeps dropping.", { n: ["Light cigarettes are not safer.", "The smoke still reaches your lungs.", "No vitamin undoes smoke damage."] });
+  Q("lungs", 1, "A healthy oxygen level on a finger monitor is usually in what range?", "95 to 100 percent", ["50 to 60 percent", "70 to 80 percent", "Exactly 120 percent"], "A pulse oximeter shines light through your finger to estimate how much oxygen your blood carries. A low reading with trouble breathing needs urgent care.", { p: { t: "scale", k: "spo2" } });
+  Q("lungs", 2, "Where does oxygen actually pass into the blood?", "In tiny air sacs called alveoli", ["In the windpipe", "In the nose", "In the diaphragm"], "You have hundreds of millions of alveoli. Their walls are so thin that gas passes straight through into the blood vessels wrapped around them.", { p: { t: "flow", k: "air" } });
+  Q("lungs", 2, "Which muscle does most of the work of breathing?", "The diaphragm", ["The biceps", "The heart", "The tongue"], "The diaphragm is a dome of muscle under the lungs. When it pulls down, the chest gets bigger and air flows in. Hiccups are sudden twitches of this muscle.");
+  Q("lungs", 2, "In asthma, what happens to the airways?", "They swell and tighten", ["They fill with blood", "They stretch too wide", "They harden into bone"], "Triggers like smoke, cold air, pollen or a virus set off swelling and tightening, so air is hard to move. A reliever inhaler opens the airways fast. A controller inhaler calms the swelling over time.");
+  Q("lungs", 2, "When is a reliever inhaler, often the blue one, meant to be used?", "For quick relief when symptoms start", ["Once a day to prevent swelling", "Only at bedtime", "Only after meals"], "Relievers open the airways within minutes. Needing one often is a sign that asthma is not well controlled, so tell your doctor.", { n: ["That is how a controller inhaler is used.", "", ""] });
+  Q("lungs", 2, "Is vaping harmless to the lungs?", "No. It carries real risks", ["Yes. It is only water vapour", "Yes. It makes the lungs stronger", "Yes. It is advised for non smokers"], "Vape aerosol is not water vapour. It carries nicotine, flavour chemicals and tiny particles deep into the lungs. Nicotine is addictive.");
+  Q("lungs", 2, "What is pneumonia?", "An infection that inflames the air sacs in the lungs", ["A cracked rib", "A blood clot in the leg", "An allergy to pollen"], "The air sacs fill with fluid or pus, so less oxygen gets through. Signs include cough, fever and trouble breathing. Vaccines prevent some types.");
+  Q("lungs", 3, "Why does your breathing speed up during exercise?", "Muscles make more carbon dioxide and need more oxygen", ["The lungs shrink as you move", "The heart stops pumping for a moment", "The air around you gets thinner"], "Your brainstem tracks carbon dioxide in the blood. When it rises, the brain tells you to breathe faster and deeper. Rising carbon dioxide, more than low oxygen, is what makes you feel out of breath.");
+  Q("lungs", 3, "A normal breathing rate for an adult at rest is about what?", "12 to 20 breaths a minute", ["2 to 4 breaths a minute", "40 to 50 breaths a minute", "60 to 100 breaths a minute"], "Count the breaths for one full minute while the person rests. A rate that stays well above 20 at rest can be an early sign of illness.", { n: ["", "", "That is the normal range for heart rate."] });
+  Q("lungs", 3, "COPD is long term lung damage. What is its main cause?", "Years of smoking", ["Too much exercise", "Cold weather", "Spicy food"], "COPD makes it hard to breathe out. The damage cannot be undone, but quitting smoking slows it down and inhalers ease the symptoms.");
+
+  // LIVER
+  Q("liver", 1, "Where is your liver?", "Upper right belly, under the ribs", ["Lower left belly", "Right behind the belly button", "In the chest, beside the heart"], "The liver is the largest organ inside the body. It weighs about a kilogram and a half and sits under your right ribs.", { p: { t: "where" } });
+  Q("liver", 1, "Which of these is a main job of the liver?", "Clearing toxins and drugs from the blood", ["Pumping blood", "Making urine", "Sensing light"], "Blood from the gut passes through the liver first. The liver breaks down alcohol, medicines and waste. It also stores energy and makes proteins that help blood clot.");
+  Q("liver", 2, "Bile is made by the liver. What does it help you digest?", "Fats", ["Sugar", "Water", "Fibre"], "Bile works like dish soap. It breaks fat into tiny drops so enzymes can get at it. The gallbladder stores bile and squeezes it out after a meal.");
+  Q("liver", 2, "What is the most acetaminophen a healthy adult should take in one day?", "4,000 mg", ["400 mg", "10,000 mg", "There is no limit"], "Health Canada's limit is 4,000 mg in 24 hours from all sources. That is eight extra strength pills. More can cause liver failure, so always follow the label.", { n: ["That is less than one extra strength pill.", "That is a dangerous overdose.", "There is a firm limit, and going over it can be deadly."] });
+  Q("liver", 2, "Why check the label of a cold and flu medicine before adding a pain pill?", "It may already contain acetaminophen", ["Cold medicine cancels out pain pills", "It always contains alcohol", "Labels are only meant for pharmacists"], "Doubling up by accident is a common cause of overdose. In Canada, acetaminophen overdose is a leading cause of sudden liver failure. A pharmacist can check for you.");
+  Q("liver", 2, "Yellow skin and yellow eyes are called jaundice. What does it often point to?", "A liver or bile duct problem", ["A kidney stone", "Low vitamin C", "Too much sleep"], "Old red blood cells leave behind a yellow pigment called bilirubin. A healthy liver clears it. When the liver or bile ducts are in trouble, it builds up in the skin and eyes.");
+  Q("liver", 2, "Which liver virus can be prevented with a vaccine?", "Hepatitis B", ["Hepatitis C", "The common cold", "Strep throat"], "There are vaccines for hepatitis A and B. There is no vaccine for hepatitis C, but pills can now cure most cases.", { n: ["There is no vaccine for hepatitis C yet. It can be cured with medicine.", "", "Strep is a bacteria, treated with antibiotics."] });
+  Q("liver", 2, "Long term heavy drinking can scar the liver. What is the scarring called?", "Cirrhosis", ["Arthritis", "Anemia", "Asthma"], "Scar tissue replaces working liver cells and blood cannot flow through well. Early damage, like fatty liver, can heal if the cause stops. Cirrhosis mostly cannot.");
+  Q("liver", 2, "Canada's 2023 alcohol guidance says risk stays low at how many drinks a week?", "2 or fewer", ["7", "10", "14"], "At 3 to 6 drinks a week the risk of some cancers goes up. At 7 or more, the risk of heart disease and stroke rises too. For alcohol, less is better.", { p: { t: "tiles", k: "drinks" } });
+  Q("liver", 3, "What is special about the liver compared with most organs?", "It can regrow after part is removed", ["It has no blood supply", "It only works at night", "It is made mostly of bone"], "A healthy liver can grow back to full size within months, even after more than half is removed. That is why a living person can donate part of theirs.");
+  Q("liver", 3, "Fatty liver disease is most often linked to what?", "Extra body weight and type 2 diabetes", ["Eating too much fibre", "Drinking too much water", "Getting too much sleep"], "Fat builds up in liver cells, often with no symptoms. It is now the most common liver condition. Activity and healthy eating can reverse it in the early stages.");
+
+  // STOMACH
+  Q("stomach", 1, "What does stomach acid do?", "Helps break down food and kills germs", ["Absorbs most nutrients", "Makes insulin", "Stores bile"], "The stomach makes strong acid and churns food into a thick liquid. A layer of mucus protects the stomach wall from its own acid.", { n: ["The small intestine does that.", "The pancreas does that.", "The gallbladder does that."] });
+  Q("stomach", 1, "The tube that carries food from your mouth to your stomach is called what?", "The esophagus", ["The trachea", "The aorta", "The urethra"], "Muscles in the esophagus squeeze in a wave to push food down. That is why you can swallow even lying down.", { n: ["The trachea is the windpipe. It carries air.", "The aorta is the body's main artery.", "The urethra carries urine out of the body."], p: { t: "flow", k: "digest" } });
+  Q("stomach", 2, "What causes heartburn?", "Stomach acid rising into the food pipe", ["The heart overheating", "Too much air in the lungs", "A burn on the skin of the chest"], "A ring of muscle at the top of the stomach should stay shut. When it leaks, acid burns the food pipe. Big meals, lying down after eating and extra weight make it worse.");
+  Q("stomach", 2, "Most stomach ulcers are caused by what?", "A germ called H. pylori or certain pain pills", ["Stress alone", "Spicy food alone", "Cold drinks"], "For years people blamed stress and spice. Then two Australian doctors proved a germ was behind most ulcers and won a Nobel Prize. Pills like ibuprofen can also wear down the stomach lining.");
+  Q("stomach", 2, "Which common pain reliever can irritate the stomach lining?", "Ibuprofen", ["Acetaminophen", "Vitamin D", "An antacid"], "Ibuprofen and similar drugs are called NSAIDs. They can cause stomach bleeding and strain the kidneys, mostly with high doses or long use. Take them with food and follow the label.", { n: ["Acetaminophen is gentle on the stomach. Its risk is to the liver.", "", "Antacids calm stomach acid."] });
+  Q("stomach", 2, "You have had vomiting and diarrhea for a day. What matters most at home?", "Replacing fluids", ["Eating one large meal", "Taking leftover antibiotics", "Avoiding all drinks"], "The main danger is dehydration. Take small, frequent sips. An oral rehydration drink replaces both water and salts. See a doctor for blood, a high fever or signs of dehydration.");
+  Q("stomach", 2, "How long can cooked food safely sit at room temperature?", "No more than 2 hours", ["Up to 8 hours", "Up to 24 hours", "As long as it smells fine"], "Germs grow fastest between 4 and 60 degrees Celsius. Put leftovers in the fridge within two hours. You cannot see, smell or taste most food poisoning germs.");
+  Q("stomach", 2, "Which of these can be a sign of bleeding in the stomach?", "Black, tarry stools", ["Bright green urine", "Sneezing after meals", "Itchy elbows"], "Blood turns black as it is digested. Black tarry stools, or vomit that looks like coffee grounds, need urgent medical care.");
+  Q("stomach", 3, "About how long does food stay in the stomach?", "A few hours", ["A few seconds", "About a week", "About a month"], "The stomach lets food into the small intestine a little at a time, over two to four hours. Fatty meals take longer. The whole trip through the gut takes a day or more.");
+  Q("stomach", 3, "What makes your stomach growl?", "Muscles squeezing gas and fluid along", ["The stomach rubbing on the ribs", "Acid boiling", "The lungs pressing down"], "The gut is always moving. When it is empty there is less food to muffle the sound. A growl does not always mean you are hungry.");
+
+  // GUT
+  Q("gut", 1, "Where does most absorption of nutrients happen?", "The small intestine", ["The stomach", "The large intestine", "The esophagus"], "The small intestine's lining has millions of tiny fingers called villi. They soak up nutrients into the blood.", { n: ["The stomach mostly breaks food down.", "The large intestine mostly absorbs water.", "The esophagus only carries food down."], p: { t: "flow", k: "digest" } });
+  Q("gut", 1, "What is the main job of the large intestine?", "Absorbing water and forming stool", ["Digesting protein", "Making bile", "Pumping blood"], "The large intestine, or colon, takes back water and salts. It is also home to trillions of helpful bacteria.");
+  Q("gut", 2, "Why is fibre good for you?", "It keeps stools soft and feeds healthy gut bacteria", ["It is the body's main source of protein", "It thins the blood", "It replaces the need for water"], "Fibre comes from vegetables, fruit, beans and whole grains. It also helps lower cholesterol and steadies blood sugar. Most adults get about half of what they need.");
+  Q("gut", 2, "Pain that starts near the belly button and moves to the lower right can be a sign of what?", "Appendicitis", ["Heartburn", "A pulled hamstring", "An ear infection"], "The appendix is a small pouch on the lower right. If it gets blocked and infected it can burst. Pain that keeps getting worse, with fever or vomiting, needs urgent care.");
+  Q("gut", 2, "What are the trillions of bacteria living in your gut called?", "The gut microbiome", ["Plaque", "Antibodies", "Platelets"], "These microbes help digest fibre, make some vitamins and train the immune system. Antibiotics can upset the balance for a while.");
+  Q("gut", 2, "In Alberta, colon cancer screening with a home stool test is advised for most people from what age?", "50", ["20", "30", "80"], "The FIT test looks for hidden blood in the stool. Alberta advises it every one to two years from age 50 to 74 for people at average risk. Finding changes early saves lives.");
+  Q("gut", 2, "Which of these should you always tell a doctor about?", "Blood in the stool", ["Going once a day", "Stools that are brown", "Passing gas now and then"], "Blood can come from something minor like hemorrhoids, but it can also be an early sign of colon cancer. Also mention a lasting change in habits or weight loss you cannot explain.");
+  Q("gut", 2, "What is lactose intolerance?", "Trouble digesting the sugar in milk", ["An allergy to all dairy protein", "A stomach ulcer", "A lack of stomach acid"], "The body makes too little lactase, the enzyme that splits milk sugar. Undigested lactose causes gas, cramps and diarrhea. It is very common in adults around the world.");
+  Q("gut", 2, "On the plate in Canada's Food Guide, what fills half?", "Vegetables and fruits", ["Meat", "Bread and pasta", "Dairy"], "The other half is split between whole grain foods and protein foods. The guide also says to choose plant based proteins more often.", { p: { t: "plate" } });
+  Q("gut", 3, "In celiac disease, the immune system reacts to what?", "Gluten, a protein in wheat, barley and rye", ["Lactose, the sugar in milk", "Fibre", "Vitamin C"], "The reaction damages the lining of the small intestine, so nutrients are not absorbed well. The treatment is a strict gluten free diet for life.", { n: ["That is lactose intolerance, which is not an immune reaction.", "", ""] });
+  Q("gut", 3, "About how long is the small intestine in an adult?", "About 6 metres", ["About 30 centimetres", "About 1 metre", "About 60 metres"], "It is called small because it is narrow, not short. Its folds give it a huge surface for soaking up nutrients.");
+
+  // PANCREAS AND HORMONES
+  Q("panc", 1, "Which hormone lowers blood sugar?", "Insulin", ["Adrenaline", "Melatonin", "Testosterone"], "After you eat, the pancreas releases insulin. Insulin works like a key that lets sugar move from the blood into your cells for energy.", { n: ["Adrenaline raises blood sugar for quick energy.", "Melatonin helps you sleep.", ""], p: { t: "flow", k: "insulin" } });
+  Q("panc", 1, "Where is insulin made?", "The pancreas", ["The liver", "The kidneys", "The thyroid"], "The pancreas lies behind the stomach. It has two jobs. It makes insulin for blood sugar, and it makes juices that digest food.", { p: { t: "where" } });
+  Q("panc", 2, "What is the main difference between type 1 and type 2 diabetes?", "Type 1 makes no insulin. Type 2 does not use insulin well", ["Type 1 comes from sugar and type 2 from salt", "Type 1 affects adults only", "Type 2 is caught from other people"], "In type 1, the immune system destroys the cells that make insulin, so people need insulin for life. Type 2 is far more common and builds slowly. Activity, food choices and medicine all help.");
+  Q("panc", 2, "What does an A1C blood test show?", "Average blood sugar over about three months", ["Blood sugar at this exact minute", "Your cholesterol level", "Your blood type"], "Sugar sticks to the hemoglobin in red blood cells. Those cells live about three months, so A1C gives the long view. An A1C of 6.5 percent or higher points to diabetes.", { p: { t: "scale", k: "a1c" } });
+  Q("panc", 2, "Which of these are classic early signs of diabetes?", "Great thirst and peeing a lot", ["Hiccups and sneezing", "Hair turning grey", "Ringing in the ears"], "Extra sugar spills into the urine and pulls water with it. That leads to thirst, frequent urination, tiredness and blurry vision. Many people with type 2 have no signs at first.");
+  Q("panc", 2, "A person with diabetes is shaky, sweaty and confused. What do they need right away?", "Fast sugar, like juice or glucose tablets", ["A large glass of water only", "A nap", "An extra dose of insulin"], "Those are signs of low blood sugar. Fast sugar brings it back up in minutes. If they cannot swallow or they pass out, call 911.", { n: ["Water has no sugar in it.", "Sleeping through a low is dangerous.", "More insulin pushes sugar even lower. That is dangerous."] });
+  Q("panc", 2, "Can prediabetes be turned around?", "Yes, often with activity and healthy eating", ["No, it always becomes diabetes", "Only with surgery", "Only by avoiding all fruit"], "Prediabetes means blood sugar is higher than normal but not yet in the diabetes range. In large studies, regular activity and modest weight loss cut the risk of type 2 diabetes by more than half.", { p: { t: "scale", k: "a1c" } });
+  Q("panc", 2, "Which gland in the neck sets the speed of your metabolism?", "The thyroid", ["The pancreas", "The adrenal gland", "The tonsils"], "Thyroid hormone tells cells how fast to work. Too little can cause tiredness, weight gain and feeling cold. Too much can cause a racing heart and weight loss.");
+  Q("panc", 2, "Which hormone rises in the evening and helps you feel sleepy?", "Melatonin", ["Adrenaline", "Insulin", "Cortisol"], "Darkness tells the brain to release melatonin. Bright screens late at night can delay it. That is one reason to dim the lights before bed.", { n: ["Adrenaline wakes you up.", "Insulin manages blood sugar.", "Cortisol peaks in the morning to help you wake."] });
+  Q("panc", 3, "Over many years, high blood sugar mainly damages what?", "Small blood vessels and nerves", ["Tooth enamel only", "The outer layer of skin", "Hair roots"], "The eyes, kidneys, feet and heart are hit hardest. That is why people with diabetes get regular eye, kidney and foot checks.");
+  Q("panc", 3, "Which hormone raises blood sugar when it drops too low?", "Glucagon", ["Insulin", "Estrogen", "Melatonin"], "Glucagon tells the liver to release stored sugar. Insulin and glucagon work as a pair to keep blood sugar steady, like a thermostat.");
+  Q("panc", 3, "Which hormone surges in a fight or flight moment?", "Adrenaline", ["Insulin", "Melatonin", "Growth hormone"], "The adrenal glands sit on top of the kidneys. Within seconds, adrenaline speeds the heart, opens the airways and sends more blood to the muscles.");
+
+  // KIDNEYS
+  Q("kid", 1, "What is the main job of the kidneys?", "Filtering waste from the blood into urine", ["Digesting fat", "Making bile", "Pumping blood"], "Each kidney has about a million tiny filters. Together they clean your whole blood supply many times a day and keep water and salts in balance.", { p: { t: "flow", k: "kidney" } });
+  Q("kid", 1, "Where are your kidneys?", "Toward the back, just below the ribs, one on each side", ["At the front of the chest", "Low in the pelvis, at the front", "Beside the belly button, at the front"], "Each kidney is about the size of a fist. Because they sit toward the back, kidney pain is usually felt in the side or back.", { p: { t: "where" } });
+  Q("kid", 1, "What is the best drink for everyday hydration?", "Water", ["Energy drinks", "Pop", "Sweet iced coffee"], "Canada's Food Guide says to make water your drink of choice. Sugary drinks add a lot of sugar without filling you up.");
+  Q("kid", 2, "What are the two leading causes of kidney failure?", "Diabetes and high blood pressure", ["Colds and flu", "Coffee and tea", "Cold weather and wind"], "Both damage the tiny blood vessels in the kidney filters over many years. Kidney disease is often silent until late, so blood and urine tests matter.");
+  Q("kid", 2, "What is a simple sign that you are drinking enough fluid?", "Pale yellow urine", ["Dark brown urine", "No urine all day", "Bright red urine"], "Dark yellow usually means you need more fluid. There is no magic number of glasses. Thirst, heat and activity all change how much you need.", { n: ["Dark urine is a sign of too little fluid, or sometimes a liver problem.", "That is a warning sign.", "Red urine can mean blood. See a doctor."] });
+  Q("kid", 2, "What is a kidney stone?", "A hard lump of minerals that forms in the kidney", ["A swallowed pebble", "A chip of bone", "A kind of tumour"], "Stones form when urine is too concentrated. A stone moving toward the bladder can cause severe pain in the side and back. Drinking enough water helps prevent them.");
+  Q("kid", 2, "Burning when you pee and needing to go often are common signs of what?", "A urinary tract infection", ["A heart attack", "Appendicitis", "Asthma"], "Bacteria get into the bladder and irritate it. A short course of antibiotics usually clears it. Fever or back pain can mean it has reached the kidneys, which needs prompt care.");
+  Q("kid", 2, "Which common pain relievers can harm the kidneys if overused?", "NSAIDs like ibuprofen and naproxen", ["Vitamin C tablets", "Throat lozenges", "Saline nose spray"], "NSAIDs reduce blood flow to the kidneys. The risk is higher if you are dehydrated, older, or already have kidney disease. Use the lowest dose for the shortest time.");
+  Q("kid", 2, "About how much salt is the daily limit for adults?", "About one teaspoon", ["About one tablespoon", "About half a cup", "As much as you like"], "That is about 2,300 mg of sodium. Most of the salt we eat is already in packaged and restaurant food. Too much salt raises blood pressure.");
+  Q("kid", 3, "Can a person live a healthy life with one kidney?", "Yes. One healthy kidney is enough", ["No. Both are needed to survive", "Only with daily dialysis", "Only for a few months"], "One kidney can grow and take over the work of two. That is why living kidney donation is possible.");
+  Q("kid", 3, "What does dialysis do?", "Filters the blood when the kidneys cannot", ["Restarts the heart", "Replaces blood with water", "Cures kidney disease for good"], "When kidneys fail, waste and fluid build up. Dialysis filters the blood, often three times a week for several hours each time. A transplant is the other option.");
+  Q("kid", 3, "Besides making urine, what else do the kidneys help control?", "Blood pressure", ["Eye colour", "Hearing", "Hair growth"], "Kidneys adjust how much salt and water stay in the body, which sets blood pressure. They also make a hormone that tells bone marrow to make red blood cells.");
+
+  // BLOOD AND IMMUNE SYSTEM
+  Q("blood", 1, "Which blood cells carry oxygen?", "Red blood cells", ["White blood cells", "Platelets", "Nerve cells"], "Red cells are packed with hemoglobin, an iron rich protein. It grabs oxygen in the lungs and drops it off around the body.", { n: ["White cells fight infection.", "Platelets help blood clot.", "Nerve cells carry signals, not oxygen."], p: { t: "cells" } });
+  Q("blood", 1, "Which blood cells fight infection?", "White blood cells", ["Red blood cells", "Platelets", "Fat cells"], "There are several kinds. Some swallow germs whole. Others make antibodies or kill infected cells. A high white count on a blood test often means the body is fighting something.", { n: ["Red cells carry oxygen.", "Platelets help blood clot.", ""], p: { t: "cells" } });
+  Q("blood", 1, "What do platelets do?", "Help blood clot to stop bleeding", ["Carry oxygen", "Fight viruses", "Digest fat"], "Platelets rush to a cut and stick together to form a plug. Proteins in the blood then weave a mesh over it to make a firm clot.", { n: ["Red blood cells do that.", "White blood cells do that.", ""], p: { t: "cells" } });
+  Q("blood", 1, "Do antibiotics work against colds and flu?", "No. Those are caused by viruses", ["Yes. They cure both", "Yes, but only in winter", "Only if you double the dose"], "Antibiotics kill bacteria, not viruses. Taking them when they cannot help can cause side effects and breeds resistant germs.");
+  Q("blood", 1, "How long should you wash your hands with soap?", "At least 20 seconds", ["2 seconds", "5 seconds", "5 minutes"], "Soap lifts germs off the skin and water rinses them away. Scrub palms, backs, between fingers and under nails. It is one of the best ways to avoid getting sick.");
+  Q("blood", 2, "How does a vaccine protect you?", "It trains the immune system to recognise a germ", ["It kills every germ already in the body", "It works like an antibiotic", "It thickens the skin"], "A vaccine shows the body a harmless piece or copy of a germ. The immune system makes memory cells. If the real germ shows up later, the response is fast and strong.", { p: { t: "flow", k: "vaccine" } });
+  Q("blood", 2, "What is antibiotic resistance?", "Bacteria change so the drugs stop working", ["Your body becomes immune to antibiotics", "Antibiotics expire in the bottle", "A person becomes allergic to all drugs"], "It is the germs that become resistant, not you. Overuse speeds this up. Take antibiotics only when prescribed, exactly as directed, and never share them.");
+  Q("blood", 2, "A fever in an adult is a body temperature at or above what?", "38 degrees Celsius", ["35 degrees Celsius", "36.5 degrees Celsius", "45 degrees Celsius"], "Normal is around 37. A fever is one way the body fights infection. Get help for a fever with a stiff neck, confusion or trouble breathing, or one that lasts more than a few days.", { p: { t: "scale", k: "temp" } });
+  Q("blood", 2, "Which blood type is the universal donor for red blood cells?", "O negative", ["AB positive", "A positive", "B negative"], "O negative red cells carry none of the A, B or Rh markers, so almost anyone can receive them in an emergency.", { n: ["AB positive is the universal receiver. They can get any type.", "", ""] });
+  Q("blood", 2, "What is the most common cause of anemia around the world?", "Too little iron", ["Too much water", "Too much sleep", "Too much vitamin C"], "Anemia means too little hemoglobin to carry oxygen well. It causes tiredness, pale skin and short breath. Iron comes from meat, beans, lentils and leafy greens.");
+  Q("blood", 2, "How often should adults get a tetanus booster?", "Every 10 years", ["Every year", "Every 2 years", "Once in a lifetime"], "Tetanus germs live in soil and enter through cuts. In Canada the adult booster also covers diphtheria. A deep or dirty wound may need one sooner.");
+  Q("blood", 2, "How often is the flu shot given?", "Every year", ["Once in childhood", "Every 10 years", "Only after you catch the flu"], "Flu viruses change from year to year, so the vaccine is updated each fall. Protection also fades over the months.");
+  Q("blood", 2, "What are lymph nodes?", "Small filters where immune cells trap germs", ["Glands that make saliva", "Lumps of stored fat", "Tiny floating bones"], "They sit in the neck, armpits, groin and elsewhere. They can swell and feel tender while you fight an infection. A lump that lasts for weeks or keeps growing should be checked.");
+  Q("blood", 3, "Where are blood cells made?", "In the bone marrow", ["In the heart", "In the lungs", "In the stomach"], "The soft centre of large bones makes billions of new blood cells every day. A red blood cell lasts about four months before it is recycled.");
+  Q("blood", 3, "What is an allergy?", "The immune system overreacting to something harmless", ["An infection carried by pollen", "A shortage of white blood cells", "A reaction caused only by cold air"], "The body treats pollen, food or pet dander like a threat and releases histamine. That causes sneezing, itching and hives. A severe, whole body reaction is called anaphylaxis.");
+  Q("blood", 3, "The HPV vaccine helps prevent what?", "Several cancers, including cervical cancer", ["The common cold", "Type 1 diabetes", "Tooth decay"], "HPV is a very common virus passed by close skin contact. Some types cause cancers of the cervix, throat and other areas. The vaccine works best when given before any exposure.");
+
+  // SKIN
+  Q("skin", 1, "What is the largest organ of the body?", "The skin", ["The liver", "The brain", "The lungs"], "Skin keeps water in and germs out. It also controls body temperature and makes vitamin D in sunlight.", { n: ["The liver is the largest organ inside the body.", "", ""] });
+  Q("skin", 1, "What SPF should a daily sunscreen have, at least?", "30", ["4", "8", "15"], "Choose a broad spectrum sunscreen of SPF 30 or higher. Use plenty and put more on every two hours, and after swimming or sweating.", { p: { t: "tiles", k: "sun" } });
+  Q("skin", 1, "What is the first thing to do with a small cut?", "Rinse it with clean running water", ["Cover it with butter", "Blow on it", "Leave the dirt in to help a scab form"], "Rinse away dirt, press with a clean cloth to stop the bleeding, then cover it. Watch for spreading redness, warmth, swelling or pus, which are signs of infection.");
+  Q("skin", 2, "In the ABCDE check for moles, what does A stand for?", "Asymmetry", ["Age", "Area", "Allergy"], "A is asymmetry. B is an uneven border. C is more than one colour. D is a diameter over 6 mm. E is evolving, or changing. Any of these is worth showing a doctor.", { p: { t: "tiles", k: "abcde" } });
+  Q("skin", 2, "Which is the most dangerous common type of skin cancer?", "Melanoma", ["Basal cell carcinoma", "Eczema", "Psoriasis"], "Melanoma starts in the cells that make pigment. It is less common than other skin cancers but spreads more easily. Caught early, it is very treatable.", { n: ["Basal cell is the most common skin cancer, but it rarely spreads.", "Eczema is not cancer.", "Psoriasis is not cancer."], p: { t: "tiles", k: "abcde" } });
+  Q("skin", 2, "Why do we sweat?", "To cool the body as sweat evaporates", ["To remove most toxins", "To burn fat", "To clean the blood"], "Evaporating sweat carries heat away from the skin. Sweat is almost all water with a little salt. The liver and kidneys do the real work of clearing toxins.");
+  Q("skin", 2, "What gives skin its colour?", "A pigment called melanin", ["Vitamin C", "Keratin", "Calcium"], "Melanin absorbs some of the sun's ultraviolet rays. People have about the same number of pigment cells. The cells just make different amounts of melanin. Every skin tone can burn and can get skin cancer.");
+  Q("skin", 2, "Acne is mainly caused by what?", "Oil and dead skin clogging pores", ["Eating chocolate", "Dirty skin", "Drinking too much water"], "Hormones boost oil in the teen years. Clogged pores let bacteria grow and the skin becomes inflamed. Gentle washing helps. Hard scrubbing makes it worse.");
+  Q("skin", 2, "What is the right first aid for frostbite?", "Warm the area gently in warm, not hot, water", ["Rub it hard with snow", "Hold it close to a flame", "Break any blisters"], "Frostbite freezes skin and the tissue under it, most often fingers, toes, nose and ears. Rubbing damages frozen tissue. Get medical care if skin stays numb, hard, white or grey.");
+  Q("skin", 3, "Which vitamin does your skin make in sunlight?", "Vitamin D", ["Vitamin C", "Vitamin A", "Vitamin B12"], "Vitamin D helps the gut absorb calcium for strong bones. In a Canadian winter the sun is too weak for skin to make much, so food and supplements matter.");
+  Q("skin", 3, "What is eczema?", "Dry, itchy, inflamed skin that comes and goes", ["A fungus you catch from others", "A type of skin cancer", "A burn from the sun"], "The skin's barrier is leaky, so it dries out and reacts easily. It is not contagious. Daily moisturiser is the base of treatment.");
+
+  // BONES AND MUSCLES
+  Q("bone", 1, "How many bones are in the adult human body?", "206", ["52", "106", "1,000"], "Babies are born with close to 300 bones and pieces of cartilage. Many fuse together as they grow. More than half of your bones are in your hands and feet.");
+  Q("bone", 1, "Which mineral makes bones hard?", "Calcium", ["Iron", "Sodium", "Iodine"], "Bones store 99 percent of the body's calcium. Milk, yogurt, fortified drinks, tofu and canned fish with bones are good sources. Vitamin D helps you absorb it.");
+  Q("bone", 1, "Which is the longest and strongest bone in the body?", "The femur, or thigh bone", ["The humerus, in the upper arm", "The tibia, or shin bone", "The collarbone"], "The femur runs from hip to knee. It can bear several times your body weight.");
+  Q("bone", 2, "What is osteoporosis?", "Bones become thin and break easily", ["Joints swell from an infection", "Muscles turn into fat", "The spine grows extra bones"], "Bone is living tissue that is always being rebuilt. With age, loss can outpace building. There are no symptoms until a bone breaks, often at the hip, wrist or spine.");
+  Q("bone", 2, "Which kind of exercise best builds bone strength?", "Weight bearing and resistance exercise", ["Swimming only", "Stretching only", "Deep breathing"], "Bones get stronger when they carry load. Walking, jogging, stairs and lifting weights all count.", { n: ["Swimming is great for the heart, but water carries your weight.", "Stretching helps flexibility, not bone strength.", ""] });
+  Q("bone", 2, "What connects muscle to bone?", "Tendons", ["Ligaments", "Cartilage", "Nerves"], "Tendons are tough cords that pull on bone when a muscle shortens. Ligaments connect bone to bone and hold joints steady.", { n: ["Ligaments connect bone to bone.", "Cartilage cushions the ends of bones.", "Nerves carry signals."] });
+  Q("bone", 2, "A sprain is an injury to what?", "A ligament", ["A muscle", "A bone", "A nerve"], "A sprain stretches or tears a ligament, often at the ankle. A strain is the same kind of injury in a muscle or tendon.", { n: ["A muscle or tendon injury is called a strain.", "A broken bone is a fracture.", ""] });
+  Q("bone", 2, "What cushions the ends of bones inside a joint?", "Cartilage", ["Fat", "Skin", "Marrow"], "Cartilage is smooth and slippery, so bones glide. In osteoarthritis it wears thin, which causes pain and stiffness. Staying active and strong protects joints.");
+  Q("bone", 3, "How do muscles move a joint?", "They pull, working in opposing pairs", ["They push the bones apart", "They fill with air", "They twist like springs"], "A muscle can only shorten. To bend your elbow the biceps pulls. To straighten it the triceps pulls the other way.");
+  Q("bone", 3, "What is the best first response to new low back pain with no warning signs?", "Keep moving gently", ["Strict bed rest for two weeks", "An MRI scan the same day", "A back brace day and night"], "Most back pain improves within a few weeks, and staying active speeds recovery. See a doctor fast for numbness in the groin, loss of bladder control, leg weakness, fever, or pain after a bad fall.");
+  Q("bone", 3, "Canada's movement guidelines say to limit sitting to about how many hours a day?", "8 or fewer", ["12", "15", "18"], "They also suggest no more than 3 hours of recreational screen time, and breaking up long periods of sitting as often as you can.", { p: { t: "tiles", k: "move" } });
+  Q("bone", 3, "What is gout?", "Sharp crystals forming in a joint, often the big toe", ["A broken toe that healed badly", "A fungus under the toenail", "A torn knee ligament"], "Uric acid builds up in the blood and forms needle like crystals. The joint turns red, hot and very painful. Medicine and diet changes can prevent attacks.");
+
+  // EYES AND EARS
+  Q("eyes", 1, "The 20 20 20 rule is for resting your eyes from screens. How often does it say to take a break?", "Every 20 minutes", ["Every 2 minutes", "Every 2 hours", "Once a day"], "Every 20 minutes, look at something 20 feet away for 20 seconds. It relaxes the focusing muscles and reminds you to blink.", { p: { t: "tiles", k: "r20" } });
+  Q("eyes", 1, "Which part of the eye opens and closes to control how much light gets in?", "The pupil", ["The retina", "The eyelash", "The tear duct"], "The coloured iris is a ring of muscle. It makes the pupil smaller in bright light and wider in the dark.");
+  Q("eyes", 1, "Good sunglasses should block what?", "UV rays", ["All blue colours", "Wind", "Infrared heat only"], "Over the years, UV light adds to cataracts and other eye damage. Look for a label that says 100 percent UV protection or UV400.");
+  Q("eyes", 2, "Sounds above what level can damage hearing over time?", "85 decibels", ["20 decibels", "40 decibels", "60 decibels"], "At 85 decibels, damage can start after about eight hours. Louder sounds do harm much faster. A loud concert can do it in minutes. Earplugs help.", { n: ["That is as quiet as rustling leaves.", "That is a quiet library.", "That is normal conversation."], p: { t: "scale", k: "db" } });
+  Q("eyes", 2, "Hearing loss from loud noise is usually what?", "Permanent", ["Gone by the next morning", "Fixed with ear drops", "Cured by a good sleep"], "Loud sound kills tiny hair cells in the inner ear. In people they do not grow back. Ringing in your ears after a loud event is a warning sign.");
+  Q("eyes", 2, "What does the retina do?", "Turns light into nerve signals", ["Makes tears", "Moves the eyeball", "Keeps dust out"], "The retina lines the back of the eye like the sensor in a camera. The optic nerve carries its signals to the brain, which builds the picture.");
+  Q("eyes", 2, "Should you clean inside your ear canal with cotton swabs?", "No. They push wax deeper and can injure the ear", ["Yes, every day", "Yes, after every shower", "Yes, as deep as you can reach"], "Earwax protects and cleans the ear canal and works its way out without help. Wipe only the outer ear.");
+  Q("eyes", 2, "Sudden loss of vision in one eye should be treated as what?", "An emergency", ["A normal sign of tired eyes", "Something to mention at your next yearly exam", "A reason to buy stronger reading glasses"], "It can be a blocked blood vessel, a detached retina or a stroke. Sudden flashes, a shower of new floaters, or a curtain across your vision also need same day care.");
+  Q("eyes", 2, "Which part of the ear helps you keep your balance?", "The inner ear", ["The earlobe", "The eardrum", "The ear canal"], "Fluid filled loops in the inner ear sense movement and head position. That is why an inner ear problem can make the room seem to spin.");
+  Q("eyes", 3, "What is a cataract?", "Clouding of the eye's lens", ["High pressure inside the eye", "A scratch on the eyelid", "An infection of the tear duct"], "The lens sits behind the pupil and slowly turns cloudy with age. Vision gets blurry and dull. Surgery replaces the lens and is one of the most common operations in Canada.", { n: ["High eye pressure is linked to glaucoma.", "", ""] });
+  Q("eyes", 3, "Why is glaucoma called the silent thief of sight?", "It damages vision slowly, with no early symptoms", ["It only happens at night", "It steals eye colour", "It makes the eyes close quietly"], "Pressure in the eye harms the optic nerve, and side vision goes first. Regular eye exams catch it early, when drops can slow it down.");
+
+  // TEETH AND GUMS
+  Q("teeth", 1, "How often should you brush your teeth?", "Twice a day", ["Once a week", "Only after sweets", "Once every hour"], "Brush for two minutes with fluoride toothpaste. Clean between your teeth once a day too.", { p: { t: "tiles", k: "brush" } });
+  Q("teeth", 1, "How many teeth does an adult usually have, counting wisdom teeth?", "32", ["20", "24", "40"], "Children have 20 baby teeth. Adult teeth come in from about age 6. The four wisdom teeth arrive last, in the late teens or twenties.", { n: ["That is the number of baby teeth.", "", ""] });
+  Q("teeth", 2, "What causes cavities?", "Acid made by bacteria that feed on sugar", ["Cold drinks cracking the teeth", "Brushing too often", "Too much calcium"], "Bacteria in plaque turn sugar into acid. The acid dissolves enamel, the hard outer layer. Frequent sugary snacks and drinks give the bacteria more chances.");
+  Q("teeth", 2, "What does fluoride do?", "Strengthens enamel and helps prevent cavities", ["Whitens teeth instantly", "Kills every germ in the mouth", "Numbs the gums"], "Fluoride helps rebuild enamel that acid has weakened. It is in most toothpaste and in the tap water of many cities.");
+  Q("teeth", 2, "Bleeding gums when you brush are an early sign of what?", "Gum disease", ["Extra strong teeth", "Too much fluoride", "Too much vitamin D"], "Plaque along the gum line makes gums red and puffy. This early stage, called gingivitis, can be reversed with good brushing and flossing. Left alone it can loosen teeth.");
+  Q("teeth", 2, "Which drinks are hardest on tooth enamel?", "Pop and sports drinks", ["Water", "Plain milk", "Unsweetened tea"], "They are both sugary and acidic. Even sugar free pop is acidic. Sipping all day keeps teeth under attack.");
+  Q("teeth", 2, "An adult tooth gets knocked out. What gives the best chance to save it?", "Keep it moist and see a dentist right away", ["Scrub the root clean", "Wrap it in a dry tissue", "Wait a few days to see"], "Hold the tooth by the crown, not the root. Put it back in the socket if you can, or keep it in milk. The first hour matters most.");
+  Q("teeth", 3, "What is the hardest substance in the human body?", "Tooth enamel", ["Bone", "Fingernail", "Cartilage"], "Enamel is almost all mineral. It has no living cells, so it cannot regrow. That is why protecting it matters.");
+  Q("teeth", 3, "Long term gum disease has been linked to a higher risk of what?", "Heart disease", ["Colour blindness", "Broken bones", "Hearing loss"], "The mouth is part of the body. Long term gum inflammation is tied to heart disease, and it makes blood sugar harder to control in diabetes.");
+
+  // FIRST AID KIT
+  Q("aid", 1, "Someone is choking and cannot cough, speak or breathe. What does current first aid teach?", "5 back blows, then 5 abdominal thrusts", ["Give them a glass of water", "Lay them flat and wait", "Pat them gently and tell them to breathe"], "Have someone call 911. Alternate five firm back blows with five abdominal thrusts until the object comes out. The 2025 guidelines teach this for adults and children.", { p: { t: "tiles", k: "choke" } });
+  Q("aid", 1, "What is the first step to stop heavy bleeding?", "Press firmly on the wound", ["Rinse it for ten minutes", "Raise the person's head", "Pull out anything stuck in it"], "Use a clean cloth and steady, direct pressure. Do not lift it to check. Add more cloth on top if blood soaks through. Call 911 for bleeding that will not stop.");
+  Q("aid", 1, "What is the right first aid for a burn?", "Cool it under cool running water", ["Put ice on it", "Spread butter on it", "Pop the blisters"], "Run cool water over it for 10 to 20 minutes. Ice can damage the skin more, and butter traps heat. Then cover it loosely with a clean, non stick dressing.", { n: ["Ice can harm burned skin further.", "Butter seals in the heat.", "Blisters protect the skin underneath."], p: { t: "tiles", k: "burn" } });
+  Q("aid", 1, "In Alberta, which number gives health advice from a nurse at any hour?", "811", ["411", "611", "311"], "Health Link 811 is free and open 24 hours a day. Use it when you are not sure if you need a clinic or the emergency room. For emergencies, call 911.");
+  Q("aid", 2, "How do you stop a nosebleed?", "Lean forward and pinch the soft part of the nose", ["Tilt your head back", "Lie flat on your back", "Blow your nose hard"], "Pinch for 10 minutes without letting go. Leaning forward keeps blood out of your throat. Get help if it lasts more than 20 minutes.", { n: ["Tilting back sends blood down your throat.", "", ""] });
+  Q("aid", 2, "A person is having a seizure. What should you do?", "Clear the area and protect their head", ["Put something in their mouth", "Hold them down firmly", "Give them water"], "Time the seizure and stay with them. Never put anything in the mouth. When the shaking stops, roll them onto their side. Call 911 if it lasts more than 5 minutes.", { n: ["That can break teeth or block the airway. They cannot swallow their tongue.", "Holding them down can cause injury.", "They could choke."] });
+  Q("aid", 2, "Someone with a severe allergy is struggling to breathe after a bee sting. What comes first?", "Use their epinephrine auto injector, then call 911", ["Give an allergy pill and wait", "Put them in a cold bath", "Offer food and water"], "Epinephrine is the treatment that stops anaphylaxis. Press the injector into the outer thigh. The effect can wear off, so they still need the hospital.");
+  Q("aid", 2, "What does naloxone do?", "Reverses an opioid overdose for a short time", ["Treats a heart attack", "Lowers a fever", "Stops an allergic reaction"], "Naloxone knocks opioids off the brain's receptors so breathing can restart. It wears off faster than many opioids, so always call 911 as well. Pharmacies carry naloxone kits.");
+  Q("aid", 2, "Someone may have swallowed a poison but seems fine. What should you do?", "Call the poison centre right away", ["Make them vomit", "Wait to see if symptoms start", "Give them milk and wait"], "Do not wait for symptoms and do not make them vomit. In Alberta the poison line is 1 800 332 1414, open 24 hours. Call 911 if they collapse or struggle to breathe.");
+  Q("aid", 2, "What is the recovery position for?", "Keeping the airway clear in someone who is breathing but not awake", ["Restarting the heart", "Stopping a nosebleed", "Setting a broken arm"], "Rolling the person onto their side lets fluid drain from the mouth and stops the tongue blocking the airway. Keep checking their breathing until help arrives.");
+  Q("aid", 2, "A person out in the heat has hot skin and is confused. What should you do first?", "Call 911 and cool them fast", ["Give a hot drink", "Wrap them in blankets", "Have them walk it off"], "That is heat stroke, which is an emergency. Move them to shade, remove extra clothing and cool them with water and fans.");
+  Q("aid", 2, "Someone feels like they are about to faint. What helps most?", "Lying down with the legs raised", ["Standing up quickly", "Holding their breath", "Drinking coffee"], "Fainting happens when the brain briefly gets too little blood. Lying down brings blood back to the head. Call 911 if they do not wake within a minute, or if they have chest pain.");
+  Q("aid", 2, "What should you do with expired or leftover prescription medicine?", "Return it to a pharmacy", ["Save it for the next illness", "Share it with family", "Flush it down the toilet"], "Old medicine may not work well, and leftover antibiotics are the wrong drug or dose for a new illness. Pharmacies in Canada take back unused medicine for safe disposal.");
+  Q("aid", 3, "During CPR on an adult, about how many chest pushes should you give each minute?", "100 to 120", ["10 to 20", "40 to 50", "250 to 300"], "That is close to two pushes a second. Push at least 5 centimetres deep and let the chest rise fully each time.", { p: { t: "tiles", k: "cpr" } });
+  Q("aid", 3, "You think someone has broken their forearm. What is the best first aid?", "Keep it still and supported", ["Try to straighten it", "Massage it", "Test it by lifting something"], "Moving a broken bone can cause more damage. Support it in the position you found it, put a cold pack wrapped in cloth on it, and get medical care.");
+
+  /* ---------- Art: the patient ---------- */
+  var SKINS = ["#F2C9A5", "#C68658", "#E0A77E", "#8A5433", "#EBB78E", "#A4683F"], GOWNS = ["#3FB8A6", "#5B8DD9", "#E88A4A", "#B678D6", "#E36C8C"];
+  var NAMES = ["Ada", "Liam", "Mei", "Omar", "Sofia", "Tunde", "Priya", "Jack", "Noor", "Mateo", "Chloe", "Kwame"];
+  var STAR = (function () { var d = "", i, a, r; for (i = 0; i < 16; i++) { a = Math.PI * i / 8 - Math.PI / 2; r = i % 2 ? 4.6 : 9.5; d += (i ? "L" : "M") + (r * Math.cos(a)).toFixed(1) + " " + (r * Math.sin(a)).toFixed(1); } return d + "Z"; })();
+  function bodyArt(o) {
+    function og(k, s) { return '<g class="org' + (o.hi ? (o.hi === k ? "" : " lo") : (o.st && !o.st[k] ? " lo" : "")) + '">' + s + "</g>"; }
+    var h = '<rect class="b-sheet" x="26" y="4" width="308" height="478" rx="30"/><rect class="b-pillow" x="110" y="8" width="140" height="102" rx="28"/>';
+    h += '<text class="b-lab" x="60" y="128" text-anchor="middle">RIGHT</text><text class="b-lab" x="300" y="128" text-anchor="middle">LEFT</text>';
+    h += '<ellipse class="b-tray" cx="62" cy="442" rx="31" ry="15"/><ellipse class="b-tray2" cx="62" cy="440" rx="24" ry="10"/>';
+    h += '<path class="b-limb" d="M106 152L62 290"/><path class="b-limb" d="M254 152L298 290"/><circle class="b-skin" cx="60" cy="302" r="17"/><circle class="b-skin" cx="300" cy="302" r="17"/>';
+    h += '<path class="b-leg" d="M150 380L143 452"/><path class="b-leg" d="M210 380L217 452"/><ellipse class="b-skin" cx="137" cy="466" rx="24" ry="12"/><ellipse class="b-skin" cx="223" cy="466" rx="24" ry="12"/>';
+    h += '<rect class="b-skin" x="166" y="98" width="28" height="30" rx="8"/><rect class="b-skin" x="96" y="118" width="168" height="258" rx="46"/>';
+    h += '<path class="b-gown" d="M100 372Q100 364 108 364H252Q260 364 260 372V404Q260 412 252 412H192L180 396L168 412H108Q100 412 100 404Z"/>';
+    h += '<rect class="b-window" x="106" y="130" width="148" height="230" rx="38"/>';
+    h += '<circle class="b-skin" cx="133" cy="66" r="10"/><circle class="b-skin" cx="227" cy="66" r="10"/><circle class="b-skin" cx="180" cy="62" r="46"/>';
+    h += '<path class="b-gown" d="M135 50A46 46 0 0 1 225 50Q180 38 135 50Z"/>';
+    h += '<path class="b-face" d="M156 68q6 5 12 0M192 68q6 5 12 0"/><ellipse class="b-cheek" cx="152" cy="80" rx="6" ry="4"/><ellipse class="b-cheek" cx="208" cy="80" rx="6" ry="4"/>';
+    h += og("brain", '<circle class="w" cx="180" cy="38" r="19"/><path class="o-brain" d="M168 40C166 32 172 26 180 27C188 26 194 32 192 40C194 46 188 50 180 49C172 50 166 46 168 40Z"/><path class="o-brainl" d="M180 28V48M173 34q4 3 0 7M187 34q-4 3 0 7"/>');
+    h += og("eyes", '<circle class="w" cx="231" cy="68" r="19"/><path class="o-ear" d="M225 63q7 -9 12 0q3 8 -5 12q-3 2 -3 5"/><path class="o-ear" d="M229 67q3 -3 5 0"/>');
+    h += og("teeth", '<path class="o-tooth" d="M166 86Q180 102 194 86Z"/><path class="o-toothl" d="M173 87v5M180 87v7M187 87v5"/>');
+    h += og("lungs", '<path class="o-pipe" d="M180 130V152M180 152Q170 155 162 164M180 152Q190 155 198 164"/><path class="o-lung" d="M152 152C132 152 116 174 114 206C113 220 124 224 136 218C148 212 158 202 158 188V160Q158 152 152 152Z"/><path class="o-lung" d="M208 152C228 152 244 174 246 206C247 220 236 224 224 218C212 212 202 202 202 188V160Q202 152 208 152Z"/>');
+    h += og("heart", '<path class="o-heart" d="M192 220C178 209 171 200 171 191C171 183 177 178 183 178C187 178 190 180 192 184C194 180 197 178 201 178C207 178 213 183 213 191C213 200 206 209 192 220Z"/>');
+    h += og("liver", '<path class="o-liver" d="M112 242Q150 228 196 240Q200 254 178 266Q142 282 116 268Q108 256 112 242Z"/>');
+    h += og("stomach", '<path class="o-stomach" d="M214 232Q238 230 242 252Q244 274 224 280Q208 282 204 272Q218 268 218 254Q216 244 208 240Q206 232 214 232Z"/>');
+    h += og("kid", '<path class="o-kid" d="M124 286C112 286 108 296 108 304C108 314 114 320 124 320C132 320 132 312 128 308C126 305 126 301 128 298C132 294 132 286 124 286Z"/><path class="o-kid" d="M236 286C248 286 252 296 252 304C252 314 246 320 236 320C228 320 228 312 232 308C234 305 234 301 232 298C228 294 228 286 236 286Z"/>');
+    h += og("panc", '<path class="o-panc" d="M148 292Q150 282 164 286L214 284Q226 284 224 292Q222 298 212 296L166 302Q150 304 148 292Z"/>');
+    h += og("gut", '<path class="o-colon" d="M140 356V324Q140 316 148 316H212Q220 316 220 324V356"/><path class="o-colon" style="stroke-width:5" d="M140 354q-6 4 -4 10"/><path class="o-small" d="M154 332q6.5 -8 13 0t13 0t13 0t13 0M154 346q6.5 -8 13 0t13 0t13 0t13 0"/>');
+    h += og("blood", '<circle class="w" cx="78" cy="222" r="19"/><path class="o-drop" d="M78 208C84 216 88 222 88 227A10 10 0 0 1 68 227C68 222 72 216 78 208Z"/>');
+    h += og("skin", '<circle class="w" style="fill:var(--skin, #E0A77E)" cx="282" cy="222" r="19"/><circle class="o-mole" cx="278" cy="221" r="5"/><circle class="o-mole" cx="289" cy="227" r="2.6"/><circle class="o-mole" cx="287" cy="214" r="1.9"/>');
+    h += og("bone", '<circle class="w" cx="143" cy="434" r="19"/><g transform="rotate(-40 143 434)"><rect class="o-bone" x="130" y="430.5" width="26" height="7" rx="3"/><circle class="o-bone" cx="130" cy="430" r="4.6"/><circle class="o-bone" cx="130" cy="438" r="4.6"/><circle class="o-bone" cx="156" cy="430" r="4.6"/><circle class="o-bone" cx="156" cy="438" r="4.6"/><rect class="o-bonef" x="130" y="431.6" width="26" height="4.8"/></g>');
+    h += og("aid", '<path class="o-kith" d="M290 424v-5q0 -4 4 -4h12q4 0 4 4v5"/><rect class="o-kit" x="278" y="422" width="44" height="34" rx="7"/><path class="o-cross" d="M296 431h8v5h5v8h-5v5h-8v-5h-5v-8h5z"/>');
+    return h;
+  }
+
+  /* ---------- Pictures for the explanations ---------- */
+  var pat = { skin: SKINS[0], gown: GOWNS[0], name: NAMES[0] };
+  function S(w, h, inner, label) { return '<svg class="dg" viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="' + esc(label) + '">' + inner + "</svg>"; }
+  var SC = {
+    hr: { min: 30, max: 160, z: [[30, 60, "Slow", "w"], [60, 100, "Normal at rest", "g"], [100, 160, "Fast", "w"]], u: "beats a minute", cap: "A normal resting heart rate is 60 to 100 beats a minute." },
+    bp: { min: 90, max: 180, z: [[90, 130, "Below the line", "g"], [130, 180, "High", "b"]], u: "top number", cap: "In Canada's 2025 guideline, 130 over 80 or more counts as high blood pressure." },
+    temp: { min: 35, max: 41, z: [[35, 38, "No fever", "g"], [38, 41, "Fever", "b"]], u: "degrees Celsius", cap: "Normal body temperature is about 37. A fever is 38 or higher." },
+    a1c: { min: 4, max: 10, z: [[4, 6, "Below 6.0", "g"], [6, 6.5, "Prediabetes", "w"], [6.5, 10, "Diabetes", "b"]], u: "A1C percent", cap: "In Canada, an A1C of 6.0 to 6.4 percent is prediabetes. 6.5 or more is diabetes." },
+    sleep: { min: 3, max: 12, z: [[3, 7, "Too little", "w"], [7, 9, "Recommended", "g"], [9, 12, "More than most need", "w"]], u: "hours a night", cap: "Adults do best with 7 to 9 hours of sleep a night." },
+    spo2: { min: 80, max: 100, z: [[80, 92, "Low", "b"], [92, 95, "Borderline", "w"], [95, 100, "Normal", "g"]], u: "percent oxygen", cap: "A healthy oxygen level is 95 to 100 percent." },
+    db: { min: 20, max: 120, z: [[20, 85, "Safe for long listening", "g"], [85, 120, "Can damage hearing", "b"]], u: "decibels", cap: "Above 85 decibels, the louder the sound, the less time it takes to harm hearing." }
+  };
+  var TL = {
+    fast: [[["F", "Face drooping"], ["A", "Arms: can you raise both?"], ["S", "Speech slurred or jumbled"], ["T", "Time to call 911"]], "FAST: the signs of a stroke."],
+    cpr: [[["1", "Call 911"], ["2", "Push hard and fast on the centre of the chest"], ["3", "Use an AED as soon as one arrives"]], "Cardiac arrest: three steps anyone can do."],
+    choke: [[["5", "back blows"], ["5", "abdominal thrusts"], ["911", "have someone call"]], "Choking: alternate five and five until the object comes out."],
+    abcde: [[["A", "Asymmetry"], ["B", "Border"], ["C", "Colour"], ["D", "Diameter"], ["E", "Evolving"]], "The ABCDE check for moles."],
+    r20: [[["20", "minutes of screen"], ["20", "feet away"], ["20", "seconds of rest"]], "The 20 20 20 rule."],
+    drinks: [[["0 to 2", "Low risk"], ["3 to 6", "Cancer risk goes up"], ["7+", "Heart and stroke risk rises too"]], "Drinks a week, from Canada's 2023 guidance on alcohol."],
+    move: [[["150", "minutes of activity a week"], ["2", "days of muscle strengthening"], ["7 to 9", "hours of sleep a night"]], "Canada's 24 hour movement guidelines for adults."],
+    burn: [[["Cool", "running water for 10 to 20 minutes"], ["No", "ice and no butter"], ["Cover", "loosely, with a non stick dressing"]], "First aid for a burn."],
+    brush: [[["2", "times a day"], ["2", "minutes each time"], ["1", "clean between teeth daily"]], "Daily care for teeth and gums."],
+    sun: [[["30", "SPF or higher"], ["2", "hours, then put more on"], ["UV", "broad spectrum cover"]], "Sunscreen basics."]
+  };
+  var FL = {
+    digest: [["Mouth", "Esophagus", "Stomach", "Small intestine", "Large intestine"], "The path food takes through the body."],
+    air: [["Nose and mouth", "Windpipe", "Lungs", "Air sacs", "Blood"], "The path of a breath of air."],
+    insulin: [["You eat", "Sugar enters the blood", "Insulin opens the cells", "Cells burn sugar for energy"], "How insulin works."],
+    vaccine: [["Vaccine", "Immune system practises", "Memory cells stay", "Fast defence later"], "How a vaccine works."],
+    kidney: [["Blood flows in", "Tiny filters clean it", "Clean blood returns", "Waste leaves as urine"], "How a kidney cleans the blood."]
+  };
+  function picScale(d) {
+    var X = function (v) { return 16 + (v - d.min) / (d.max - d.min) * 288; }, h = "", ticks = {}, K = { g: "good", w: "warn", b: "bad" };
+    d.z.forEach(function (z, i) {
+      var x0 = X(z[0]), x1 = X(z[1]), est = z[2].length * 5.6, cx = Math.max(est / 2 + 4, Math.min(316 - est / 2, (x0 + x1) / 2));
+      h += '<rect class="z-' + K[z[3]] + '" x="' + x0.toFixed(1) + '" y="30" width="' + (x1 - x0).toFixed(1) + '" height="16"/>';
+      h += '<text class="zt-' + K[z[3]] + '" x="' + cx.toFixed(1) + '" y="' + (i % 2 ? 25 : 13) + '" text-anchor="middle">' + esc(z[2]) + "</text>";
+      ticks[z[0]] = 1; ticks[z[1]] = 1;
+    });
+    h += '<rect class="l" x="16" y="30" width="288" height="16"/>';
+    Object.keys(ticks).forEach(function (t) { var x = X(+t).toFixed(1); h += '<line class="l1" x1="' + x + '" x2="' + x + '" y1="46" y2="51"/><text class="t2" x="' + x + '" y="62" text-anchor="middle">' + t + "</text>"; });
+    h += '<text class="t2" x="304" y="76" text-anchor="end">' + esc(d.u) + "</text>";
+    return { html: S(320, 82, h, d.cap), cap: d.cap };
+  }
+  function picTiles(d) { return { html: '<div class="tiles">' + d[0].map(function (t) { return '<div class="tile"><b>' + esc(t[0]) + "</b><span>" + esc(t[1]) + "</span></div>"; }).join("") + "</div>", cap: d[1] }; }
+  function picFlow(d) { return { html: '<div class="flow">' + d[0].map(function (t) { return "<span>" + esc(t) + "</span>"; }).join('<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l4 4l-4 4"/></svg>') + "</div>", cap: d[1] }; }
+  function picHeart() {
+    function box(x, y, c, a, b) { return '<rect class="' + c + '" x="' + x + '" y="' + y + '" width="84" height="36" rx="9"/><text class="tw" x="' + (x + 42) + '" y="' + (y + 16) + '" text-anchor="middle">' + a + '</text><text class="tw2" x="' + (x + 42) + '" y="' + (y + 28) + '" text-anchor="middle">' + b + "</text>"; }
+    var h = box(72, 22, "hb", "Right atrium", "collects") + box(72, 86, "hb", "Right ventricle", "pumps") + box(164, 22, "hr", "Left atrium", "collects") + box(164, 86, "hr", "Left ventricle", "pumps");
+    h += '<path class="ab" d="M114 60V83m-5 -6l5 6l5 -6"/><path class="ar" d="M206 60V83m-5 -6l5 6l5 -6"/>';
+    h += '<path class="ab" d="M22 40H68m-6 -5l6 5l-6 5"/><path class="ab" d="M70 104H24m6 -5l-6 5l6 5"/><path class="ar" d="M298 40H252m6 -5l-6 5l6 5"/><path class="ar" d="M250 104H296m-6 -5l6 5l-6 5"/>';
+    h += '<text class="tb" x="40" y="32" text-anchor="middle">From the body</text><text class="tb" x="42" y="122" text-anchor="middle">To the lungs</text><text class="tr" x="280" y="32" text-anchor="middle">From the lungs</text><text class="tr" x="278" y="122" text-anchor="middle">To the body</text>';
+    h += '<text class="t2" x="160" y="142" text-anchor="middle">Blue is low in oxygen. Red is rich in oxygen.</text>';
+    var cap = "The right side sends blood to the lungs. The left side sends fresh blood out to the body. The picture faces you, so right is on your left.";
+    return { html: S(320, 150, h, cap), cap: cap };
+  }
+  function picPlate() {
+    var h = '<circle class="s" cx="76" cy="64" r="58"/><path class="pl-v" d="M76 12A52 52 0 0 0 76 116Z"/><path class="pl-g" d="M76 64V12A52 52 0 0 1 128 64Z"/><path class="pl-p" d="M76 64H128A52 52 0 0 1 76 116Z"/>';
+    h += '<rect class="pl-v" x="150" y="26" width="12" height="12" rx="3"/><text x="168" y="36">Half: vegetables and fruits</text><rect class="pl-g" x="150" y="52" width="12" height="12" rx="3"/><text x="168" y="62">Quarter: whole grains</text><rect class="pl-p" x="150" y="78" width="12" height="12" rx="3"/><text x="168" y="88">Quarter: protein foods</text>';
+    var cap = "The plate from Canada's Food Guide. Make water your drink of choice.";
+    return { html: S(320, 128, h, cap), cap: cap };
+  }
+  function picCells() {
+    var h = '<ellipse cx="54" cy="40" rx="25" ry="21" fill="#D7263D"/><ellipse cx="54" cy="40" rx="11" ry="9" fill="#AD1B2F"/>';
+    h += '<circle cx="160" cy="40" r="23" fill="#EEF1F7" stroke="#9AA6C4" stroke-width="1.5"/><circle cx="152" cy="36" r="8" fill="#7D6BC9"/><circle cx="165" cy="34" r="8" fill="#7D6BC9"/><circle cx="165" cy="47" r="7" fill="#7D6BC9"/>';
+    h += '<ellipse cx="254" cy="32" rx="8" ry="5" fill="#C58BD9"/><ellipse cx="274" cy="40" rx="8" ry="5" fill="#C58BD9" transform="rotate(30 274 40)"/><ellipse cx="258" cy="51" rx="7" ry="4.5" fill="#C58BD9" transform="rotate(-20 258 51)"/>';
+    h += '<text x="54" y="78" text-anchor="middle">Red cells</text><text class="t2" x="54" y="91" text-anchor="middle">carry oxygen</text><text x="160" y="78" text-anchor="middle">White cells</text><text class="t2" x="160" y="91" text-anchor="middle">fight germs</text><text x="264" y="78" text-anchor="middle">Platelets</text><text class="t2" x="264" y="91" text-anchor="middle">plug leaks</text>';
+    var cap = "The three main cell types in blood.";
+    return { html: S(320, 100, h, cap), cap: cap };
+  }
+  function picWhere(k) {
+    var s = SPOT[k]; if (!s || !s[2]) return null;
+    return { html: '<div class="where"><svg viewBox="' + s[2] + '" style="--skin:' + pat.skin + ";--gown:" + pat.gown + '" role="img" aria-label="' + esc(CNAME[k]) + ' on the body map">' + bodyArt({ hi: k }) + '<circle class="hiring" cx="' + s[0] + '" cy="' + s[1] + '" r="27"/></svg><p>' + esc(CWHERE[k]) + "</p></div>", cap: "" };
+  }
+  function renderPic(p, cat) {
+    if (!p) return cat ? picWhere(cat) : null;
+    return p.t === "where" ? picWhere(p.k || cat) : p.t === "scale" ? picScale(SC[p.k]) : p.t === "tiles" ? picTiles(TL[p.k]) : p.t === "flow" ? picFlow(FL[p.k]) : p.t === "heart" ? picHeart() : p.t === "plate" ? picPlate() : p.t === "cells" ? picCells() : null;
+  }
+
+  /* ---------- Sound ---------- */
+  var AC = null, muted = load("si-mute", false);
+  function ac() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } if (AC && AC.state === "suspended") AC.resume(); return AC; }
+  function tone(f0, f1, dur, type, vol, when) {
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (when || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .03);
+  }
+  function noise(dur, vol) {
+    var a = ac(); if (!a) return;
+    var n = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = a.createBufferSource(), g = a.createGain(); s.buffer = buf; g.gain.value = vol; s.connect(g); g.connect(a.destination); s.start();
+  }
+  function sfx(k) {
+    if (muted) return;
+    try {
+      if (k === "right") { tone(95, 60, .1, "sine", .3); tone(120, 70, .1, "sine", .24, .15); tone(880, 0, .09, "sine", .07, .32); }
+      else if (k === "wrong") { tone(150, 0, .34, "sawtooth", .09); tone(157, 0, .34, "square", .04); }
+      else if (k === "fixed") { tone(660, 0, .08, "triangle", .1); tone(990, 0, .13, "triangle", .1, .08); }
+      else if (k === "discharge") [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0, .15, "triangle", .1, i * .1); });
+      else if (k === "flat") tone(720, 0, 1.5, "sine", .07);
+      else if (k === "shock") { noise(.2, .28); tone(180, 900, .28, "sawtooth", .07, .05); tone(880, 0, .09, "sine", .08, .5); }
+      else if (k === "best") [659, 784, 988, 1319].forEach(function (f, i) { tone(f, 0, .16, "triangle", .1, i * .11); });
+    } catch (e) {}
+  }
+
+  /* ---------- Dub and his monitor ---------- */
+  var MAXB = 5;
+  var HEARTP = "M0 24C-22 8 -29 -4 -29 -13C-29 -23 -21 -30 -12 -30C-6 -30 -2 -27 0 -22C2 -27 6 -30 12 -30C21 -30 29 -23 29 -13C29 -4 22 8 0 24Z";
+  var DCOL = ["#A7A9B8", "#C9A0AE", "#DB8FA1", "#E77A8F", "#EE637A", "#EF4D68"], ECOL = ["#FF5C6C", "#FF5C6C", "#FF9A3D", "#FFC83D", "#5CE39A", "#3BE38B"];
+  var EDUR = [2, .9, 1.15, 1.4, 1.7, 2], BPMS = [0, 168, 141, 118, 96, 72], STAT = ["FLATLINE", "CRITICAL", "STRUGGLING", "ACHING", "A TWINGE", "STEADY"], FACE = ["dead", "dizzy", "pain", "worry", "ok", "happy"];
+  var vit = { n: 5, flat: false, base: 72 };
+  function dubArt() {
+    return '<g class="dub-in"><path class="d-leg" d="M-8 18v10h-5M8 18v10h5"/><path class="d-arm" d="M-25 -4q-9 2 -10 10M25 -4q9 2 10 10"/><path class="d-body" d="' + HEARTP + '"/>' +
+      '<ellipse class="d-shine" cx="-15" cy="-19" rx="5" ry="3.2" transform="rotate(-30 -15 -19)"/>' +
+      '<g data-f="happy ok worry"><circle class="d-eye" cx="-9" cy="-9" r="3.4"/><circle class="d-eye" cx="9" cy="-9" r="3.4"/><circle class="d-glint" cx="-8" cy="-10.2" r="1.1"/><circle class="d-glint" cx="10" cy="-10.2" r="1.1"/></g>' +
+      '<path data-f="pain" class="d-line" d="M-13 -12l7 3l-7 3M13 -12l-7 3l7 3"/><path data-f="dizzy" class="d-line" d="M-13 -8h8M5 -8h8"/><path data-f="dead" class="d-line" d="M-13 -13l8 8m0 -8l-8 8M5 -13l8 8m0 -8l-8 8"/>' +
+      '<path data-f="worry dizzy" class="d-line" d="M-14 -17l8 2M14 -17l-8 2"/>' +
+      '<path data-f="happy" class="d-mouth" d="M-8 -1Q0 9 8 -1Z"/><path data-f="ok" class="d-line" d="M-6 2Q0 6 6 2"/><path data-f="worry" class="d-line" d="M-6 4Q0 0 6 4"/><path data-f="pain" class="d-line" d="M-7 3q3.5 -4 7 0t7 0"/><ellipse data-f="dizzy dead" class="d-mouth" cx="0" cy="3" rx="3.5" ry="4.5"/>' +
+      '<g class="d-band"><rect x="6" y="-29" width="15" height="7" rx="3.5" transform="rotate(28 13 -25)"/></g><path class="d-crack" d="M0 -22l-4 7l6 5l-5 7"/><path class="d-sweat" d="M27 -31q4 7 0 9q-4 -2 0 -9z"/></g>';
+  }
+  function styleDub(el, b, face, extra) {
+    el.setAttribute("class", "dub f-" + (face || FACE[b]) + (b <= 4 ? " band" : "") + (b <= 3 && b > 0 ? " sweat" : "") + (b <= 2 ? " crack" : "") + (extra ? " " + extra : ""));
+    el.style.setProperty("--dub", DCOL[b]); el.style.setProperty("--bdur", (EDUR[Math.max(1, b)] / 2) + "s");
+  }
+  function ecg(kind) {
+    var d = "M0 46", x = 0, i, k, amp = kind >= 4 ? 24 : kind === 3 ? 20 : 14;
+    for (i = 0; i < 6; i++) {
+      if (kind === 0) { x += 120; d += "H" + x; continue; }
+      if (kind === 1) { for (k = 0; k < 12; k++) { x += 10; d += "L" + x + " " + (46 + (k % 2 ? -1 : 1) * (3 + (k * 7) % 9)); } continue; }
+      d += "H" + (x + 22 + (kind <= 3 && i % 2 ? -18 : 0)) + "q5 -8 10 0h8l4 5l6 " + (-amp - 5) + "l6 " + (amp + 12) + "l4 -12h10q7 -10 14 0";
+      x += 120; d += "H" + x;
+    }
+    return d;
+  }
+  function setVitals(n, flat) {
+    var kind = flat ? 0 : Math.max(1, n), svg = $("monsvg"), cells = $("cells").children, i;
+    vit = { n: n, flat: !!flat, base: flat ? 0 : n > 0 ? BPMS[n] : 186 };
+    svg.style.setProperty("--ecg", ECOL[kind]); svg.style.setProperty("--edur", EDUR[kind] + "s"); svg.style.setProperty("--bdur", (EDUR[kind] / 2) + "s");
+    $("ecg").setAttribute("d", ecg(kind));
+    $("mon").classList.toggle("flat", !!flat); $("mon").classList.toggle("crit", !flat && n === 0);
+    $("mstat").textContent = flat ? "FLATLINE" : n === 0 ? "CRASHING" : STAT[n];
+    $("bpm").textContent = String(vit.base); $("pct").textContent = (n * 20) + "%";
+    for (i = 0; i < 5; i++) cells[i].setAttribute("class", "m-cell" + (i < n ? " on" : ""));
+    styleDub($("dubA"), flat ? 0 : Math.max(1, n), flat ? "dead" : n === 0 ? "dizzy" : null, !flat && n === 0 ? "shake" : "");
+    $("live").textContent = flat ? "Dub has flatlined." : "Dub's charge is " + (n * 20) + " percent.";
+  }
+  function dubCheer() {
+    var my = token; styleDub($("dubA"), run.beats, "happy", "cheer");
+    setTimeout(function () { if (my === token && run && !vit.flat) styleDub($("dubA"), Math.max(1, run.beats)); }, 900);
+  }
+  function quake(id) { var e = $(id); e.classList.remove("quake"); e.getBoundingClientRect(); e.classList.add("quake"); }
+
+  /* ---------- Game ---------- */
+  var SECS = 25, bests = load("si-best", 0), stats = load("si-stats", {}), day = load("si-day", { d: "", n: 0 });
+  var run = null, q = null, cur = "", order = [], state = "home", token = 0, tLeft = 0, lastT = 0, raf = 0, usedHint = false, off = ri(0, 11), seen = {}, lastId = {};
+  function mult(s) { return Math.min(5, 1 + Math.floor(s / 3)); }
+  function dstr(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function learned(x) { return !!(stats[x.id] && stats[x.id][0] >= 2); }
+  function weak(x) { return !!(stats[x.id] && stats[x.id][1] > stats[x.id][0]); }
+  function leftCount() { return ORDER.filter(function (k) { return run.spots[k] === "on"; }).length; }
+  function show(id) { ["home", "board", "play", "disc", "over"].forEach(function (k) { $(k).hidden = k !== id; }); $("wrap").classList.toggle("playing", id === "board" || id === "play" || id === "disc"); }
+  function popStat(id) { var e = $(id); e.classList.remove("pop"); e.getBoundingClientRect(); e.classList.add("pop"); }
+  function toTop() { try { window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" }); } catch (e) { window.scrollTo(0, 0); } }
+  function line(el, head, text) { el.textContent = ""; var b = document.createElement("b"); b.textContent = head; el.appendChild(b); el.appendChild(document.createTextNode(text)); }
+  function hud() {
+    $("score").textContent = run ? fmt(run.score) : "0";
+    $("best").textContent = fmt(Math.max(bests || 0, run ? run.score : 0));
+    $("pnum").textContent = run ? run.patient : 1;
+    var m = run ? mult(run.streak) : 1, t = "Steady hands x" + m;
+    $("mult1").hidden = $("mult2").hidden = m < 2; $("mult1").textContent = $("mult2").textContent = t;
+  }
+  function drawHome() {
+    var box = $("systems"); box.textContent = "";
+    CATS.forEach(function (c) {
+      var pool = QS.filter(function (x) { return x.c === c[0]; }), got = pool.filter(learned).length, d = document.createElement("div");
+      d.className = "sys"; d.innerHTML = '<span class="sn">' + esc(c[1]) + '</span><span class="bar"><i style="width:' + Math.round(got / pool.length * 100) + '%"></i></span><span class="sl">' + got + " of " + pool.length + " learned</span>";
+      box.appendChild(d);
+    });
+    var today = dstr(new Date()), yest = dstr(new Date(Date.now() - 864e5));
+    $("dayline").textContent = day.n && (day.d === today || day.d === yest) ? "Day streak: " + day.n + (day.d === today ? ". You have played today." : ". Play today to keep it going.") : "A question counts as learned after two right answers.";
+  }
+  function spotArt() {
+    var h = "";
+    ORDER.forEach(function (k) {
+      var s = SPOT[k], st = run.spots[k] || "off";
+      h += '<g class="spot ' + st + '" id="s-' + k + '" data-k="' + k + '"' + (st === "on" ? ' tabindex="0" role="button" aria-label="' + esc(CNAME[k]) + ', needs care"' : ' aria-hidden="true"') + '><circle class="hit" cx="' + s[0] + '" cy="' + s[1] + '" r="24"/><circle class="ring" cx="' + s[0] + '" cy="' + s[1] + '" r="22"/><g transform="translate(' + (s[0] + 16) + " " + (s[1] - 16) + ')"><path class="ache" d="' + STAR + '"/><g class="ok"><circle r="9"/><path d="M-4 0l3 3l5 -6"/></g></g></g>';
+    });
+    return h;
+  }
+  function drawBoard() {
+    var m = $("map"), tray = "", i, left = leftCount();
+    m.style.setProperty("--skin", pat.skin); m.style.setProperty("--gown", pat.gown);
+    for (i = 0; i < run.pclear; i++) tray += '<path class="ache" transform="translate(' + (46 + (i % 5) * 8) + " " + (437 + Math.floor(i / 5) * 6) + ') scale(.5)" d="' + STAR + '"/>';
+    m.innerHTML = bodyArt({ st: run.spots }) + tray + spotArt();
+    $("pname").textContent = "Patient " + run.patient + ": " + pat.name;
+    $("pleft").textContent = left ? left + (left === 1 ? " spot needs care" : " spots need care") : "All spots treated";
+  }
+  function fly(k) {
+    if (calm) return;
+    var s = SPOT[k], el = document.createElementNS(NS, "path"), x0 = s[0] + 16, y0 = s[1] - 16;
+    el.setAttribute("class", "ache"); el.setAttribute("d", STAR); $("map").appendChild(el);
+    tween(650, function (t) { var e = t * t * (3 - 2 * t); el.setAttribute("transform", "translate(" + (x0 + (62 - x0) * e).toFixed(1) + " " + (y0 + (438 - y0) * e - 60 * Math.sin(Math.PI * t)).toFixed(1) + ") scale(" + (1.4 - .9 * e).toFixed(2) + ")"); }, function () { el.remove(); });
+  }
+  function zap(k) { var g = $("s-" + k); if (g) { g.classList.add("zap"); setTimeout(function () { g.classList.remove("zap"); }, 760); } quake("mapwrap"); }
+  function nextQ(k) {
+    var all = QS.filter(function (x) { return x.c === k; }), i, c;
+    var w = all.filter(function (x) { return weak(x) && x.id !== lastId[k]; });
+    if (w.length && Math.random() < .25) return pick(w);
+    var pool = all.filter(function (x) { return !seen[x.id]; });
+    if (!pool.length) { all.forEach(function (x) { delete seen[x.id]; }); pool = all.filter(function (x) { return x.id !== lastId[k]; }); }
+    var r = Math.random(), p = run.patient, want = p <= 1 ? 1 : p === 2 ? (r < .55 ? 1 : 2) : p === 3 ? (r < .2 ? 1 : r < .8 ? 2 : 3) : (r < .5 ? 3 : 2), tiers = [want, want - 1, want + 1, 1, 2, 3];
+    for (i = 0; i < tiers.length; i++) { c = pool.filter(function (x) { return x.d === tiers[i] && !learned(x); }); if (c.length) return pick(c); }
+    for (i = 0; i < tiers.length; i++) { c = pool.filter(function (x) { return x.d === tiers[i]; }); if (c.length) return pick(c); }
+    return pick(all);
+  }
+  function drawHint() { var h = $("hint"); h.textContent = "Second opinion (" + run.hints + ")"; h.disabled = usedHint || run.hints < 1 || state !== "ask"; }
+  function startShift() {
+    ac();
+    run = { score: 0, streak: 0, bestStreak: 0, right: 0, wrong: 0, beats: MAXB, hints: 1, missed: [], asked: 0, patient: 0, sent: 0, spots: {}, pmiss: 0, pclear: 0, ptotal: 0 };
+    setVitals(MAXB, false); newPatient();
+  }
+  function newPatient() {
+    run.patient++;
+    var n = Math.min(ORDER.length, 5 + 2 * run.patient);
+    run.spots = {}; shuffle(ORDER).slice(0, n).forEach(function (k) { run.spots[k] = "on"; });
+    run.pmiss = 0; run.pclear = 0; run.ptotal = n;
+    pat = { skin: SKINS[(run.patient - 1 + off) % SKINS.length], gown: GOWNS[(run.patient - 1 + off) % GOWNS.length], name: NAMES[(run.patient - 1 + off) % NAMES.length] };
+    state = "board"; drawBoard(); show("board"); hud(); toTop();
+  }
+  function ask(k) {
+    if (state !== "board" || run.spots[k] !== "on") return;
+    token++; cur = k; q = nextQ(k); seen[q.id] = 1; lastId[k] = q.id; run.asked++; usedHint = false;
+    order = shuffle([q.a].concat(q.w));
+    $("qcat").textContent = CNAME[k]; $("qn").textContent = "Question " + run.asked; $("qtext").textContent = q.q;
+    $("opts").className = "opts" + (order.some(function (o) { return o.length > 20; }) ? " long" : "");
+    for (var i = 0; i < 4; i++) { var b = $("o" + i); b.className = "opt"; b.disabled = false; b.lastElementChild.textContent = order[i]; }
+    $("fb").hidden = true; $("clockWrap").hidden = false; $("clock").style.transform = "scaleX(1)";
+    styleDub($("dubA"), Math.max(1, run.beats)); show("play"); hud();
+    tLeft = SECS; lastT = performance.now(); state = "ask"; drawHint(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); toTop();
+  }
+  function tick(now) {
+    if (state !== "ask") return;
+    tLeft = Math.max(0, tLeft - Math.max(0, Math.min(.1, (now - lastT) / 1000))); lastT = now;
+    $("clock").style.transform = "scaleX(" + (tLeft / SECS).toFixed(3) + ")";
+    if (tLeft > 0) raf = requestAnimationFrame(tick);
+  }
+  function answer(i) {
+    if (state !== "ask") return;
+    state = "lock"; cancelAnimationFrame(raf);
+    var picked = order[i], ok = picked === q.a, frac = tLeft / SECS;
+    for (var k = 0; k < 4; k++) { var b = $("o" + k); b.disabled = true; if (order[k] === q.a) b.classList.add("right"); else if (k === i) b.classList.add("wrong"); }
+    var s = stats[q.id] || [0, 0]; s[ok ? 0 : 1]++; stats[q.id] = s; save("si-stats", stats);
+    drawHint();
+    if (ok) right(frac); else wrong(picked);
+  }
+  function right(frac) {
+    run.right++; run.streak++; run.bestStreak = Math.max(run.bestStreak, run.streak);
+    var m0 = mult(run.streak - 1), m = mult(run.streak), pts = Math.round((100 + 50 * frac) * m / 10) * 10, notes = [];
+    run.score += pts; run.spots[cur] = "done"; run.pclear++;
+    if (m > m0) notes.push("Steady hands. Points now count x" + m + ".");
+    sfx("right"); hud(); popStat("sScore"); dubCheer();
+    feedback(true, pts, notes, null, false);
+  }
+  function wrong(picked) {
+    run.wrong++; run.streak = 0; run.beats--; run.pmiss++; if (run.missed.indexOf(q) < 0) run.missed.push(q);
+    var fatal = run.beats <= 0;
+    sfx("wrong"); setVitals(Math.max(0, run.beats), false); quake("mon"); hud();
+    feedback(false, 0, [fatal ? "Dub's charge is at 0 percent. He is crashing." : "Dub gets a heartache. His charge drops to " + (run.beats * 20) + " percent."], picked, fatal);
+  }
+  function feedback(ok, pts, notes, picked, fatal) {
+    var fb = $("fb"); fb.className = "fb " + (ok ? "good" : "bad");
+    $("fbHead").textContent = ok ? pick(["Treated!", "Clean work!", "Nicely done!", "Fixed!"]) + " +" + pts : pick(["Bzzt. Not quite.", "Bzzt. Not that one.", "Bzzt. Missed."]);
+    $("fbNotes").textContent = notes.join(" "); $("fbNotes").hidden = !notes.length;
+    $("fbPick").hidden = ok; if (!ok) line($("fbPick"), "You picked: " + picked, (q.n && q.n[q.w.indexOf(picked)]) || "");
+    line($("fbAns"), ok ? "Why it is right" : "Right answer: " + q.a, q.e);
+    var R = renderPic(q.p, cur);
+    $("fbPic").hidden = !R; $("fbPic").innerHTML = R ? R.html : ""; $("fbCap").hidden = !R || !R.cap; $("fbCap").textContent = R ? R.cap : "";
+    $("next").textContent = fatal ? "Uh oh" : ok ? "Back to the patient" : "Try another spot";
+    $("clockWrap").hidden = true; fb.hidden = false; state = fatal ? "fatal" : "fb";
+    fb.style.scrollMarginTop = ($("mon").offsetHeight + 16) + "px";
+    try { fb.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" }); } catch (e) {}
+    try { $("next").focus({ preventScroll: true }); } catch (e) {}
+  }
+  function next() {
+    if (state === "fb") toBoard();
+    else if (state === "fatal") flatline();
+  }
+  function toBoard() {
+    var ok = run.spots[cur] === "done";
+    token++; state = "board"; drawBoard(); show("board"); hud(); toTop(); styleDub($("dubA"), Math.max(1, run.beats));
+    if (ok) { sfx("fixed"); fly(cur); } else zap(cur);
+    if (!leftCount()) { state = "lock"; setTimeout(discharge, calm ? 250 : 950); }
+  }
+  function discharge() {
+    var clean = run.pmiss === 0, bonus = 300 * run.patient + (clean ? 200 : 0), healed = run.beats < MAXB, gotHint = run.hints < 3, chips = [];
+    run.score += bonus; run.sent++; if (healed) run.beats++; if (gotHint) run.hints++;
+    setVitals(run.beats, false); sfx("discharge"); dubCheer();
+    $("dcHead").textContent = pat.name + " goes home!";
+    $("dcSub").textContent = "All " + run.ptotal + " spots treated" + (clean ? " without a single miss." : ".");
+    chips.push("Bonus +" + fmt(bonus)); if (clean) chips.push("Clean run");
+    chips.push(healed ? "Dub's charge back to " + (run.beats * 20) + "%" : "Dub's charge is full"); if (gotHint) chips.push("Second opinion earned");
+    $("dcList").innerHTML = chips.map(function (c) { return '<span class="chip">' + esc(c) + "</span>"; }).join("");
+    state = "disc"; show("disc"); hud(); popStat("sScore"); toTop();
+  }
+  function flatline() {
+    state = "pop"; token++; toTop(); setVitals(0, true); sfx("flat"); quake("mon");
+    setTimeout(gameOver, calm ? 400 : 1700);
+  }
+  function gameOver() {
+    var prev = bests || 0, isBest = run.score > prev;
+    if (isBest) { bests = run.score; save("si-best", bests); }
+    var today = dstr(new Date()), yest = dstr(new Date(Date.now() - 864e5));
+    if (day.d !== today) { day = { d: today, n: day.d === yest ? day.n + 1 : 1 }; save("si-day", day); }
+    var sc = $("scene"); sc.setAttribute("class", ""); sc.style.setProperty("--ecg", "#FF5C6C"); $("flat").setAttribute("d", "M0 46H320"); styleDub($("dubB"), 0);
+    $("ovHead").textContent = isBest ? "New high score!" : "Dub flatlined";
+    $("ovSub").textContent = (isBest ? (prev ? "You beat your old best of " + fmt(prev) + ". " : "That is your first score. ") : "Your best is " + fmt(prev) + ". ") + "It is only a game. Shock him back and go again.";
+    $("ovScore").textContent = fmt(run.score); $("ovBest").textContent = fmt(bests || 0);
+    var total = run.right + run.wrong, chips = [run.sent + (run.sent === 1 ? " patient sent home" : " patients sent home"), run.right + " right", (total ? Math.round(run.right / total * 100) : 0) + "% accuracy", "Best streak " + run.bestStreak, "Day streak " + day.n];
+    $("ovStats").innerHTML = chips.map(function (c) { return '<span class="chip">' + esc(c) + "</span>"; }).join("");
+    var rev = $("ovRev"); rev.textContent = "";
+    run.missed.slice(-8).forEach(function (m) { var li = document.createElement("li"), b = document.createElement("b"); li.textContent = m.q; b.textContent = m.a; li.appendChild(b); rev.appendChild(li); });
+    $("ovRevWrap").hidden = !run.missed.length;
+    state = "over"; show("over"); hud();
+    if (isBest) sfx("best");
+  }
+  function shock() {
+    if (state !== "over") return;
+    state = "shock"; ac(); sfx("shock");
+    var sc = $("scene"); sc.setAttribute("class", "shock"); sc.style.setProperty("--ecg", "#3BE38B"); $("flat").setAttribute("d", ecg(5)); styleDub($("dubB"), 5, "happy", "cheer");
+    setVitals(MAXB, false);
+    setTimeout(startShift, calm ? 250 : 950);
+  }
+  function useHint() {
+    if (state !== "ask" || usedHint || run.hints < 1) return;
+    usedHint = true; run.hints--;
+    shuffle([0, 1, 2, 3].filter(function (k) { return order[k] !== q.a; })).slice(0, 2).forEach(function (k) { var b = $("o" + k); b.disabled = true; b.classList.add("cut"); });
+    drawHint();
+  }
+  function home() { run = null; state = "home"; token++; setVitals(MAXB, false); drawHome(); show("home"); hud(); toTop(); }
+  function drawMute() { var m = $("mute"); m.setAttribute("aria-pressed", String(muted)); m.setAttribute("aria-label", muted ? "Turn sound on" : "Turn sound off"); }
+
+  $("dubA").innerHTML = dubArt(); $("dubB").innerHTML = dubArt(); $("mheart").setAttribute("d", HEARTP); $("gbody").setAttribute("d", HEARTP);
+  setInterval(function () { if (!vit.flat) $("bpm").textContent = String(vit.base + ri(-2, 2)); }, 1000);
+  for (var i = 0; i < 4; i++) (function (k) { $("o" + k).addEventListener("click", function () { answer(k); }); })(i);
+  $("map").addEventListener("click", function (e) { var g = e.target.closest ? e.target.closest(".spot") : null; if (g) ask(g.getAttribute("data-k")); });
+  $("map").addEventListener("keydown", function (e) { var g = e.target.closest ? e.target.closest(".spot") : null; if (g && (e.key === "Enter" || e.key === " ")) { ask(g.getAttribute("data-k")); e.preventDefault(); } });
+  $("start").addEventListener("click", startShift);
+  $("again").addEventListener("click", shock);
+  $("toHome").addEventListener("click", home);
+  $("next").addEventListener("click", next);
+  $("nextPat").addEventListener("click", function () { if (state === "disc") newPatient(); });
+  $("hint").addEventListener("click", useHint);
+  $("mute").addEventListener("click", function () { muted = !muted; save("si-mute", muted); drawMute(); if (!muted) sfx("fixed"); });
+  document.addEventListener("keydown", function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key.toLowerCase(), idx = "1234".indexOf(k) >= 0 ? "1234".indexOf(k) : "abcd".indexOf(k);
+    if (state === "ask" && k.length === 1 && idx >= 0) { if (!$("o" + idx).disabled) answer(idx); e.preventDefault(); }
+    else if ((state === "fb" || state === "fatal") && (k === "enter" || k === " ") && document.activeElement !== $("next")) { next(); e.preventDefault(); }
+  });
+  drawMute(); home();
+})();
+</script>
+</body>
+</html>

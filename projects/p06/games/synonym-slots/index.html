@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Synonym Slots</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Playfair+Display:wght@700;800&display=swap">
+<style>
+/* One committed look: a brass machine under lamplight. Paper reels, ink words. */
+:root {
+  --bg: #15172B; --ink: #F4EEDD; --muted: #A9A6C4; --card: #22254A; --inset: #181A34; --line: #3A3E72; --chip: #2B2F5C;
+  --brass: #D9B45A; --brass-dk: #8C6B1F; --brass-lt: #F3DA94; --brass-ink: #2A1E05; --paper: #FBF4E2; --paper-ink: #23203A;
+  --accent: #E0614A; --accent-dk: #9E3A28; --accent-ink: #FFF8F0;
+  --good: #63D9A0; --bad: #FF9186; --same: #8FB8F2; --same-bg: #1F3157; --opp: #FF9D8A; --opp-bg: #4A2A26; --rev: #C3A8F5; --rev-bg: #33285A;
+  --cell: 56px;
+  --serif: "Playfair Display", Georgia, "Times New Roman", serif; --sans: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.4; -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--same); outline-offset: 2px; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+.wrap { max-width: 520px; margin: 0 auto; padding-block: 10px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap, section { display: flex; flex-direction: column; gap: 10px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.brand b { display: block; font: 800 1.28rem/1.1 var(--serif); letter-spacing: -.01em; }
+.brand span, .lab { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+.iconbtn { width: 44px; height: 44px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); display: grid; place-items: center; flex: none; }
+.iconbtn svg { width: 22px; height: 22px; }
+
+/* Home */
+.hero { background: radial-gradient(120% 90% at 50% 0%, #3A3F7E 0%, #22254A 60%, #1B1D3C 100%); border-radius: 20px; padding: 18px 16px 16px; display: grid; gap: 14px; border: 2px solid var(--line); }
+.hero h1 { font: 800 clamp(1.9rem, 9vw, 2.4rem)/1.04 var(--serif); letter-spacing: -.02em; text-wrap: balance; }
+.hero p { font-weight: 700; color: var(--muted); }
+.demo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; border-block: 2.5px solid var(--brass); padding: 6px 0; }
+.demo i { font-style: normal; background: var(--paper); color: var(--paper-ink); border-radius: 8px; min-height: 44px; display: grid; place-items: center; font-weight: 700; font-size: 14px; text-align: center; padding: 4px; }
+.demo i:first-child { font: 800 15px var(--serif); }
+.steps { list-style: none; display: grid; gap: 8px; counter-reset: s; }
+.steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: center; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 9px 12px; font-weight: 700; font-size: 14.5px; }
+.steps li::before { counter-increment: s; content: counter(s); width: 28px; height: 28px; border-radius: 9px; background: var(--brass); color: var(--brass-ink); display: grid; place-items: center; font: 800 14px var(--sans); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 2px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 12px; font-weight: 800; font-size: 14px; display: inline-flex; gap: 7px; align-items: center; min-height: 42px; }
+.chip small { font-size: 11.5px; color: var(--muted); font-weight: 800; background: var(--chip); border-radius: 999px; padding: 1px 7px; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.chip[aria-pressed="true"] small { background: rgba(21, 23, 43, .16); color: var(--bg); }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile, .stat { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 7px 4px 6px; text-align: center; min-width: 0; }
+.tile b, .stat b { display: block; font: 800 1.3rem/1.1 var(--serif); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.tile > span, .stat > span { font-size: 10px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+.note { font-size: 13px; color: var(--muted); font-weight: 500; }
+.go { border: 0; border-radius: 16px; background: linear-gradient(180deg, #F2D070, #D2A640); color: var(--brass-ink); font-weight: 800; font-size: 1.08rem; min-height: 54px; padding: 12px 18px; box-shadow: 0 4px 0 var(--brass-dk); width: 100%; }
+.go:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--brass-dk); }
+.go.check { background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 0 var(--accent-dk); animation: pulse 1s ease-in-out infinite; }
+.go.alt { background: var(--card); color: var(--ink); border: 2px solid var(--line); box-shadow: 0 4px 0 #14162C; }
+.go[disabled] { opacity: .5; animation: none; }
+@keyframes pulse { 50% { filter: brightness(1.14); } }
+.textbtn { background: none; border: 0; color: var(--muted); font-weight: 800; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; padding: 8px; min-height: 40px; }
+.foot { display: flex; justify-content: space-between; gap: 10px; }
+.more { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 0 12px; }
+.more summary { cursor: pointer; font-weight: 800; padding: 12px 0; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::after { content: ""; width: 9px; height: 9px; border-right: 2.5px solid var(--muted); border-bottom: 2.5px solid var(--muted); transform: rotate(45deg); margin-right: 4px; transition: transform .2s; }
+.more[open] summary::after { transform: rotate(-135deg); }
+.more ul { list-style: none; display: grid; gap: 6px; padding-bottom: 12px; font-size: 14px; }
+.more li { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 6px; }
+.more li b { color: var(--brass); white-space: nowrap; }
+.more h3 { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 6px 0 8px; }
+.more .ex { margin-bottom: 8px; }
+
+/* Machine */
+.hud { display: grid; grid-template-columns: 1.15fr 1fr 1.25fr; gap: 6px; }
+.stat { border-radius: 13px; padding: 5px 4px 4px; }
+.stat b { font-size: 1.2rem; }
+.stat.pop b { animation: pop .35s ease-out; }
+@keyframes pop { 40% { transform: scale(1.22); } }
+.coin { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF0B8, #D9B45A 60%, #9E7A22); vertical-align: 0; margin-right: 5px; box-shadow: inset 0 0 0 1.5px var(--brass-dk); }
+.xp { height: 5px; border-radius: 99px; background: var(--chip); overflow: hidden; margin: 4px 10px 3px; }
+.xp i { display: block; height: 100%; background: var(--same); width: 0; transition: width .4s; border-radius: 99px; }
+.lamps { display: flex; gap: 4px; justify-content: center; height: 1.32rem; align-items: center; }
+.lamps i { width: 11px; height: 15px; border-radius: 3px 3px 2px 2px; background: var(--chip); box-shadow: inset 0 0 0 1.5px #4A4E86; }
+.lamps i.on { background: #FFD772; box-shadow: 0 0 9px 2px rgba(255, 215, 114, .75), inset 0 0 0 1.5px #B88A1E; }
+.machine { position: relative; background: linear-gradient(180deg, #2B2F61, #1C1F44); border: 3px solid var(--brass); border-radius: 22px; padding: 10px 12px 12px; display: grid; gap: 8px; box-shadow: 0 0 0 2px #0E1022, 0 10px 24px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .15); }
+.sign { background: linear-gradient(180deg, var(--brass-lt), var(--brass) 55%, #B58E35); color: var(--brass-ink); border-radius: 12px; text-align: center; font: 800 1rem/1 var(--serif); letter-spacing: .14em; text-transform: uppercase; padding: 9px 30px; position: relative; }
+.sign::before, .sign::after { content: ""; position: absolute; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #FFF6D6; box-shadow: 0 0 8px 2px rgba(255, 236, 170, .9); }
+.sign::before { left: 11px; }
+.sign::after { right: 11px; }
+.machine.jack .sign { animation: jack .5s ease-in-out 4; }
+@keyframes jack { 50% { filter: brightness(1.5); transform: scale(1.03); } }
+.labels, .reels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.labels span { text-align: center; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; color: var(--muted); }
+.labels span.same { color: var(--same); }
+.labels span.opp { color: var(--opp); }
+.reels { position: relative; }
+.reel { position: relative; height: calc(var(--cell) * 3); overflow: hidden; border-radius: 10px; background: var(--paper); box-shadow: 0 0 0 2px #0E1022; }
+.reel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(21, 23, 43, .66), rgba(21, 23, 43, 0) 34%, rgba(21, 23, 43, 0) 66%, rgba(21, 23, 43, .66)); pointer-events: none; z-index: 1; }
+.strip { will-change: transform; }
+.strip.fast { filter: blur(1.3px); }
+.cell { height: var(--cell); display: grid; place-items: center; padding: 2px 6px; text-align: center; color: var(--paper-ink); font-weight: 700; line-height: 1.12; overflow: hidden; border-bottom: 1px dashed rgba(35, 32, 58, .2); position: relative; }
+.cell span { display: block; overflow-wrap: anywhere; max-width: 100%; }
+.cell.w { font-family: var(--serif); font-weight: 800; }
+.cell.wild { background: #FFEFBF; grid-template-rows: 1fr auto; padding: 4px 6px 5px; }
+.cell.wild svg { width: 30px; height: 30px; color: #6B4E0F; }
+.cell.wild span { font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: #6B4E0F; }
+.cell.hit { background: #C9F0D9; }
+.cell.miss { background: #FBD3CC; }
+.cell.ok::after { content: ""; position: absolute; right: 5px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: #1A7A50; box-shadow: 0 0 0 2px rgba(255, 255, 255, .8); }
+.payline { position: absolute; left: -5px; right: -5px; top: var(--cell); height: var(--cell); border-block: 2.5px solid var(--brass); pointer-events: none; box-shadow: 0 0 12px rgba(217, 180, 90, .5); border-radius: 3px; z-index: 2; }
+.payline::before, .payline::after { content: ""; position: absolute; top: 50%; margin-top: -7px; border: 7px solid transparent; }
+.payline::before { left: -6px; border-left-color: var(--brass); }
+.payline::after { right: -6px; border-right-color: var(--brass); }
+.nb { position: absolute; left: 0; right: 0; height: var(--cell); background: none; border: 0; padding: 0; display: none; z-index: 3; }
+.nb.up { top: 0; }
+.nb.dn { bottom: 0; }
+.machine.nudge .nb { display: block; }
+.nb::after { content: ""; position: absolute; left: 50%; margin-left: -5px; width: 9px; height: 9px; border-left: 3px solid #FFF6D6; border-top: 3px solid #FFF6D6; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
+.nb.up::after { top: 3px; transform: rotate(225deg); }
+.nb.dn::after { bottom: 3px; transform: rotate(45deg); }
+.machine.nudge.hinting .nb::after { animation: bob .9s ease-in-out infinite; }
+@keyframes bob { 50% { opacity: .35; } }
+.ladder { display: flex; align-items: center; gap: 5px; justify-content: center; flex-wrap: wrap; min-height: 26px; }
+.ladder b { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+.ladder i { font-style: normal; font-weight: 800; font-size: 12.5px; padding: 3px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); font-variant-numeric: lining-nums; }
+.ladder i.on { background: var(--brass); color: var(--brass-ink); box-shadow: 0 0 10px rgba(217, 180, 90, .6); }
+.ladder i.gone { opacity: .4; text-decoration: line-through; }
+.ladder span { font-size: 12px; color: var(--muted); font-weight: 700; margin-left: 4px; white-space: nowrap; }
+.toast { position: absolute; left: 50%; top: 11px; transform: translateX(-50%); background: rgba(14, 16, 34, .94); color: #FFF9F2; font-weight: 800; font-size: 14px; padding: 7px 14px; border-radius: 999px; white-space: nowrap; pointer-events: none; opacity: 0; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; z-index: 5; border: 1.5px solid var(--line); }
+.toast.on { animation: toast 1.5s ease-out forwards; }
+.toast.gold { background: #B8901F; color: var(--brass-ink); border-color: var(--brass-lt); }
+.toast.bad { background: #8E2F25; border-color: var(--accent); }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, 8px) scale(.9); } 10% { opacity: 1; transform: translate(-50%, 0) scale(1.04); } 18% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+.burst { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: visible; }
+.burst i { position: absolute; left: 50%; top: 56%; width: 13px; height: 13px; margin: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF0B8, #D9B45A 60%, #9E7A22); box-shadow: inset 0 0 0 1.5px var(--brass-dk); animation: fly .85s cubic-bezier(.2, .7, .3, 1) forwards; }
+@keyframes fly { 70% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.7); opacity: 0; } }
+.bets { display: flex; gap: 6px; }
+.bet { flex: 1; min-width: 0; min-height: 44px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); font-weight: 800; font-size: 15px; font-variant-numeric: lining-nums tabular-nums; line-height: 1.1; padding: 2px; }
+.bet small { display: block; font-size: 9.5px; font-weight: 800; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
+.bet[aria-pressed="true"] { background: var(--brass); border-color: var(--brass-lt); color: var(--brass-ink); }
+.bet[disabled] { opacity: .45; cursor: default; }
+.panel { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+.panel.win { border-color: var(--brass); }
+.res-h { font: 800 1.25rem/1.15 var(--serif); font-variant-numeric: lining-nums; }
+.res-h.win { color: var(--brass-lt); }
+.res-h.half { color: var(--same); }
+.res-h.lose { color: var(--bad); }
+.res-n { font-size: 14px; display: grid; gap: 3px; }
+.res-n b { font-weight: 800; }
+.res-n .y { color: var(--good); }
+.res-n .n { color: var(--bad); }
+.qhead { display: flex; align-items: center; justify-content: space-between; gap: 6px 8px; min-height: 24px; flex-wrap: wrap; }
+.qhead > span:last-child { font-size: 12px; font-weight: 800; color: var(--brass); }
+.kind { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.kind.same { color: var(--same); background: var(--same-bg); }
+.kind.opp { color: var(--opp); background: var(--opp-bg); }
+.kind.rev { color: var(--rev); background: var(--rev-bg); }
+.word { font: 800 clamp(1.5rem, 7.6vw, 1.9rem)/1.08 var(--serif); letter-spacing: -.01em; overflow-wrap: anywhere; text-wrap: balance; }
+.word.long { font-size: clamp(1.25rem, 6vw, 1.55rem); }
+.word.def { font: 700 1.05rem/1.3 var(--sans); letter-spacing: 0; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt { min-height: 54px; padding: 8px 9px; border: 2px solid var(--line); border-radius: 14px; background: var(--inset); font-weight: 700; font-size: 15px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; min-width: 0; box-shadow: 0 3px 0 #0E1022; }
+.opt:active { transform: translateY(2px); box-shadow: 0 1px 0 #0E1022; }
+.opt.t { font-family: var(--serif); font-size: 16px; }
+.opt.good { background: #17402F; border-color: var(--good); color: var(--good); box-shadow: none; }
+.opt.bad { background: #4A2222; border-color: var(--bad); color: var(--bad); box-shadow: none; }
+.opt[disabled] { cursor: default; transform: none; }
+.verdict { font-weight: 700; font-size: 14.5px; }
+.verdict.ok { color: var(--good); }
+.verdict.no { color: var(--bad); }
+.verdict b { font-weight: 800; }
+.ex { font-size: 14px; background: var(--inset); border-radius: 12px; padding: 9px 11px; text-align: left; }
+.ex::after { content: ""; display: block; clear: both; }
+.ex-pic { float: right; width: 54px; height: 54px; margin: 0 0 4px 10px; color: var(--brass-lt); opacity: .9; }
+.ex-def b { font-family: var(--serif); font-size: 15.5px; }
+.ex-def i { font-style: normal; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 800; color: var(--muted); border: 1.5px solid var(--line); border-radius: 6px; padding: 0 5px; margin: 0 3px; white-space: nowrap; }
+.ex-row { margin-top: 4px; }
+.ex-row span { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 800; color: var(--muted); margin-right: 6px; }
+@media (prefers-reduced-motion: reduce) { .go.check, .machine.jack .sign, .stat.pop b, .machine.nudge.hinting .nb::after { animation: none; } .strip.fast { filter: none; } .xp i { transition: none; } .burst { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top" id="top">
+    <div class="brand"><b>Synonym Slots</b><span>White Nights words</span></div>
+    <button class="iconbtn" id="mute" aria-pressed="false" aria-label="Sound"></button>
+  </header>
+
+  <section id="home">
+    <div class="hero">
+      <div><h1>Spin. Match. Check.</h1><p>Line up three words that mean the same.</p></div>
+      <div class="demo" aria-hidden="true"><i>doleful</i><i>glum</i><i>sorrowful</i></div>
+    </div>
+    <ol class="steps">
+      <li>Pick a bet and spin. Reel one gives you one of your hard words.</li>
+      <li>Tap a word above or below the gold line to pull it onto the line. Each nudge lowers the prize.</li>
+      <li>Check the line. Three in a row wins tokens. A wrong line loses your bet.</li>
+    </ol>
+    <p class="lab">Word lists</p>
+    <div class="chips" id="lists"></div>
+    <p class="note" id="poolNote"></p>
+    <div class="tiles">
+      <div class="tile"><b id="tTok">100</b><span>Tokens</span></div>
+      <div class="tile"><b id="tLvl">1</b><span>Level</span></div>
+      <div class="tile"><b id="tLearn">0</b><span>Words learned</span></div>
+    </div>
+    <button class="go alt" id="bonus" hidden></button>
+    <button class="go" id="start">Take a seat</button>
+    <p class="note" id="record"></p>
+    <p class="note">Play tokens only. They are points with no value. No real money, ever.</p>
+    <details class="more"><summary>How the prize works</summary>
+      <ul>
+        <li><span>Three in a row, no nudges</span><b>bet x10</b></li>
+        <li><span>One nudge</span><b>bet x5</b></li>
+        <li><span>Two nudges</span><b>bet x3</b></li>
+        <li><span>Three or more</span><b>bet x2</b></li>
+        <li><span>Only one reel right</span><b>half your bet back</b></li>
+        <li><span>Nothing right</span><b>bet lost</b></li>
+        <li><span>Each win in a row lights a lamp</span><b>10% more per lamp</b></li>
+        <li><span>The samovar is wild</span><b>fits any line</b></li>
+        <li><span>Twist rounds</span><b>reel three wants the opposite</b></li>
+        <li><span>Higher levels</span><b>bigger bets open</b></li>
+      </ul>
+    </details>
+    <details class="more" id="study"><summary id="studySum">Study the words first</summary><div id="studyBody"></div></details>
+  </section>
+
+  <section id="game" hidden>
+    <div class="hud">
+      <div class="stat" id="sTok"><b><i class="coin"></i><span id="hTok">100</span></b><span>Tokens</span></div>
+      <div class="stat" id="sLvl"><b id="hLvl">1</b><div class="xp"><i id="hXp"></i></div><span>Level</span></div>
+      <div class="stat" id="sHot"><div class="lamps" id="hHot" role="img"></div><span>Win streak</span></div>
+    </div>
+    <div class="machine" id="machine">
+      <div class="sign">Synonym Slots</div>
+      <div class="labels" id="labels"><span>Your word</span><span class="same">Same</span><span class="same">Same</span></div>
+      <div class="reels" id="reels">
+        <div class="reel"><div class="strip" id="s0"></div></div>
+        <div class="reel"><div class="strip" id="s1"></div><button class="nb up" data-r="1" data-d="-1" aria-label="Reel two. Pull the upper word down to the line."></button><button class="nb dn" data-r="1" data-d="1" aria-label="Reel two. Pull the lower word up to the line."></button></div>
+        <div class="reel"><div class="strip" id="s2"></div><button class="nb up" data-r="2" data-d="-1" aria-label="Reel three. Pull the upper word down to the line."></button><button class="nb dn" data-r="2" data-d="1" aria-label="Reel three. Pull the lower word up to the line."></button></div>
+        <div class="payline"></div>
+      </div>
+      <div class="ladder" id="ladder"></div>
+      <div class="toast" id="toast" role="status"></div>
+      <div class="burst" id="burst"></div>
+    </div>
+    <div class="bets" id="bets"></div>
+    <button class="go" id="main">Spin</button>
+    <div class="panel" id="result" hidden>
+      <p class="res-h" id="resH"></p>
+      <div class="res-n" id="resN"></div>
+      <div id="resEx"></div>
+      <button class="go alt" id="dbl" hidden>Double or nothing</button>
+    </div>
+    <div class="panel" id="mq" hidden>
+      <div class="qhead"><span class="kind same" id="mqKind">Same as</span><span id="mqTag"></span></div>
+      <div class="word" id="mqWord"></div>
+      <div class="opts" id="mqOpts"></div>
+      <p class="verdict" id="mqVerdict" hidden></p>
+      <div id="mqEx"></div>
+      <button class="go alt" id="mqNext" hidden>Next</button>
+    </div>
+    <div class="foot"><button class="textbtn" id="leave">Leave the table</button><button class="textbtn" id="mute2"></button></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  /* ---------- The word deck: my White Nights vocabulary lists, with matches, opposites and safe wrong answers ---------- */
+  var WN = (function () {
+    var D = [], POOL = [], BYW = {};
+    /* tag: adj, adv, n (idea), nc (thing, person or place), v3, ved, ving. c is the meaning group of the word and its matches. o is the meaning group of its opposites. */
+    function W(t, tag, def, syn, ant, c, o, lists, d) { D.push({ t: t, tag: tag, def: def, syn: syn, ant: ant || [], c: c, o: o || "", lists: lists, d: d || null }); }
+
+    /* Nov 13 */
+    W("incurious", "adj", "not interested in learning or knowing things", ["uninterested", "indifferent", "unquestioning"], ["curious", "inquisitive", "nosy"], "uninterested", "curious", [13]);
+    W("self-flagellation", "n", "harsh criticism or punishment of yourself", ["self-punishment", "self-blame", "self-reproach"], ["self-praise", "self-congratulation"], "selfblame", "selfpraise", [13]);
+    W("self-exaltation", "n", "praising yourself far too highly", ["self-praise", "bragging", "self-glorification"], ["humility", "modesty"], "selfpraise", "humble", [13]);
+    W("chaste", "adj", "pure in thought and behaviour, often meaning no sex", ["pure", "virtuous", "innocent"], ["impure", "immoral", "indecent"], "pure", "impure", [13]);
+    W("irrevocably", "adv", "in a way that cannot be changed or undone", ["permanently", "irreversibly", "for good"], ["temporarily", "reversibly"], "final", "temporary", [13]);
+    W("anaemia", "nc", "a lack of healthy red blood cells that leaves you weak and pale", ["a lack of red blood cells", "a low red blood cell count"], [], "anaemia", "", [13], ["high blood pressure", "weak, brittle bones", "poor eyesight", "a high fever", "a racing heart"]);
+    W("bogatyr", "nc", "a hero warrior of old Russian legends", ["warrior hero", "legendary knight", "folk hero"], [], "hero", "", [13], ["village priest", "noble landowner", "wandering monk", "river boatman", "court jester"]);
+    W("commendable", "adj", "deserving praise", ["praiseworthy", "admirable", "worthy"], ["shameful", "disgraceful"], "praiseworthy", "shameful", [13]);
+    W("sundry", "adj", "of several different kinds", ["various", "assorted", "mixed"], ["identical", "uniform"], "various", "uniform", [13]);
+    W("capricious", "adj", "changing mood or mind without warning", ["fickle", "changeable", "unpredictable"], ["steady", "consistent", "dependable"], "fickle", "steady", [13]);
+    W("dachas", "nc", "Russian country houses, often used in summer", ["country cottages", "summer houses", "holiday homes"], [], "cottage", "", [13], ["fur coats", "horse carriages", "city squares", "church bells", "army barracks"]);
+    W("melancholy", "adj", "sad in a deep, thoughtful way", ["gloomy", "sorrowful", "downhearted"], ["cheerful", "joyful", "merry"], "sad", "happy", [13]);
+    W("embankment", "nc", "a raised bank or wall beside a river", ["river wall", "raised bank", "waterside wall"], [], "bank", "", [13], ["stone bridge", "narrow alley", "market square", "bell tower", "garden gate"]);
+    W("crestfallen", "adj", "sad and let down after a failure", ["dejected", "deflated", "disheartened"], ["elated", "triumphant"], "sad", "happy", [13]);
+    W("Fontanka", "nc", "a river that runs through St Petersburg", ["a river in St Petersburg", "a Petersburg waterway"], [], "river", "", [13], ["a street in Moscow", "a palace by the sea", "a Russian folk dance", "a village in Siberia", "a kind of fur hat"]);
+    W("gesticulating", "ving", "waving your hands and arms while you talk", ["gesturing", "waving", "signalling"], [], "gesture", "", [13]);
+    W("cordial", "adj", "warm and friendly", ["friendly", "warm", "welcoming"], ["hostile", "unfriendly", "cold"], "friendly", "hostile", [13]);
+    W("haughtily", "adv", "in a proud way that looks down on others", ["arrogantly", "proudly", "snootily"], ["humbly", "modestly"], "arrogant", "humble", [13]);
+    W("venerable", "adj", "given a great deal of respect, often for age or wisdom", ["respected", "revered", "honoured"], ["disreputable", "disgraced"], "respected", "shady", [13]);
+    W("turbid", "adj", "cloudy or muddy, not clear", ["murky", "cloudy", "muddy"], ["transparent", "crystal clear"], "murky", "transparent", [13]);
+    W("incontrovertible", "adj", "impossible to deny or argue against", ["undeniable", "indisputable", "beyond doubt"], ["doubtful", "questionable", "debatable"], "undeniable", "doubtful", [13, 11]);
+    W("pedantical", "adj", "too fussy about small details and rules", ["fussy", "nitpicking", "hair-splitting"], ["easygoing", "relaxed", "casual"], "fussy", "easygoing", [13]);
+    W("prosaic", "adj", "ordinary and dull, with no spark", ["dull", "ordinary", "humdrum"], ["exciting", "imaginative", "poetic"], "dull", "exciting", [13]);
+    W("fervently", "adv", "with strong, warm feeling", ["passionately", "eagerly", "earnestly"], ["coolly", "half-heartedly"], "passionate", "halfhearted", [13]);
+    W("countenance", "nc", "a person's face or the look on it", ["face", "facial expression", "look on a face"], [], "face", "", [13], ["voice", "posture", "handwriting", "reputation", "way of walking"]);
+    W("interlocutors", "nc", "the people you are having a conversation with", ["conversation partners", "the people you talk with"], [], "talkers", "", [13], ["onlookers", "messengers", "rivals", "landlords", "travelling salesmen"]);
+    W("physiognomy", "nc", "the features of a face, read as a sign of character", ["facial features", "face", "the look of a face"], [], "face", "", [13], ["body build", "tone of voice", "style of dress", "family history", "choice of words"]);
+    W("bristles", "v3", "reacts with sudden anger; as a noun, short stiff hairs", ["flares up", "takes offence", "gets prickly"], ["relaxes", "stays calm"], "flareup", "calmdown", [13], ["chuckles", "gives in", "nods off", "wanders off", "sings along", "tidies up"]);
+    W("enmity", "n", "deep ill will between enemies", ["hostility", "hatred", "ill will"], ["friendship", "goodwill"], "hostile", "friendly", [13]);
+
+    /* Nov 12 */
+    W("sardonic", "adj", "mocking in a bitter, scornful way", ["mocking", "sneering", "cynical"], ["sincere", "genuine"], "mocking", "sincere", [12]);
+    W("miserly", "adj", "hating to spend money", ["stingy", "tight-fisted", "penny-pinching"], ["generous", "open-handed"], "stingy", "generous", [12]);
+    W("insolent", "adj", "rude and showing no respect", ["rude", "cheeky", "disrespectful"], ["polite", "respectful", "courteous"], "rude", "polite", [12]);
+    W("axiom", "n", "a statement accepted as true without proof", ["self-evident truth", "accepted principle", "basic truth"], [], "truth", "", [12], ["wild guess", "broken promise", "secret code", "old rumour", "clever insult"]);
+    W("magnanimous", "adj", "generous and forgiving, above small grudges", ["generous", "big-hearted", "forgiving"], ["petty", "small-minded", "vindictive"], "generous", "petty", [12, 11]);
+    W("contemptuous", "adj", "showing you think someone is beneath you", ["scornful", "disdainful", "dismissive"], ["admiring", "appreciative"], "scornful", "admiring", [12]);
+    W("Crimea", "nc", "a peninsula on the Black Sea", ["a Black Sea peninsula", "land on the Black Sea"], [], "place", "", [12], ["a mountain range in Siberia", "a lake near Moscow", "a port on the Baltic Sea", "an island in the Arctic", "a desert in Central Asia"]);
+    W("magnanimity", "n", "generosity of spirit, above all in forgiving", ["generosity", "big-heartedness", "noble forgiveness"], ["pettiness", "meanness"], "generous", "petty", [12]);
+    W("plaintively", "adv", "in a sad, sorrowful way", ["sadly", "mournfully", "sorrowfully"], ["cheerfully", "happily", "merrily"], "sad", "happy", [12]);
+    W("meekly", "adv", "quietly and without arguing", ["humbly", "submissively", "obediently"], ["defiantly", "boldly", "assertively"], "humble", "defiant", [12]);
+    W("debauchery", "n", "wild indulgence in drink, sex and other pleasures", ["wild excess", "loose living", "depravity"], ["restraint", "self-control", "temperance"], "vice", "restraint", [12]);
+    W("guise", "n", "an outward look that hides the truth", ["disguise", "false appearance", "mask"], [], "disguise", "", [12]);
+    W("ingenuousness", "n", "innocent, trusting openness", ["innocence", "naivety", "artlessness"], ["cunning", "slyness", "deceit"], "innocent", "cunning", [12]);
+    W("censure", "n", "strong, formal criticism", ["criticism", "condemnation", "strong disapproval"], ["praise", "approval"], "criticism", "praise", [12]);
+    W("coquetry", "n", "flirting to get attention", ["flirting", "flirtation", "playful teasing"], [], "flirt", "", [12]);
+    W("indignation", "n", "anger at something unfair", ["outrage", "anger", "resentment"], [], "anger", "", [12]);
+    W("samovar", "nc", "a Russian metal urn that heats water for tea", ["tea urn", "water boiler for tea"], [], "urn", "", [12], ["fur hat", "horse sleigh", "wooden doll", "church candle", "felt boots"]);
+    W("scrupulous", "adj", "very careful to do things properly and honestly", ["careful", "thorough", "meticulous"], ["careless", "sloppy", "negligent"], "careful", "careless", [12]);
+    W("foundered", "ved", "sank, or failed completely", ["sank", "collapsed", "failed"], ["succeeded", "stayed afloat"], "sank", "succeeded", [12]);
+    W("pensiveness", "n", "a state of deep, quiet thought", ["deep thought", "reflection", "brooding"], [], "thoughtful", "", [12]);
+    W("doleful", "adj", "very sad and mournful", ["mournful", "sorrowful", "glum"], ["cheerful", "cheery"], "sad", "happy", [12]);
+    W("ailing", "adj", "ill and not getting better", ["sick", "unwell", "poorly"], ["healthy", "well", "fit"], "sick", "healthy", [12]);
+
+    /* Nov 11 */
+    W("trepidation", "n", "fear about what might happen", ["fear", "dread", "anxiety"], ["calm", "confidence", "composure"], "fear", "calm", [11]);
+    W("bleary-eyed", "adj", "with tired, dull, unfocused eyes", ["sleepy-eyed", "tired-eyed", "drowsy"], ["bright-eyed", "wide awake", "alert"], "sleepy", "alert", [11]);
+    W("hyperbolic", "adj", "wildly exaggerated", ["exaggerated", "overstated", "over the top"], ["understated", "toned down"], "exaggerated", "understated", [11]);
+    W("picturesque", "adj", "pretty, like a scene in a painting", ["scenic", "pretty as a picture", "charming to look at"], ["ugly", "drab", "unsightly"], "scenic", "ugly", [11]);
+    W("cerebral palsy", "nc", "a lifelong condition that affects movement, caused by a problem in the developing brain", ["a lifelong movement disorder", "a brain based movement condition"], [], "cp", "", [11], ["memory loss in old age", "a wasting of the muscles", "a fear of open spaces", "a clouding of the eye", "a curve in the spine"]);
+    W("rhapsodical", "adj", "wildly enthusiastic and full of feeling", ["ecstatic", "gushing", "rapturous"], ["unenthusiastic", "lukewarm"], "passionate", "halfhearted", [11]);
+    W("divisive", "adj", "causing people to disagree and split apart", ["polarising", "dividing", "contentious"], ["unifying", "uniting"], "dividing", "uniting", [11]);
+    W("conspicuous", "adj", "easy to see or notice", ["obvious", "noticeable", "easy to spot"], ["hidden", "unnoticeable", "easy to miss"], "obvious", "hidden", [11]);
+    W("admonished", "ved", "warned or told off firmly", ["scolded", "warned", "reprimanded"], ["praised", "complimented"], "scold", "praise", [11]);
+    W("clamouring", "ving", "shouting loudly, often to demand something", ["shouting", "yelling", "demanding loudly"], ["whispering", "murmuring"], "shout", "whisper", [11]);
+    W("dishabille", "nc", "the state of being only partly or carelessly dressed", ["a half-dressed state", "being partly dressed", "careless undress"], [], "undressed", "", [11], ["full formal dress", "a heavy winter cloak", "a wedding veil", "a soldier's uniform", "a pair of riding boots"]);
+    W("inexplicable", "adj", "impossible to explain", ["unexplainable", "baffling", "mysterious"], ["explainable", "understandable"], "baffling", "explainable", [11]);
+    W("perspicacious", "adj", "quick to notice and understand things", ["perceptive", "shrewd", "sharp-witted"], ["unobservant", "slow-witted"], "perceptive", "unobservant", [11]);
+    W("expounded", "ved", "explained in detail", ["explained", "set out", "spelled out"], [], "explain", "", [11]);
+    W("inveterate hypochondriac", "nc", "someone who has long worried, without cause, about being ill", ["a lifelong health worrier", "someone always sure they are ill"], [], "hypo", "", [11], ["a person who fakes illness", "a doctor in training", "a person who never rests", "a person who fears crowds", "a heavy drinker"]);
+    W("recapitulating", "ving", "going over the main points again", ["summarising", "recapping", "restating"], [], "recap", "", [11]);
+    W("inexorably", "adv", "in a way that cannot be stopped", ["unstoppably", "relentlessly", "inevitably"], [], "unstoppable", "", [11]);
+    W("stenographer", "nc", "a person who writes down speech in shorthand", ["shorthand writer", "shorthand typist"], [], "steno", "", [11], ["map maker", "court judge", "letter carrier", "book binder", "piano tuner"]);
+    W("stratagem", "n", "a clever plan to trick or outwit someone", ["trick", "scheme", "ploy"], [], "trick", "", [11]);
+    W("voluptuous", "adj", "full of rich pleasure for the senses", ["sensual", "pleasure-loving", "luxurious"], ["austere", "spartan"], "sensual", "austere", [11]);
+    W("disreputable", "adj", "not respectable; having a bad name", ["shady", "seedy", "dishonourable"], ["respectable", "reputable"], "shady", "respected", [11]);
+    W("impetuous", "adj", "acting fast without thinking", ["rash", "impulsive", "hasty"], ["cautious", "wary"], "rash", "cautious", [11]);
+    W("beseechingly", "adv", "in a pleading, begging way", ["pleadingly", "imploringly", "like someone begging"], ["commandingly", "bossily"], "pleading", "commanding", [11]);
+
+    /* Nov 10 */
+    W("procession", "nc", "a line of people or vehicles moving along in order", ["parade", "march", "moving line of people"], [], "parade", "", [10], ["noisy crowd", "secret meeting", "market stall", "long speech", "sudden storm"]);
+    W("emancipated", "ved", "set free from someone's control", ["freed", "liberated", "released"], ["enslaved", "confined"], "freed", "enslaved", [10]);
+    W("palpably", "adv", "so clearly that you can almost feel it", ["clearly", "noticeably", "plainly"], ["faintly", "vaguely"], "obvious", "hidden", [10]);
+    W("blancmange", "nc", "a soft, sweet milk pudding set in a mould", ["milk pudding", "set milk dessert"], [], "pudding", "", [10], ["meat pie", "cheese sauce", "fruit bread", "fish soup", "pickled cabbage"]);
+    W("sherry", "nc", "a strong wine from Spain", ["fortified wine", "strong Spanish wine"], [], "wine", "", [10], ["dark beer", "fruit brandy", "herbal tea", "sweet cider", "strong coffee"]);
+    W("chortled", "ved", "laughed in a gleeful, noisy way", ["chuckled", "giggled", "cackled"], ["sobbed", "wept"], "laugh", "weep", [10]);
+    W("malignant", "adj", "evil and meaning harm; of an illness, dangerous", ["evil", "harmful", "malicious"], ["benign", "harmless", "kindly"], "evil", "harmless", [10]);
+    W("deplorable", "adj", "shockingly bad and deserving blame", ["shameful", "disgraceful", "inexcusable"], ["admirable", "praiseworthy"], "shameful", "praiseworthy", [10]);
+    W("foisting", "ving", "forcing something unwanted on someone", ["forcing on", "imposing", "palming off"], [], "impose", "", [10]);
+
+    /* Small line pictures for the words that name a thing you can see. */
+    var PIC = {
+      "samovar": '<path d="M27 5h10M29 5v5h6V5M25 13h14M21 16h22M22 16c-2 9 0 18 6 25h8c6-7 8-16 6-25M22.5 23h19M22 19c-8-1-9 10-1 11M42 19c8-1 9 10 1 11M28 41l-3 6h14l-3-6M32 30v6h7v3M30 30h4M20 52h24M24 47v5M40 47v5"/>',
+      "dachas": '<path d="M9 31L32 12l23 19M14 27v25h36V27M27 52V39h10v13M18 33h6v7h-6zM40 33h6v7h-6zM43 21v-8h5v12M5 52h54"/><circle cx="32" cy="24" r="2.6"/>',
+      "embankment": '<path d="M5 26h54v20H5zM5 36h54M20 26v10M38 26v10M12 36v10M30 36v10M48 36v10M46 26V12M42 12h8l-1.5-6h-5zM5 52c4-3 8 3 12 0s8 3 12 0 8 3 12 0 8 3 12 0M5 59c4-3 8 3 12 0s8 3 12 0 8 3 12 0 8 3 12 0"/>',
+      "Fontanka": '<path d="M22 5c8 9-10 17-2 27s14 13 6 27M36 5c8 9-10 17-2 27s14 13 6 27M4 25l5-5 5 5v9H4zM46 41l5-5 5 5v9H46zM45 15l4-4 4 4v7h-8zM27 13h3M25 41h3M33 53h3"/>',
+      "bogatyr": '<path d="M21 34c0-13 5-20 11-28 6 8 11 15 11 28zM32 34v9M21 34c-1 8 0 13 3 18M43 34c1 8 0 13-3 18M11 13v47M11 4l-3 9h6z"/><circle cx="47" cy="51" r="9"/><circle cx="47" cy="51" r="2"/>',
+      "blancmange": '<path d="M9 49c0 7 46 7 46 0zM17 49c0-11 3-24 15-24s15 13 15 24M26 27c-3 6-4 14-4 22M32 25v24M38 27c3 6 4 14 4 22M28 25c0-5 8-5 8 0"/>',
+      "sherry": '<path d="M36 12h16c0 11-1 17-8 19-7-2-8-8-8-19zM37 20h14M44 31v18M37 52h14M10 56V30c0-4 4-5 4-10v-9h5v9c0 5 4 6 4 10v26zM10 40h13"/>',
+      "procession": '<circle cx="14" cy="20" r="3.2"/><circle cx="30" cy="20" r="3.2"/><circle cx="46" cy="20" r="3.2"/><path d="M14 24v13M14 37l-4 11M14 37l4 11M14 28l5 5M30 24v13M30 37l-4 11M30 37l4 11M30 28l5 5M46 24v13M46 37l-4 11M46 37l4 11M46 28l7 5V6h8v8h-8M5 53h54"/>',
+      "stenographer": '<path d="M12 9h30v47H12zM19 5v8M27 5v8M35 5v8M18 22c3-4 5 4 8 0s5-3 9 1M18 32c4 3 6-5 10-1 3 3 5 0 7-2M18 42c2-3 6-3 9 0M48 51l8-22 4 1.5-8 22-5 3z"/>',
+      "countenance": '<circle cx="32" cy="32" r="22"/><path d="M23 39c5 6 13 6 18 0M21 27c2-2 5-2 7 0M36 27c2-2 5-2 7 0"/>',
+      "physiognomy": '<path d="M38 7c-13-3-24 5-24 18 0 7 3 11 6 14v17h17v-7h5c3 0 4-2 4-5v-6l5-2-5-9c0-9-3-16-8-20zM53 12h7M56 24h4M56 40h4"/><path d="M36 24h.01" stroke-width="4.5"/>',
+      "Crimea": '<path d="M5 11h54M31 11v5M35 11v6M31 16L17 25l5 9 9 12 12-7 15-5-12-3-5-10-6-2zM6 43c3-2 5 2 8 0M8 55c3-2 5 2 8 0M42 54c3-2 5 2 8 0M52 46c3-2 5 2 8 0"/>',
+      "anaemia": '<path d="M32 7c8 12 16 21 16 31a16 16 0 0 1-32 0c0-10 8-19 16-31z"/><path d="M17.6 45a16 16 0 0 0 28.8 0z" fill="currentColor" fill-opacity=".3"/>',
+      "interlocutors": '<path d="M5 9h30v19H18l-7 7v-7H5zM59 31H31v19h15l7 7v-7h6z"/>',
+      "gesticulating": '<circle cx="32" cy="14" r="5"/><path d="M32 19v20M32 39l-8 17M32 39l8 17M32 26L19 14M32 26l13-8M13 8c-3 3-3 7 0 10M51 10c3 3 3 7 0 10"/>',
+      "inveterate hypochondriac": '<path d="M28 9a4 4 0 0 1 8 0v27a9 9 0 1 1-8 0zM32 42V22M41 14h5M41 22h5M41 30h5"/><circle cx="32" cy="44" r="4" fill="currentColor"/>',
+      "bleary-eyed": '<path d="M7 34c10-12 40-12 50 0-10 10-40 10-50 0zM9 30c12-6 34-6 46 0M26 31a6.5 6.5 0 0 0 12 0M21 47c7 3 15 3 22 0"/>',
+      "turbid": '<path d="M19 11h26l-3 44H22zM20.5 22h23"/><path d="M28 30h.01M36 35h.01M30 43h.01M37 47h.01M27 49h.01M33 28h.01M33 38h.01" stroke-width="3.4"/>',
+      "emancipated": '<rect x="5" y="25" width="21" height="14" rx="7"/><rect x="38" y="25" width="21" height="14" rx="7"/><path d="M32 15v7M27 17l2 6M37 17l-2 6M32 49v-7M27 47l2-6M37 47l-2-6"/>',
+      "picturesque": '<path d="M7 11h50v42H7zM7 45l15-17 9 10 7-7 19 17"/><circle cx="45" cy="22" r="4"/>',
+      "foundered": '<path d="M13 41l31-13 6 10-28 12zM27 35l-6-15M36 31l-5-13M21 20l10-2M5 51c4-3 8 3 12 0s8 3 12 0 8 3 12 0 8 3 12 0M5 59c4-3 8 3 12 0s8 3 12 0 8 3 12 0 8 3 12 0"/>',
+      "clamouring": '<path d="M10 27v10h8l16 11V16L18 27zM42 26c3 3 3 9 0 12M48 20c6 6 6 18 0 24M54 14c9 9 9 27 0 36"/>',
+      "chortled": '<circle cx="32" cy="32" r="22"/><path d="M20 26l7 3-7 3M44 26l-7 3 7 3M21 38c2 11 20 11 22 0z"/>'
+    };
+
+    /* Meaning groups that sit close together share a family. A wrong option never comes from a family that touches the word or its opposites. */
+    var FAM = {
+      sad: ["LOW", "DULL"], weep: ["LOW"], happy: ["UP"], passionate: ["PASSION", "UP", "HYPE", "EXCITE"], halfhearted: ["COOL", "DULL"],
+      uninterested: ["COOL", "DULL"], unobservant: ["COOL", "DULL", "CARELESS"], curious: ["KEEN"], perceptive: ["KEEN"], alert: ["KEEN"], sleepy: ["SLEEPY", "DULL"],
+      selfblame: ["CRIT", "SELF", "HUMBLE"], criticism: ["CRIT"], scold: ["CRIT"], selfpraise: ["PRAISE", "SELF"], praise: ["PRAISE"],
+      praiseworthy: ["PRAISE", "VIRTUE", "GOOD"], admiring: ["PRAISE", "GOOD"], respected: ["PRAISE", "VIRTUE", "GOOD"],
+      humble: ["HUMBLE", "VIRTUE"], understated: ["UNDER", "DULL", "HIDDEN"], arrogant: ["PROUD"], defiant: ["PROUD"], commanding: ["PROUD"],
+      pure: ["VIRTUE", "CLEAR", "GOOD"], restraint: ["VIRTUE", "CALM"], austere: ["VIRTUE", "DULL", "MEAN"], innocent: ["VIRTUE", "VICE"],
+      impure: ["VICE", "DISGRACE", "MURKY", "BAD"], vice: ["VICE", "DISGRACE"], sensual: ["VICE", "LAVISH", "PASSION"], flirt: ["FLIRT", "VICE"],
+      shameful: ["DISGRACE", "BAD"], shady: ["DISGRACE", "BAD", "DOUBT", "DULL"],
+      "final": ["FIXED"], unstoppable: ["FIXED"], steady: ["FIXED", "UNIFORM", "CAREFUL"], temporary: ["CHANGE"], fickle: ["CHANGE"],
+      various: ["VARIOUS"], uniform: ["UNIFORM"], dividing: ["DIVIDE", "DOUBT"], uniting: ["UNITE", "UNIFORM"],
+      murky: ["MURKY", "DOUBT", "DULL"], transparent: ["CLEAR"], obvious: ["CLEAR"], undeniable: ["CLEAR"], explainable: ["CLEAR"], truth: ["CLEAR"],
+      hidden: ["HIDDEN", "DULL"], disguise: ["HIDDEN", "SLY"], doubtful: ["DOUBT"], baffling: ["DOUBT", "HIDDEN"], cunning: ["SLY"], trick: ["SLY"],
+      fussy: ["PRECISE"], careful: ["PRECISE", "CAREFUL", "MEAN", "GOOD"], cautious: ["CAREFUL", "DOUBT"], easygoing: ["RELAX", "CALM", "WARM"], calm: ["CALM"], calmdown: ["CALM"],
+      careless: ["CARELESS", "RELAX", "BAD"], rash: ["CARELESS", "CHANGE"],
+      dull: ["DULL"], ugly: ["UGLY", "DULL"], exciting: ["EXCITE", "PRETTY"], exaggerated: ["HYPE"], scenic: ["PRETTY"],
+      friendly: ["WARM", "UP", "GOOD", "PRAISE"], generous: ["WARM", "LAVISH", "GOOD"], polite: ["WARM", "PRAISE", "GOOD"], sincere: ["WARM", "GOOD"], harmless: ["WARM", "GOOD", "HEALTH"],
+      hostile: ["NASTY", "BAD", "COOL", "CRIT"], mocking: ["NASTY", "BAD"], scornful: ["NASTY", "BAD"], evil: ["NASTY", "DISGRACE", "BAD", "HEALTH"], rude: ["NASTY", "VICE", "DISGRACE", "BAD"],
+      anger: ["NASTY", "CRIT"], flareup: ["NASTY"], stingy: ["MEAN", "BAD"], petty: ["MEAN", "NASTY", "PRECISE", "BAD"], pleading: ["PLEAD", "LOW", "HUMBLE", "PASSION"],
+      sick: ["HEALTH"], healthy: ["HEALTH"], explain: ["EXPLAIN"], recap: ["EXPLAIN"], bank: ["WATER"], river: ["WATER"]
+    };
+    function fams(cl) { return cl ? FAM[cl] || [cl] : []; }
+    function touch(a, b) { for (var i = 0; i < a.length; i++) if (b.indexOf(a[i]) >= 0) return true; return false; }
+    function ban(e) { return fams(e.c).concat(fams(e.o)); }
+    var HOME = {};
+    D.forEach(function (e) {
+      e.syn.forEach(function (w) { POOL.push({ w: w, tag: e.tag, cl: e.c }); BYW[w] = e.c; if (!HOME[w]) HOME[w] = { e: e, role: "syn" }; });
+      e.ant.forEach(function (w) { POOL.push({ w: w, tag: e.tag, cl: e.o }); BYW[w] = e.o; });
+    });
+    D.forEach(function (e) { e.ant.forEach(function (w) { if (!HOME[w]) HOME[w] = { e: e, role: "ant" }; }); });
+    function shuffle(a, rnd) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    function near(tag) { return tag === "n" || tag === "nc" ? ["n", "nc"] : tag === "v3" || tag === "ved" || tag === "ving" ? ["ved", "ving", "v3"] : [tag]; }
+    /* n wrong options for a word: its own hand made ones first, then words of the same kind from far away meanings. */
+    function decoys(e, n, rnd, taken) {
+      var out = [], seen = {}, bad = ban(e), i;
+      (taken || []).concat([e.t]).forEach(function (w) { seen[w.toLowerCase()] = 1; });
+      function take(list) { for (i = 0; i < list.length && out.length < n; i++) { var w = list[i], k = w.toLowerCase(); if (!seen[k]) { seen[k] = 1; out.push(w); } } }
+      if (e.d) take(shuffle(e.d.slice(), rnd));
+      var ok = POOL.filter(function (p) { return !touch(fams(p.cl), bad); }), usedCl = {};
+      function fresh(list) { return shuffle(list, rnd).filter(function (p) { if (usedCl[p.cl]) return false; usedCl[p.cl] = 1; return true; }).map(function (p) { return p.w; }); }
+      function words(list) { return shuffle(list, rnd).map(function (p) { return p.w; }); }
+      var same = ok.filter(function (p) { return p.tag === e.tag; }), close = ok.filter(function (p) { return p.tag !== e.tag && near(e.tag).indexOf(p.tag) >= 0; });
+      take(fresh(same.slice())); take(words(same.slice())); take(fresh(close.slice())); take(words(close.slice())); take(words(ok.slice()));
+      return out;
+    }
+    function pick(a, rnd) { return a[Math.floor(rnd() * a.length)]; }
+    function kinds(e) { return e.ant.length ? ["same", "opp", "rev"] : ["same", "rev"]; }
+    /* One question. same: pick the match. opp: pick the opposite. rev: see a plain word, pick the hard word. */
+    function question(e, kind, rnd) {
+      rnd = rnd || Math.random;
+      var answer, opts, prompt = e.t, trap;
+      if (kind === "opp" && !e.ant.length) kind = "same";
+      if (kind === "rev") {
+        prompt = e.def; answer = e.t;
+        var bad = ban(e), others = D.filter(function (x) { return x !== e && !touch(fams(x.c), bad) && !touch(fams(x.o), fams(e.c)); });
+        var same = shuffle(others.filter(function (x) { return x.tag === e.tag; }), rnd), rest = shuffle(others.filter(function (x) { return x.tag !== e.tag && near(e.tag).indexOf(x.tag) >= 0; }), rnd), any = shuffle(others.slice(), rnd), seen = {};
+        opts = [];
+        same.concat(rest, any).forEach(function (x) { if (opts.length < 3 && !seen[x.t]) { seen[x.t] = 1; opts.push(x.t); } });
+      } else if (kind === "opp") {
+        answer = pick(e.ant, rnd); trap = pick(e.syn, rnd);
+        opts = [trap].concat(decoys(e, 2, rnd, [answer, trap]));
+      } else {
+        answer = pick(e.syn, rnd); trap = e.ant.length && rnd() < .75 ? pick(e.ant, rnd) : null;
+        opts = (trap ? [trap] : []).concat(decoys(e, trap ? 2 : 3, rnd, trap ? [answer, trap] : [answer]));
+      }
+      opts = shuffle(opts.concat([answer]), rnd);
+      return { e: e, kind: kind, prompt: prompt, answer: answer, options: opts, correct: opts.indexOf(answer) };
+    }
+    /* A reel strip for the slot game. role "same" holds matches, role "opp" holds opposites. good is the list of right words. keep names words that must not appear. */
+    function strip(e, role, size, rnd, good, keep) {
+      rnd = rnd || Math.random; keep = keep || [];
+      var from = (role === "same" ? e.ant : e.syn).filter(function (w) { return keep.indexOf(w) < 0 && good.indexOf(w) < 0; });
+      var words = good.slice().concat(from.length ? [pick(from, rnd)] : []);
+      words = words.concat(decoys(e, size - words.length, rnd, words.concat(keep, e.syn, e.ant)));
+      return shuffle(words, rnd);
+    }
+    var POS = { adj: "adjective", adv: "adverb", n: "noun", nc: "noun", v3: "verb", ved: "verb", ving: "verb" };
+
+    /* ---------- Learning record: which words come next, and what counts as learned ---------- */
+    function mark(stats, e, ok) { var s = stats[e.t] || (stats[e.t] = { r: 0, w: 0, k: 0, m: 0 }); if (ok) { s.r++; s.k++; s.m = 0; } else { s.w++; s.k = 0; s.m = 1; } return s; }
+    function isLearned(s) { return !!s && s.k >= 3; }
+    function learned(stats, pool) { return pool.filter(function (e) { return isLearned(stats[e.t]); }).length; }
+    /* New words and missed words come up most. Learned words still return now and then. */
+    function next(pool, stats, recent, rnd) {
+      rnd = rnd || Math.random;
+      var skip = recent.slice(-Math.min(6, Math.max(0, pool.length - 1))), c = pool.filter(function (e) { return skip.indexOf(e.t) < 0; }), tot = 0;
+      if (!c.length) c = pool.slice();
+      var ws = c.map(function (e) { var s = stats[e.t], w = !s ? 3 : s.m ? 4 : s.k >= 3 ? .5 : 1.5; tot += w; return w; }), r = rnd() * tot;
+      for (var i = 0; i < c.length; i++) { r -= ws[i]; if (r <= 0) return c[i]; }
+      return c[c.length - 1];
+    }
+    /* Mostly same or opposite. The definition question is the smaller share. last is the kind this word had the time before. */
+    function kindFor(e, rnd, last) {
+      rnd = rnd || Math.random; var r = rnd(), k;
+      if (!e.ant.length) return last === "rev" ? "same" : r < .7 ? "same" : "rev";
+      k = r < .41 ? "same" : r < .82 ? "opp" : "rev";
+      if (k === last) k = k === "same" ? "opp" : k === "opp" ? "same" : rnd() < .5 ? "same" : "opp";
+      return k;
+    }
+    function poolFor(lists) { return D.filter(function (e) { return e.lists.some(function (l) { return lists.indexOf(l) >= 0; }); }); }
+
+    /* ---------- What to say after an answer ---------- */
+    function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    function b(s) { return "<b>" + esc(s) + "</b>"; }
+    function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+    /* Why a wrong word is wrong: it is the opposite, or it belongs to another word. */
+    function why(e, w) {
+      if (e.ant.indexOf(w) >= 0) return b(w) + " is the opposite.";
+      if (e.syn.indexOf(w) >= 0) return b(w) + " means the same.";
+      var h = HOME[w];
+      if (h && h.e !== e) return b(w) + (h.role === "syn" ? " goes with " : " is the opposite of ") + b(h.e.t) + ".";
+      return "";
+    }
+    function verdict(q, i) {
+      var e = q.e, ok = i === q.correct, p = q.options[i], t;
+      if (q.kind === "rev") {
+        if (ok) t = "Right. " + b(e.t) + " is the word.";
+        else { var x = D.filter(function (d) { return d.t === p; })[0]; t = "Not quite. " + (x ? b(x.t) + " means " + b(x.syn[0]) + ". " : "") + "The word here is " + b(e.t) + "."; }
+      } else if (q.kind === "opp") {
+        t = ok ? "Right. " + b(q.answer) + " is the opposite of " + b(e.t) + "." : "Not quite. " + (why(e, p) ? why(e, p) + " " : "") + "The opposite is " + b(q.answer) + ".";
+      } else {
+        t = ok ? "Right. " + b(q.answer) + " means the same as " + b(e.t) + "." : "Not quite. " + (why(e, p) ? why(e, p) + " " : "") + "The match is " + b(q.answer) + ".";
+      }
+      return { ok: ok, html: t };
+    }
+    function label(q) { return q.kind === "opp" ? "Opposite of" : q.kind === "rev" ? "Which word means" : q.e.tag === "nc" ? "Meaning of" : "Same as"; }
+    var SVG = '<svg class="ex-pic" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    function picture(e) { return PIC[e.t] ? SVG + PIC[e.t] + "</svg>" : ""; }
+    /* The meaning card shown after every answer. */
+    function explain(e) {
+      return '<div class="ex">' + picture(e) + '<p class="ex-def">' + b(e.t) + ' <i>' + POS[e.tag] + '</i> ' + esc(cap(e.def)) + '.</p>' +
+        '<p class="ex-row"><span>Same as</span> ' + esc(e.syn.join(", ")) + '</p>' +
+        (e.ant.length ? '<p class="ex-row"><span>Opposite</span> ' + esc(e.ant.join(", ")) + '</p>' : "") + '</div>';
+    }
+    return { deck: D, lists: [[13, "Nov 13"], [12, "Nov 12"], [11, "Nov 11"], [10, "Nov 10"]], kinds: kinds, question: question, strip: strip, pos: function (e) { return POS[e.tag]; }, pool: POOL, fams: fams, touch: touch, ban: ban, byWord: BYW,
+      home: HOME, mark: mark, isLearned: isLearned, learned: learned, next: next, kindFor: kindFor, poolFor: poolFor, verdict: verdict, label: label, explain: explain, picture: picture, why: why, esc: esc, pics: PIC, shuffle: shuffle };
+  })();
+
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = "wn-slots-v1", ALL = [13, 12, 11, 10], CELL = 56, N = 6, BETS = [5, 10, 25, 50, 100, 250, 500, 1000], NEED = [1, 1, 2, 3, 4, 6, 8, 10], LADDER = [10, 5, 3, 2];
+  var REDUCE = false; try { REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  var SPEED = REDUCE ? .15 : 1;
+  var SERIF = '"Playfair Display", Georgia, "Times New Roman", serif', SANS = '"Manrope", "Segoe UI", system-ui, sans-serif';
+
+  /* ---------- Saved progress. It lives on this device only. ---------- */
+  var P = (function () { try { var v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } })();
+  function num(v) { return typeof v === "number" && isFinite(v) && v > 0 ? Math.floor(v) : 0; }
+  P.words = P.words && typeof P.words === "object" ? P.words : {};
+  P.tokens = typeof P.tokens === "number" && isFinite(P.tokens) ? Math.max(0, Math.floor(P.tokens)) : 100;
+  P.best = Math.max(num(P.best), P.tokens); P.xp = num(P.xp); P.hot = Math.min(5, num(P.hot)); P.jackpots = num(P.jackpots); P.spins = num(P.spins); P.wins = num(P.wins); P.bonusRun = num(P.bonusRun); P.mute = !!P.mute;
+  P.bet = BETS.indexOf(P.bet) >= 0 ? P.bet : 10;
+  P.lists = Array.isArray(P.lists) ? ALL.filter(function (l) { return P.lists.indexOf(l) >= 0; }) : [];
+  if (!P.lists.length) P.lists = ALL.slice();
+  if (num(P.pending)) P.tokens += num(P.pending);   /* a spin cut short by a reload gives the bet back */
+  if (num(P.risk)) P.tokens = Math.max(0, P.tokens - num(P.risk));   /* a double or nothing left unanswered is lost */
+  P.pending = 0; P.risk = 0;
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} }
+  function day(off) { var d = new Date(Date.now() + (off || 0) * 864e5); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function level() { var L = 1; while (3 * (L + 1) * L <= P.xp) L++; return L; }
+  function bonusSize() { var run = P.lastBonus === day(-1) ? P.bonusRun + 1 : 1; return Math.min(100, 40 + 10 * run); }
+
+  /* ---------- Sound ---------- */
+  var AC = null, NB = null;
+  function ac() { if (P.mute) return null; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) { AC = null; } return AC; }
+  function tone(f, d, o) {
+    var a = ac(); if (!a) return; o = o || {};
+    try { var t = a.currentTime + (o.at || 0), os = a.createOscillator(), g = a.createGain(); os.type = o.type || "sine"; os.frequency.setValueAtTime(f, t); if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || .1, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d); os.connect(g); g.connect(a.destination); os.start(t); os.stop(t + d + .03); } catch (e) {}
+  }
+  function noise(d, o) {
+    var a = ac(); if (!a) return; o = o || {};
+    try {
+      if (!NB) { NB = a.createBuffer(1, a.sampleRate, a.sampleRate); var ch = NB.getChannelData(0); for (var i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+      var t = a.currentTime + (o.at || 0), s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = NB; f.type = "lowpass"; f.frequency.setValueAtTime(o.f || 900, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + d); g.gain.setValueAtTime(o.vol || .12, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(g); g.connect(a.destination); s.start(t); s.stop(t + d + .03);
+    } catch (e) {}
+  }
+  var SFX = {
+    tick: function () { tone(1100, .025, { type: "square", vol: .025 }); },
+    stop: function () { tone(150, .1, { to: 80, vol: .16 }); noise(.05, { f: 700, vol: .08 }); },
+    nudge: function () { tone(420, .05, { type: "triangle", vol: .08 }); noise(.03, { f: 1800, vol: .04 }); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, .15, { type: "triangle", at: i * .09 }); }); },
+    jack: function () { [523, 659, 784, 1047, 1319, 1568, 2093].forEach(function (f, i) { tone(f, .2, { type: "triangle", at: i * .08, vol: .12 }); tone(f / 2, .2, { at: i * .08, vol: .06 }); }); },
+    half: function () { tone(520, .1, { type: "triangle" }); tone(620, .14, { type: "triangle", at: .09 }); },
+    lose: function () { tone(220, .3, { type: "sawtooth", to: 100, vol: .07 }); },
+    coin: function () { tone(1568, .05, { type: "triangle", vol: .05 }); },
+    right: function () { tone(660, .09, { type: "triangle" }); tone(990, .14, { type: "triangle", at: .08 }); },
+    level: function () { [659, 784, 988, 1319].forEach(function (f, i) { tone(f, .14, { type: "triangle", at: i * .07 }); }); },
+    tap: function () { tone(520, .04, { vol: .05 }); }
+  };
+  function buzz(p) { try { if (!P.mute && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function drawMute() {
+    var b = $("mute"); b.setAttribute("aria-pressed", String(!P.mute)); b.setAttribute("aria-label", P.mute ? "Sound is off" : "Sound is on");
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>' + (P.mute ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/>' : '<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/>') + '</svg>';
+    $("mute2").textContent = P.mute ? "Sound is off" : "Sound is on";
+  }
+
+  /* ---------- Home ---------- */
+  function show(n) { ["home", "game"].forEach(function (s) { $(s).hidden = s !== n; }); $("top").hidden = n === "game"; try { window.scrollTo(0, 0); } catch (e) {} }
+  function chip(id, name, n, on) { return '<button class="chip" data-l="' + id + '" aria-pressed="' + on + '">' + name + '<small>' + n + '</small></button>'; }
+  function drawHome() {
+    var full = P.lists.length === ALL.length, h = chip("all", "All words", WN.deck.length, full), b = $("bonus");
+    WN.lists.forEach(function (l) { h += chip(l[0], l[1], WN.poolFor([l[0]]).length, !full && P.lists.indexOf(l[0]) >= 0); });
+    $("lists").innerHTML = h;
+    $("poolNote").textContent = WN.poolFor(P.lists).length + " words on the reels." + (full ? "" : " Tap more dates to mix lists.");
+    $("tTok").textContent = P.tokens >= 1e5 ? Math.floor(P.tokens / 1000) + "k" : P.tokens; $("tLvl").textContent = level(); $("tLearn").textContent = WN.learned(P.words, WN.deck) + "/" + WN.deck.length;
+    b.hidden = P.lastBonus === day(0); b.textContent = "Claim " + bonusSize() + " daily tokens";
+    $("record").textContent = "Most tokens held: " + P.best + ". Jackpots: " + P.jackpots + ". Spins: " + P.spins + ".";
+  }
+  $("lists").addEventListener("click", function (ev) {
+    var b = ev.target.closest(".chip"); if (!b) return;
+    var l = b.dataset.l, full = P.lists.length === ALL.length;
+    if (l === "all") P.lists = ALL.slice();
+    else { l = +l; if (full) P.lists = [l]; else if (P.lists.indexOf(l) >= 0) P.lists = P.lists.filter(function (x) { return x !== l; }); else P.lists = ALL.filter(function (x) { return x === l || P.lists.indexOf(x) >= 0; }); if (!P.lists.length) P.lists = ALL.slice(); }
+    save(); drawHome();
+  });
+  $("bonus").addEventListener("click", function () {
+    if (P.lastBonus === day(0)) return;
+    var n = bonusSize(); P.bonusRun = P.lastBonus === day(-1) ? P.bonusRun + 1 : 1; P.lastBonus = day(0); P.tokens += n; P.best = Math.max(P.best, P.tokens); save(); ac(); SFX.win(); drawHome();
+  });
+  $("study").addEventListener("toggle", function () {
+    var body = $("studyBody"); if (!$("study").open || body.firstChild) return;
+    body.innerHTML = WN.lists.map(function (l) { return "<h3>" + l[1] + "</h3>" + WN.deck.filter(function (e) { return e.lists[0] === l[0]; }).map(WN.explain).join(""); }).join("");
+  });
+
+  /* ---------- The table ---------- */
+  var strips = [$("s0"), $("s1"), $("s2")], R = null, reelW = 100, mc = null, tq = [], tBusy = 0, shownTok = P.tokens, tokRaf = 0;
+  var SAMOVAR = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + WN.pics.samovar + '</svg>';
+  try { mc = document.createElement("canvas").getContext("2d"); } catch (e) {}
+  function toast(t, cls) { tq.push([t, cls || ""]); if (tq.length > 3) tq.shift(); if (!tBusy) pump(); }
+  function pump() { var el = $("toast"), n = tq.shift(); if (!n) { tBusy = 0; return; } tBusy = 1; el.textContent = n[0]; el.className = "toast " + n[1]; void el.offsetWidth; el.classList.add("on"); setTimeout(pump, tq.length ? 900 : 1500); }
+  function popStat(id) { var el = $(id); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+  /* Font size that lets a word sit inside a reel cell. It wraps the words the way the browser will and counts the lines. */
+  function fit(t, serif) {
+    var size = serif ? 16 : 15, inner = reelW - 14, parts = [], k, w, x, n, sp, wide;
+    if (!mc) return t.length > 14 ? 11.5 : 14;
+    t.split(" ").forEach(function (tok) { tok.replace(/-/g, "-\u0001").split("\u0001").forEach(function (p, i) { if (p) parts.push([p, i > 0]); }); });
+    for (; size > 9.5; size -= .5) {
+      mc.font = (serif ? "800 " : "700 ") + size + "px " + (serif ? SERIF : SANS); sp = mc.measureText(" ").width; n = 1; x = 0; wide = 0;
+      for (k = 0; k < parts.length; k++) {
+        w = mc.measureText(parts[k][0]).width; wide = Math.max(wide, w);
+        if (x > 0 && x + (parts[k][1] ? 0 : sp) + w > inner) { n++; x = w; } else x += (x > 0 && !parts[k][1] ? sp : 0) + w;
+      }
+      if (wide <= inner && n * size * 1.12 <= CELL - 5) break;
+    }
+    return size;
+  }
+  function cellHtml(c, r, line) {
+    var cls = "cell" + (r === 0 ? " w" : "") + (c.wild ? " wild" : "") + (R.shown && r > 0 && c.ok ? " ok" : "") + (R.shown && line && r > 0 ? (c.ok ? " hit" : " miss") : "");
+    if (c.wild) return '<div class="' + cls + '">' + SAMOVAR + '<span>Wild</span></div>';
+    return '<div class="' + cls + '"><span style="font-size:' + fit(c.w, r === 0) + 'px">' + WN.esc(c.w) + '</span></div>';
+  }
+  function view(r, p) { var s = R.strips[r], n = s.length, out = [], k; for (k = -2; k <= 2; k++) out.push(s[((p + k) % n + n) % n]); return out; }
+  function paint(r) { var el = strips[r]; el.classList.remove("fast"); el.style.transition = "none"; el.innerHTML = view(r, R.pos[r]).map(function (c, k) { return cellHtml(c, r, k === 2); }).join(""); el.style.transform = "translateY(" + -CELL + "px)"; }
+  function paintAll() { var w = strips[1].parentNode.clientWidth; if (w) reelW = w; paint(0); paint(1); paint(2); }
+  function cur(r) { var s = R.strips[r]; return s[R.pos[r]]; }
+  function multFor(n) { return LADDER[Math.min(n, LADDER.length - 1)]; }
+  function drawLadder() {
+    var live = R.state === "nudge" || R.state === "spin", m = multFor(R.nudges), seen = {}, h = "<b>Pays</b>";
+    LADDER.forEach(function (x) { if (seen[x]) return; seen[x] = 1; h += '<i class="' + (live && x === m ? "on" : live && x > m ? "gone" : "") + '">x' + x + '</i>'; });
+    $("ladder").innerHTML = h + (R.state === "nudge" ? "<span>" + R.nudges + (R.nudges === 1 ? " nudge" : " nudges") + "</span>" : "");
+  }
+  function short(n) { n = Math.round(n); return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + "M" : n >= 1e5 ? Math.floor(n / 1000) + "k" : String(n); }
+  function drawTok() { $("hTok").textContent = short(shownTok); }
+  function setTok(sound) {
+    var from = shownTok, to = P.tokens, t0 = performance.now(), dur = Math.min(900, 250 + Math.abs(to - from) * 6) * (SPEED < 1 ? .2 : 1), lastTick = 0;
+    cancelAnimationFrame(tokRaf);
+    if (from === to) { drawTok(); return; }
+    (function go(ts) {
+      var k = Math.min(1, (ts - t0) / dur); shownTok = from + (to - from) * (1 - Math.pow(1 - k, 3)); drawTok();
+      if (sound && ts - lastTick > 70 && k < 1) { lastTick = ts; SFX.coin(); }
+      if (k < 1) tokRaf = requestAnimationFrame(go); else { shownTok = to; drawTok(); }
+    })(t0);
+    popStat("sTok");
+  }
+  function drawHud() {
+    var L = level(), lo = 3 * L * (L - 1), hi = 3 * (L + 1) * L, h = "", i;
+    $("hLvl").textContent = L; $("hXp").style.width = Math.round((P.xp - lo) / (hi - lo) * 100) + "%";
+    for (i = 0; i < 5; i++) h += '<i class="' + (i < P.hot ? "on" : "") + '"></i>';
+    $("hHot").innerHTML = h; $("hHot").setAttribute("aria-label", P.hot + " wins in a row");
+  }
+  /* Five bets show at a time. The row slides up as levels open bigger bets, and back down when tokens run low. */
+  function betFrom() {
+    var L = level(), hi = 0, afford = 0, i;
+    for (i = 0; i < BETS.length; i++) { if (NEED[i] <= L) hi = i; if (BETS[i] <= P.tokens) afford = i; }
+    return Math.max(0, Math.min(BETS.length - 5, hi - 3, afford));
+  }
+  function fixBet() {
+    var L = level(), from = betFrom(), ok = BETS.filter(function (b, i) { return i >= from && NEED[i] <= L && b <= P.tokens; });
+    if (ok.indexOf(P.bet) < 0) P.bet = !ok.length ? BETS[from] : P.bet < ok[0] ? ok[0] : ok[ok.length - 1];
+  }
+  function drawBets() {
+    var L = level(), busy = R.state !== "idle" && R.state !== "result", from = betFrom();
+    fixBet();
+    $("bets").innerHTML = BETS.slice(from, from + 5).map(function (b, k) { var i = from + k, lock = NEED[i] > L; return '<button class="bet" data-b="' + b + '" aria-pressed="' + (b === P.bet) + '"' + (lock || busy || b > P.tokens ? " disabled" : "") + (lock ? ' aria-label="Bet ' + b + '. Opens at level ' + NEED[i] + '."' : ' aria-label="Bet ' + b + '"') + '>' + b + (lock ? "<small>Level " + NEED[i] + "</small>" : "") + '</button>'; }).join("");
+  }
+  function drawMain() {
+    var b = $("main"), st = R.state; b.disabled = false; b.className = "go";
+    if (st === "spin") { b.textContent = "Spinning"; b.disabled = true; }
+    else if (st === "nudge") { b.textContent = "Check the line"; b.className = "go check"; }
+    else if (st === "double" || st === "earn") { b.textContent = "Answer below"; b.disabled = true; }
+    else if (P.tokens < 5) { b.textContent = "Earn tokens back"; b.className = "go check"; }
+    else b.textContent = "Spin for " + P.bet;
+    $("machine").classList.toggle("nudge", st === "nudge");
+  }
+  function drawLabels() {
+    var opp = R.roles[2] === "opp";
+    $("labels").innerHTML = '<span>Your word</span><span class="same">Same</span><span class="' + (opp ? "opp" : "same") + '">' + (opp ? "Opposite" : "Same") + '</span>';
+  }
+  function refresh() { drawHud(); drawBets(); drawMain(); drawLadder(); drawLabels(); }
+  function sit() {
+    var blank = function (w) { return [{ w: w }, { w: "" }, { w: "" }, { w: "" }, { w: "" }, { w: "" }]; };
+    R = { state: "idle", pool: WN.poolFor(P.lists), recent: [], strips: [blank("Spin"), blank("to"), blank("start")], pos: [0, 0, 0], good: [[], [], []], roles: ["word", "same", "same"], nudges: 0, bet: P.bet, win: 0, busy: [0, 0, 0], shown: false, e: null, twist: false, hinted: false, dbl: false, quiz: null };
+    tq = []; shownTok = P.tokens; ac();
+    $("result").hidden = true; $("mq").hidden = true;
+    show("game"); drawTok(); refresh(); paintAll();
+  }
+  function cells(words, good) { return words.map(function (w) { return { w: w, ok: good.indexOf(w) >= 0 }; }); }
+  function deal() {
+    var e = WN.next(R.pool, P.words, R.recent), rnd = Math.random, syn = WN.shuffle(e.syn.slice(), rnd), g1, g2, w1, w2, others, s0, k;
+    R.recent.push(e.t); R.e = e;
+    R.twist = P.spins > 5 && e.ant.length > 0 && rnd() < .35;
+    if (R.twist) { g1 = syn.slice(0, 2); g2 = WN.shuffle(e.ant.slice(), rnd).slice(0, 2); }
+    else { g1 = [syn[0]].concat(syn.length > 2 ? [syn[2]] : []); g2 = [syn[1]]; }
+    w1 = WN.strip(e, "same", N, rnd, g1, g2); w2 = WN.strip(e, R.twist ? "opp" : "same", N, rnd, g2, w1);
+    R.good = [[], g1, g2]; R.roles = ["word", "same", R.twist ? "opp" : "same"];
+    others = WN.shuffle(R.pool.filter(function (x) { return x !== e; }), rnd).slice(0, N - 1).map(function (x) { return { w: x.t }; });
+    while (others.length < N - 1) others.push({ w: WN.deck[Math.floor(rnd() * WN.deck.length)].t });
+    s0 = others.slice(); k = Math.floor(rnd() * N); s0.splice(k, 0, { w: e.t });
+    R.next = { strips: [s0, cells(w1, g1), cells(w2, g2)], pos: [k, Math.floor(rnd() * N), Math.floor(rnd() * N)] };
+    if (P.spins > 2 && rnd() < .15) { var r = rnd() < .5 ? 1 : 2, bad = R.next.strips[r].map(function (c, i) { return c.ok ? -1 : i; }).filter(function (i) { return i >= 0; }); R.next.strips[r][bad[Math.floor(rnd() * bad.length)]] = { w: "samovar", wild: true, ok: true }; }
+  }
+  function roll(r, dur, done) {
+    var el = strips[r], old = el.innerHTML, nx = R.next, s = nx.strips[r], fill = "", k, L = 5, n = 9 + r * 5, run = R;
+    R.strips[r] = s; R.pos[r] = nx.pos[r];
+    for (k = 0; k < n; k++) { fill += cellHtml(s[(k * 5 + r + 1) % s.length], r, false); L++; }
+    el.style.transition = "none"; el.innerHTML = view(r, R.pos[r]).map(function (c, i) { return cellHtml(c, r, i === 2); }).join("") + fill + old; L += 5;
+    el.style.transform = "translateY(" + -(L - 4) * CELL + "px)"; void el.offsetHeight;
+    el.classList.add("fast"); el.style.transition = "transform " + dur + "ms cubic-bezier(.12,.82,.24,1)"; el.style.transform = "translateY(" + -CELL + "px)";
+    setTimeout(function () { el.classList.remove("fast"); }, dur * .55);
+    setTimeout(function () { if (R !== run) return; paint(r); SFX.stop(); buzz(8); done(); }, dur + 30);
+  }
+  function spin() {
+    if (!R || (R.state !== "idle" && R.state !== "result")) return;
+    fixBet(); if (P.tokens < P.bet || P.tokens < 5) return;
+    var run = R, left = 3, tick;
+    R.bet = P.bet; P.tokens -= R.bet; P.pending = R.bet; P.spins++; R.nudges = 0; R.win = 0; R.shown = false; R.dbl = false; R.state = "spin";
+    $("result").hidden = true; $("mq").hidden = true; $("machine").classList.remove("jack", "hinting");
+    deal(); save(); setTok(false); refresh();
+    var w = strips[1].parentNode.clientWidth; if (w) reelW = w;
+    tick = setInterval(function () { if (R !== run || R.state !== "spin") clearInterval(tick); else SFX.tick(); }, 90);
+    [0, 1, 2].forEach(function (r) { roll(r, (850 + r * 420) * SPEED, function () { if (R !== run) return; if (--left === 0) { clearInterval(tick); settle(); } }); });
+    if (R.twist) toast("Twist. Reel three wants the opposite.");
+  }
+  function settle() {
+    R.state = "nudge"; refresh();
+    if (!R.hinted && P.spins <= 3) { R.hinted = true; $("machine").classList.add("hinting"); toast("Tap a word to pull it to the gold line."); }
+  }
+  function nudge(r, dir) {
+    if (!R || R.state !== "nudge" || R.busy[r]) return;
+    var el = strips[r], run = R; R.busy[r] = 1; R.nudges++; SFX.nudge(); drawLadder(); $("machine").classList.remove("hinting");
+    el.style.transition = "transform " + Math.round(130 * SPEED) + "ms ease-out"; el.style.transform = "translateY(" + (-CELL - dir * CELL) + "px)";
+    setTimeout(function () { if (R !== run) return; var n = R.strips[r].length; R.pos[r] = ((R.pos[r] + dir) % n + n) % n; paint(r); R.busy[r] = 0; }, Math.round(130 * SPEED) + 15);
+  }
+  function b(s) { return "<b>" + WN.esc(s) + "</b>"; }
+  function reelNote(c, r) {
+    var name = r === 1 ? "Reel two. " : "Reel three. ", opp = R.roles[r] === "opp", e = R.e, t;
+    if (c.wild) return '<p class="y">' + name + "The samovar is wild. It counts.</p>";
+    if (c.ok) return '<p class="y">' + name + b(c.w) + (opp ? " is the opposite. Right." : " means the same. Right.") + "</p>";
+    if (!opp && e.ant.indexOf(c.w) >= 0) t = b(c.w) + " is the opposite.";
+    else if (opp && e.syn.indexOf(c.w) >= 0) t = b(c.w) + " means the same. This reel wanted the opposite.";
+    else t = WN.why(e, c.w) || b(c.w) + " does not fit.";
+    return '<p class="n">' + name + t + " You needed " + R.good[r].map(b).join(" or ") + ".</p>";
+  }
+  function coins(n) {
+    if (REDUCE) return; var h = "", i, a, d;
+    for (i = 0; i < n; i++) { a = Math.random() * 6.283; d = 70 + Math.random() * 120; h += '<i style="--dx:' + Math.round(Math.cos(a) * d) + "px;--dy:" + Math.round(Math.sin(a) * d - 40) + "px;animation-delay:" + Math.round(Math.random() * 160) + 'ms"></i>'; }
+    $("burst").innerHTML = h; setTimeout(function () { $("burst").innerHTML = ""; }, 1200);
+  }
+  function addXp(n) { var L = level(); P.xp += n; if (level() > L) { var i = NEED.indexOf(level()); toast("Level " + level() + "." + (i >= 0 ? " The " + BETS[i] + " bet is open." : ""), "gold"); SFX.level(); popStat("sLvl"); } }
+  function check() {
+    if (!R || R.state !== "nudge" || R.busy[1] || R.busy[2]) return;
+    var e = R.e, c1 = cur(1), c2 = cur(2), both = c1.ok && c2.ok, one = c1.ok || c2.ok, m = multFor(R.nudges), h = $("resH"), win = 0, back = 0, jack = both && R.nudges === 0;
+    P.pending = 0;
+    if (both) { win = Math.round(R.bet * m * (1 + .1 * P.hot)); P.tokens += win; P.hot = Math.min(5, P.hot + 1); P.wins++; if (jack) P.jackpots++; }
+    else if (one) { back = Math.floor(R.bet / 2); P.tokens += back; P.hot = 0; }
+    else P.hot = 0;
+    WN.mark(P.words, e, both); P.best = Math.max(P.best, P.tokens);
+    R.win = win; R.state = "result"; R.shown = true; paintAll();
+    if (both) { h.textContent = (jack ? "Jackpot. No nudges. " : "Three in a row. ") + "You win " + win + "."; h.className = "res-h win"; if (jack) { SFX.jack(); $("machine").classList.add("jack"); coins(26); buzz([30, 40, 30, 40, 60]); } else { SFX.win(); coins(12); buzz(25); } }
+    else if (one) { h.textContent = "Half right. " + back + " back."; h.className = "res-h half"; SFX.half(); }
+    else { h.textContent = "No match. You lose your " + R.bet + "."; h.className = "res-h lose"; SFX.lose(); buzz([50, 40, 50]); }
+    $("resN").innerHTML = reelNote(c1, 1) + reelNote(c2, 2); $("resEx").innerHTML = WN.explain(e);
+    $("result").className = "panel" + (both ? " win" : ""); $("result").hidden = false; $("dbl").hidden = !both; $("dbl").textContent = "Double or nothing on " + win;
+    addXp(both ? 2 : one ? 1 : 0);
+    if (P.tokens < 5) toast("Out of tokens. Earn some back.", "bad");
+    save(); setTok(both || one); refresh();
+  }
+
+  /* ---------- Side questions: double or nothing, and earning tokens back ---------- */
+  function ask(tag) {
+    var e = WN.next(R.pool, P.words, R.recent), st = P.words[e.t], q = WN.question(e, WN.kindFor(e, Math.random, st && st.lk)), w = $("mqWord"), k = $("mqKind");
+    R.recent.push(e.t); R.q = q;
+    k.textContent = WN.label(q); k.className = "kind " + q.kind; $("mqTag").textContent = tag;
+    w.textContent = q.kind === "rev" ? q.prompt.charAt(0).toUpperCase() + q.prompt.slice(1) : q.prompt;
+    w.className = "word" + (q.kind === "rev" ? " def" : q.prompt.length > 14 ? " long" : "");
+    $("mqOpts").innerHTML = q.options.map(function (o, i) { return '<button class="opt' + (q.kind === "rev" ? " t" : "") + '" data-i="' + i + '">' + WN.esc(o) + '</button>'; }).join("");
+    $("mqOpts").hidden = false; $("mqVerdict").hidden = true; $("mqEx").innerHTML = ""; $("mqNext").hidden = true; $("mq").hidden = false;
+    try { $("mq").scrollIntoView({ block: "nearest", behavior: REDUCE ? "auto" : "smooth" }); } catch (e2) {}
+  }
+  function startDouble() {
+    if (!R || R.state !== "result" || !R.win || R.dbl) return;
+    R.dbl = true; R.state = "double"; P.risk = R.win; save(); $("dbl").hidden = true; refresh(); ask("Double or nothing on " + R.win);
+  }
+  function startEarn() { R.state = "earn"; R.quiz = { n: 0, right: 0 }; $("result").hidden = true; refresh(); ask("Earn back. Question 1 of 5."); }
+  function answer(i) {
+    if (!R || (R.state !== "double" && R.state !== "earn") || !R.q || R.q.done) return;
+    var q = R.q, v = WN.verdict(q, i), btns = $("mqOpts").children, j, s, extra = "", nx = $("mqNext");
+    q.done = true; s = WN.mark(P.words, q.e, v.ok); s.lk = q.kind;
+    for (j = 0; j < btns.length; j++) { btns[j].disabled = true; if (j === q.correct) btns[j].classList.add("good"); else if (j === i) btns[j].classList.add("bad"); else btns[j].hidden = true; }
+    if (R.state === "double") {
+      P.risk = 0;
+      if (v.ok) { P.tokens += R.win; extra = " Doubled. You win " + R.win * 2 + "."; $("resH").textContent = "Doubled. You win " + R.win * 2 + "."; SFX.win(); coins(14); }
+      else { P.tokens = Math.max(0, P.tokens - R.win); P.hot = 0; extra = " The " + R.win + " is gone."; $("resH").textContent = "Double lost. The " + R.win + " is gone."; $("resH").className = "res-h lose"; $("result").className = "panel"; SFX.lose(); buzz([50, 40, 50]); }
+      nx.textContent = "Back to the reels";
+    } else {
+      R.quiz.n++; if (v.ok) { R.quiz.right++; P.tokens += 10; extra = " Ten tokens."; SFX.right(); } else SFX.lose();
+      nx.textContent = R.quiz.n >= 5 ? "Back to the reels" : "Next question";
+    }
+    P.best = Math.max(P.best, P.tokens);
+    $("mqVerdict").innerHTML = v.html + extra; $("mqVerdict").className = "verdict " + (v.ok ? "ok" : "no"); $("mqVerdict").hidden = false; $("mqEx").innerHTML = WN.explain(q.e); nx.hidden = false;
+    save(); setTok(v.ok); drawHud();
+    try { nx.scrollIntoView({ block: "nearest", behavior: REDUCE ? "auto" : "smooth" }); } catch (e2) {}
+  }
+  function afterQuestion() {
+    if (!R || !R.q || !R.q.done) return;
+    if (R.state === "earn" && R.quiz.n < 5) { ask("Earn back. Question " + (R.quiz.n + 1) + " of 5."); return; }
+    if (R.state === "earn" && P.tokens < 5) { P.tokens = 10; toast("Here are 10 to get you going."); save(); setTok(true); }
+    R.state = "idle"; R.q = null; $("mq").hidden = true; refresh();
+    try { $("machine").scrollIntoView({ block: "nearest", behavior: REDUCE ? "auto" : "smooth" }); } catch (e2) {}
+  }
+
+  /* ---------- Controls ---------- */
+  $("main").addEventListener("click", function () { if (!R) return; if (R.state === "nudge") check(); else if (R.state === "idle" || R.state === "result") { if (P.tokens < 5) startEarn(); else spin(); } });
+  $("reels").addEventListener("click", function (ev) { var nb = ev.target.closest(".nb"); if (nb) nudge(+nb.dataset.r, +nb.dataset.d); });
+  $("bets").addEventListener("click", function (ev) { var bt = ev.target.closest(".bet"); if (!bt || bt.disabled || !R || (R.state !== "idle" && R.state !== "result")) return; P.bet = +bt.dataset.b; save(); SFX.tap(); drawBets(); drawMain(); });
+  $("dbl").addEventListener("click", startDouble);
+  $("mqOpts").addEventListener("click", function (ev) { var o = ev.target.closest(".opt"); if (o && !o.disabled) answer(+o.dataset.i); });
+  $("mqNext").addEventListener("click", afterQuestion);
+  document.addEventListener("keydown", function (ev) {
+    if (!R || $("game").hidden || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if ((R.state === "double" || R.state === "earn") && R.q && !R.q.done && ev.key >= "1" && ev.key <= "4") { ev.preventDefault(); answer(+ev.key - 1); }
+  });
+  $("start").addEventListener("click", sit);
+  $("leave").addEventListener("click", function () {
+    if (R && R.state === "spin") P.tokens += P.pending;   /* reels still turning: the bet comes back */
+    if (R && R.state === "nudge") P.hot = 0;
+    if (R && R.state === "double" && P.risk) { P.tokens = Math.max(0, P.tokens - P.risk); P.hot = 0; }
+    P.pending = 0; P.risk = 0; R = null; save(); drawHome(); show("home");
+  });
+  function flipMute() { P.mute = !P.mute; save(); drawMute(); if (!P.mute) SFX.tap(); }
+  $("mute").addEventListener("click", flipMute); $("mute2").addEventListener("click", flipMute);
+  try { new ResizeObserver(function () { if (R && !$("game").hidden && R.state !== "spin") paintAll(); }).observe($("reels")); } catch (e) {}
+  try { if (document.fonts && document.fonts.load) { Promise.all([document.fonts.load('800 15px "Playfair Display"'), document.fonts.load('700 15px "Manrope"')]).then(function () { if (R && !$("game").hidden && R.state !== "spin") paintAll(); }, function () {}); } } catch (e) {}
+  $("studySum").textContent = "Study all " + WN.deck.length + " words first";
+  drawMute(); drawHome(); show("home");
+  /*HOOK*/
+})();
+</script>
+</body>
+</html>

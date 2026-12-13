@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Decision-making inventory · Flask app in the browser</title>
+<style>
+  html, body { margin:0; height:100%; font:14px/1.4 system-ui, sans-serif; }
+  body { display:flex; flex-direction:column; background:#f7f5fb; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:8px 12px; background:#2b2440; color:#efeaff; font-size:13px; }
+  .bar b { color:#ffd77a; }
+  .bar a { color:#c7b8ff; }
+  .bar .url { font-family:ui-monospace, Menlo, monospace; background:#1b1629; padding:3px 8px; border-radius:6px; }
+  #view { flex:1; border:0; width:100%; background:#fff; }
+  #boot { flex:1; display:grid; place-items:center; color:#4b4366; text-align:center; padding:20px; }
+  #boot p { max-width: 560px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <span>🧪 <b>Python web app (Flask) running in your browser.</b> It normally needs a Python server, so we run the student's <code>app.py</code> with Pyodide and a tiny stand-in for Flask.</span>
+  <span class="url" id="url">/</span>
+  <a href="sample-inventory.csv" download>Sample answers file (CSV)</a>
+</div>
+<div id="boot"><div><p id="msg">Starting Python in your browser… (about 20 MB the first time)</p></div></div>
+<iframe id="view" title="Student app" hidden></iframe>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+<script>
+const FILES = ["app.py", "templates/index.html", "templates/inventory.html", "templates/results.html"];
+let py;
+const view = document.getElementById("view");
+const msg = document.getElementById("msg");
+
+// Small stand-in for Flask: routes, request, render_template and url_for.
+const FAKE_FLASK = `
+import io, jinja2
+class _Upload(io.BytesIO):
+    def __init__(self, data, filename):
+        super().__init__(data); self.filename = filename
+class _Request:
+    method = "GET"; files = {}; form = {}
+request = _Request()
+_app = None
+_env = jinja2.Environment(loader=jinja2.FileSystemLoader("/app/templates"), autoescape=True)
+def url_for(endpoint, **kw):
+    if endpoint == "static":
+        return "app/static/" + kw["filename"]
+    return "#route:" + _app.paths[endpoint]
+def render_template(name, **ctx):
+    return _env.get_template(name).render(url_for=url_for, request=request, **ctx)
+class Flask:
+    def __init__(self, name):
+        global _app
+        _app = self; self.routes = {}; self.paths = {}
+    def route(self, path, methods=None):
+        def deco(fn):
+            self.routes[path] = fn; self.paths[fn.__name__] = path
+            return fn
+        return deco
+    def run(self, *a, **k):
+        pass
+`;
+
+// Injected into every page: send link clicks and form posts to the parent.
+const HOOK = `<script>
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[href^='#route:']");
+  if (a) { e.preventDefault(); parent.postMessage({ go: a.getAttribute("href").slice(7), method: "GET" }, "*"); }
+});
+document.addEventListener("submit", async (e) => {
+  const f = e.target; const act = f.getAttribute("action") || "";
+  if (!act.startsWith("#route:")) return;
+  e.preventDefault();
+  const inp = f.querySelector("input[type=file]");
+  const file = inp && inp.files[0];
+  const bytes = file ? new Uint8Array(await file.arrayBuffer()) : null;
+  parent.postMessage({ go: act.slice(7), method: (f.method || "GET").toUpperCase(), name: file ? file.name : "", bytes }, "*");
+});
+<\/script>`;
+
+async function go(path, method = "GET", name = "", bytes = null) {
+  py.globals.set("REQ", py.toPy({ path, method, name, bytes }));
+  let html;
+  try {
+    html = await py.runPythonAsync(`
+import flask
+r = REQ.to_py() if hasattr(REQ, "to_py") else REQ
+flask.request.method = r["method"]
+flask.request.files = {}
+if r["bytes"] is not None:
+    flask.request.files["file"] = flask._Upload(bytes(r["bytes"]), r["name"])
+if r["name"].lower().endswith((".xlsx", ".xls")):
+    import micropip
+    await micropip.install("openpyxl")
+str(flask._app.routes[r["path"]]())
+`);
+  } catch (err) {
+    html = "<pre style='padding:20px;color:#a00;white-space:pre-wrap'>The app raised an error (the real Flask server would show an error page too):\n\n" + String(err).split("\n").slice(-6).join("\n") + "</pre>";
+  }
+  document.getElementById("url").textContent = (method === "POST" ? "POST " : "") + path;
+  view.srcdoc = html.includes("</body>") ? html.replace("</body>", HOOK + "</body>") : html + HOOK;
+}
+
+window.addEventListener("message", (e) => {
+  if (e.source !== view.contentWindow || !e.data || !e.data.go) return;
+  go(e.data.go, e.data.method, e.data.name, e.data.bytes);
+});
+
+(async () => {
+  try {
+    py = await loadPyodide();
+    msg.textContent = "Installing pandas and Jinja…";
+    await py.loadPackage(["pandas", "jinja2", "micropip"]);
+    py.FS.mkdirTree("/app/templates");
+    for (const f of FILES) py.FS.writeFile("/app/" + f, await (await fetch("app/" + f)).text());
+    py.FS.writeFile("/app/flask.py", FAKE_FLASK);
+    await py.runPythonAsync(`
+import sys, os
+sys.path.insert(0, "/app"); os.chdir("/app")
+ns = {"__name__": "app"}
+exec(open("/app/app.py").read(), ns)
+`);
+    document.getElementById("boot").remove();
+    view.hidden = false;
+    go("/");
+  } catch (err) {
+    msg.textContent = "Could not start Python here: " + err;
+  }
+})();
+</script>
+</body>
+</html>

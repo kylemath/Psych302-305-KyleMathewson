@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Love in Sign | Fingerspelling Quiz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/common.css">
+  <link rel="stylesheet" href="styles/index.css?v=nav-cleanup">
+</head>
+<body>
+  <div class="shell">
+    <nav>
+      <a class="brand" href="index.html?v=live-spelling-v8">Love in Sign</a>
+      <div class="navlinks">
+        <a class="back-home-link" href="index.html?v=live-spelling-v8">← Back to home</a>
+        <div class="avatar">M</div>
+      </div>
+    </nav>
+
+    <main>
+      <section class="quiz fingerspell-quiz" aria-labelledby="fingerQuizTitle">
+        <div class="finger-quiz-heading">
+          <div>
+            <div class="eyebrow">Learn · practice · play</div>
+            <h1 id="fingerQuizTitle">Fingerspelling quiz</h1>
+            <p>Watch the handshapes, recognize the word, and type your answer.</p>
+          </div>
+          <div class="finger-score" id="fingerScore" aria-live="polite">Score: 0 / 0</div>
+        </div>
+
+        <div class="finger-quiz-panel">
+          <div class="finger-controls">
+            <label class="finger-control">Word length
+              <select id="fingerLength">
+                <option value="2">2 letters</option>
+                <option value="3" selected>3 letters</option>
+                <option value="4">4 letters</option>
+                <option value="mix">Mixed (2–4)</option>
+              </select>
+            </label>
+            <label class="finger-control finger-speed">Speed:
+              <span id="fingerSpeedLabel">1.0 seconds / letter</span>
+              <input id="fingerSpeed" type="range" min="250" max="2500" step="250" value="1000">
+            </label>
+            <label class="finger-control">Practice
+              <select id="fingerMode">
+                <option value="words">Words</option>
+                <option value="letters">Single letters</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="finger-stage" aria-live="polite">
+            <div id="fingerDisplay" class="finger-letter">?</div>
+            <div class="finger-hint" id="fingerHint">Press “New word” to begin</div>
+          </div>
+
+          <div class="finger-actions">
+            <button class="finger-button finger-primary" id="fingerNew" type="button">New word</button>
+            <button class="finger-button finger-secondary" id="fingerReplay" type="button" disabled>↻ Replay</button>
+            <button class="finger-button finger-secondary" id="fingerReveal" type="button" disabled>Reveal answer</button>
+          </div>
+
+          <form id="fingerForm" class="finger-answer">
+            <input id="fingerGuess" type="text" autocomplete="off" autocapitalize="characters"
+              spellcheck="false" placeholder="Type the word you saw…" aria-label="Your guess">
+            <button class="finger-button finger-primary" id="fingerCheckAnswer" type="button">Check answer</button>
+          </form>
+          <div id="fingerFeedback" class="finger-feedback" role="status" aria-live="assertive">
+            Click New word to start practicing.
+          </div>
+        </div>
+
+        <h2 class="finger-gallery-title">ASL alphabet gallery</h2>
+        <p class="finger-gallery-note">Click a letter to preview its handshape. J and Z are motion-based letters; the photos include arrows to illustrate their movement.</p>
+        <div class="finger-alphabet" id="fingerAlphabet"></div>
+      </section>
+    </main>
+
+    <footer>
+      <details class="credit-disclosure">
+        <summary>Credits</summary>
+        <p>Love in Sign is a student project for practicing basic ASL signs. Camera practice works best in Chrome or Safari.</p>
+      </details>
+    </footer>
+  </div>
+
+  <script src="scripts/fingerspell-quiz.js?v=nav-cleanup"></script>
+</body>
+</html>

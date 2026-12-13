@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Night Swerve · PSYCH 302 / 305</title>
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+    <style>
+      html, body { margin: 0; background: #0b0f14; color: #f3efe6; font-family: Georgia, serif; }
+      p { max-width: 640px; margin: 16px auto; color: #b7b1a4; padding: 0 16px; }
+      a { color: #e8b86d; }
+      canvas { display: block; margin: 0 auto 24px; }
+    </style>
+  </head>
+  <body>
+    <p>
+      Press <strong>A</strong> for Music or <strong>B</strong> for Silence, then click Start.
+      Press F (left) or J (right) to follow the lead car around the road pit.
+      Export the CSV into <code>../data/</code> and run <code>compare.py</code>.
+    </p>
+    <audio id="bgMusic" src="music.mp3" loop></audio>
+    <script>
+// === paste your sandbox sketch below this line ===
+// Simple reaction time. Personalize this sketch, then Run.
+let nTrials = 20;
+let markSize = 24;
+let markColor = [255, 0, 0];
+let delayMin = 800;
+let delayMax = 2200;
+let rtMin = 150;
+let rtMax = 2500;
+let condition = "A";
+let side = "center";
+
+let state = "idle";
+let trial = 0;
+let nWanted = 20;
+let onset = 0;
+let waitUntil = 0;
+let itiUntil = 0;
+let results = [];
+let note = "Condition A (Music). Press A/B to switch, then click Start.";
+
+const SPEED_KMH = 100;
+let roadOffset = 0;
+let skidAlpha = 0;
+let carShake = 0;
+let sparks = [];
+let crashed = false;
+let crashFlash = 0;
+let playerSide = "center";
+
+function fitWidth() {
+  return Math.max(320, Math.min(640, windowWidth));
+}
+
+function setup() {
+  createCanvas(fitWidth(), 420);
+  textFont("system-ui, sans-serif");
+}
+
+function windowResized() {
+  resizeCanvas(fitWidth(), 420);
+}
+
+function draw() {
+  background(7, 9, 13);
+
+  if (state === "idle") {
+    drawTitleScreen();
+    drawButtons();
+    return;
+  }
+
+  if (state === "wait" && millis() >= waitUntil) {
+    state = "show";
+    onset = millis();
+  }
+  
+  if (state === "iti" && millis() >= itiUntil) {
+    beginTrial();
+  }
+
+  if (state === "show" && millis() - onset > rtMax) {
+    triggerCrash();
+  }
+
+  let scrollSpeed = state === "iti" ? (crashed ? 0 : 4) : 14;
+  if (state === "idle" || state === "done") scrollSpeed = 6;
+  roadOffset = (roadOffset + scrollSpeed) % 60;
+
+  if (skidAlpha > 0) skidAlpha = max(0, skidAlpha - 6);
+  if (carShake > 0) carShake = max(0, carShake - 0.8);
+  if (crashFlash > 0) crashFlash = max(0, crashFlash - 10);
+  // Draw the highway scene
+  drawHighway();
+  if (state === "show" || state === "iti") {
+    drawObstacle();
+  }
+  drawLeadCar(state === "show" || state === "iti");
+  drawPlayerCar(state === "iti");
+  drawSparks();
+
+  if (crashed) {
+    textAlign(CENTER, CENTER);
+    textSize(46);
+    text("💥", laneX(playerSide), 232);
+    textAlign(LEFT, TOP);
+  }
+
+  if (crashFlash > 0) {
+    noStroke();
+    fill(255, 40, 40, crashFlash);
+    rect(0, 0, width, height);
+  }
+
+  noStroke();
+  fill(7, 9, 13, 210);
+  rect(0, 0, width, 86);
+
+  // Condition & speed badge (top-right)
+  let condLabel = condition === "A" ? "A: MUSIC" : "B: SILENCE";
+  fill(condition === "A" ? color(232, 184, 109) : color(110, 200, 235));
+  textAlign(RIGHT, TOP);
+  textSize(13);
+  text(condLabel + "  |  " + SPEED_KMH + " km/h", width - 16, 16);
+
+  textAlign(LEFT, TOP);
+  textSize(14);
+  fill(183, 177, 164);
+  text(note, 16, 16);
+  text(progressLabel(), 16, 36);
+  text(statsLabel(), 16, 56);
+  drawButtons();
+}
+
+function drawTitleScreen() {
+  background(11, 15, 20);
+
+  let cx = width / 2;
+  let cy = height / 2 - 55;
+
+  noStroke();
+  fill(22, 28, 38);
+  ellipse(cx, cy, 112, 112);
+
+  textAlign(CENTER, CENTER);
+  textSize(56);
+  text("🏎️", cx, cy + 4);
+
+  fill(243, 239, 230);
+  textSize(28);
+  textStyle(BOLD);
+  text("Night Swerve", cx, cy + 88);
+
+  textStyle(NORMAL);
+  textSize(14);
+  fill(183, 177, 164);
+  text("Press F (left) or J (right) to follow the lead car around the road pit.", cx, cy + 116);
+
+  let condText = condition === "A" ? "Selected: Condition A (Music)" : "Selected: Condition B (Silence)";
+  fill(condition === "A" ? color(139, 0, 0) : color(110, 200, 235));
+  text(condText + "  •  Press A or B to switch", cx, cy + 142);
+
+  textAlign(LEFT, TOP);
+}
+
+function drawHighway() {
+  let roadW = min(260, width * 0.62);
+  let roadX = width / 2 - roadW / 2;
+
+  // Asphalt
+  noStroke();
+  fill(22, 26, 34);
+  rect(roadX, 0, roadW, height);
+
+  // Glowing shoulder lines
+  fill(232, 184, 109, 180);
+  rect(roadX + 8, 0, 4, height);
+  rect(roadX + roadW - 12, 0, 4, height);
+
+  // Scrolling dashed center lane markings
+  fill(243, 239, 230, 150);
+  for (let y = -60; y < height + 60; y += 60) {
+    rect(width / 2 - 3, y + roadOffset, 6, 30, 3);
+  }
+
+  // Scrolling roadside reflector posts for speed sensation
+  for (let y = -60; y < height + 60; y += 60) {
+    let py = y + roadOffset;
+    fill(80, 140, 255, 110);
+    rect(roadX - 18, py, 6, 14, 2);
+    rect(roadX + roadW + 12, py, 6, 14, 2);
+  }
+
+  // Tire skid marks behind player car during braking
+  if (skidAlpha > 0) {
+    fill(10, 10, 12, skidAlpha);
+    let px = width / 2;
+    let py = height - 110;
+    rect(px - 22, py + 15, 7, 55, 2);
+    rect(px + 15, py + 15, 7, 55, 2);
+  }
+}
+function laneX(lane) {
+  if (lane === "left") return width / 2 - 65;
+  if (lane === "right") return width / 2 + 65;
+  return width / 2;
+}
+
+function drawObstacle() {
+  let roadW = min(260, width * 0.62);
+  let roadX = width / 2 - roadW / 2;
+  let pitY = 212;
+  let pitH = 54;
+
+  // Pit blocks the center + the opposite lane, leaving only the side open
+  let pitX, pitW;
+  if (side === "left") {
+    pitX = width / 2 - 22;
+    pitW = (roadX + roadW - 14) - pitX;
+  } else {
+    pitX = roadX + 14;
+    pitW = (width / 2 + 22) - pitX;
+  }
+
+  let cx = pitX + pitW / 2;
+  let cy = pitY + pitH / 2;
+  let rx = pitW * 0.48;
+  let ry = pitH * 0.56;
+
+  // Fixed jagged outline (deterministic so it doesn't jitter at 60fps)
+  const jagged = [
+    1.00, 0.88, 1.05, 0.92, 1.04, 0.86, 0.98, 1.06,
+    0.90, 1.02, 0.85, 1.04, 0.93, 1.06, 0.89, 0.97
+  ];
+
+  // Helper to draw a jagged polygon layer
+  function drawJaggedLayer(scaleX, scaleY, offsetY) {
+    beginShape();
+    for (let i = 0; i < jagged.length; i++) {
+      let a = (TWO_PI / jagged.length) * i;
+      let r = jagged[i];
+      vertex(cx + cos(a) * rx * scaleX * r, cy + offsetY + sin(a) * ry * scaleY * r);
+    }
+    endShape(CLOSE);
+  }
+
+  // 1. Radiating asphalt cracks around the rim
+  stroke(8, 10, 14);
+  strokeWeight(1.8);
+  for (let i = 0; i < jagged.length; i += 2) {
+    let a = (TWO_PI / jagged.length) * i;
+    let x1 = cx + cos(a) * rx * 0.95;
+    let y1 = cy + sin(a) * ry * 0.95;
+    let x2 = cx + cos(a + 0.08) * rx * 1.22;
+    let y2 = cy + sin(a + 0.08) * ry * 1.28;
+    line(x1, y1, x2, y2);
+  }
+
+  // 2. Cracked light-grey concrete/asphalt lip
+  noStroke();
+  fill(64, 62, 58);
+  drawJaggedLayer(1.04, 1.06, 0);
+
+  // 3. Crumbling dirt & sub-road rubble layer
+  fill(40, 32, 26);
+  drawJaggedLayer(0.94, 0.94, 2);
+
+  // 4. Deep pitch-black drop-off (shifted down slightly for 3D depth)
+  fill(4, 5, 8);
+  drawJaggedLayer(0.80, 0.78, 4);
+
+  // 5. Scattered asphalt rubble chunks
+  fill(56, 54, 52);
+  rect(cx - rx * 0.75, cy + ry * 0.95, 7, 5, 1);
+  rect(cx + rx * 0.55, cy - ry * 1.05, 6, 4, 1);
+  rect(cx + rx * 0.15, cy + ry * 1.02, 5, 5, 1);
+  rect(cx - rx * 0.35, cy - ry * 1.08, 8, 4, 1);
+
+
+  rectMode(CORNER);
+}
+
+function drawLeadCar(braking) {
+  let cx = braking ? laneX(side) : width / 2;
+  let cy = 148;
+
+  if (braking) {
+    noStroke();
+    fill(255, 25, 25, 45);
+    ellipse(cx, cy + 40, 180, 110);
+    fill(255, 40, 40, 95);
+    ellipse(cx - 18, cy + 32, 48, 34);
+    ellipse(cx + 18, cy + 32, 48, 34);
+  }
+
+  rectMode(CENTER);
+  noStroke();
+  fill(52, 60, 74);
+  rect(cx, cy, 56, 84, 14);
+  // Roof & rear windshield
+  fill(28, 34, 44);
+  rect(cx, cy - 4, 42, 42, 8);
+  fill(70, 82, 98);
+  rect(cx, cy - 10, 34, 22, 5);
+
+  // Taillights (dim running lights vs. bright braking flare)
+  if (braking) {
+    fill(255, 60, 60);
+    rect(cx - 19, cy + 38, 16, 9, 3);
+    rect(cx + 19, cy + 38, 16, 9, 3);
+    // Center third brake light bar
+    fill(255, 180, 180);
+    rect(cx, cy + 38, 16, 5, 2);
+  } else {
+    fill(110, 22, 22);
+    rect(cx - 19, cy + 39, 14, 5, 2);
+    rect(cx + 19, cy + 39, 14, 5, 2);
+  }
+  rectMode(CORNER);
+}
+
+function drawPlayerCar(braking) {
+  let shakeX = carShake > 0 ? random(-carShake, carShake) : 0;
+  let cx = laneX(playerSide) + shakeX;
+  let cy = crashed ? 236 : height - 115;
+
+  // Translucent headlight beams projecting forward
+  noStroke();
+  fill(255, 248, 215, 26);
+  triangle(cx - 18, cy - 38, cx - 58, cy - 155, cx + 10, cy - 155);
+  triangle(cx + 18, cy - 38, cx - 10, cy - 155, cx + 58, cy - 155);
+
+  rectMode(CENTER);
+  // Car body
+  fill(215, 220, 230);
+  rect(cx, cy, 56, 86, 14);
+  // Racing stripe
+  fill(232, 184, 109);
+  rect(cx, cy, 10, 84);
+  // Windshield & cabin
+  fill(25, 32, 42);
+  rect(cx, cy + 4, 42, 40, 8);
+
+  // Headlights
+  fill(255, 250, 220);
+  rect(cx - 18, cy - 40, 12, 5, 2);
+  rect(cx + 18, cy - 40, 12, 5, 2);
+
+  if (braking) {
+    fill(255, 45, 45, 120);
+    ellipse(cx, cy + 44, 70, 24);
+    fill(255, 70, 70);
+    rect(cx - 18, cy + 40, 14, 6, 2);
+    rect(cx + 18, cy + 40, 14, 6, 2);
+  }
+  rectMode(CORNER);
+}
+
+function spawnBrakeSparks() {
+  sparks = [];
+  for (let i = 0; i < 14; i++) {
+    sparks.push({
+      x: laneX(playerSide) + random([-20, 20]) + random(-4, 4),
+      y: height - 95,
+      vx: random(-2.5, 2.5),
+      vy: random(2, 6),
+      life: 255
+    });
+  }
+}
+
+function drawSparks() {
+  noStroke();
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    let s = sparks[i];
+    fill(255, 190, 80, s.life);
+    ellipse(s.x, s.y, 4, 4);
+    s.x += s.vx;
+    s.y += s.vy;
+    s.life -= 16;
+    if (s.life <= 0) sparks.splice(i, 1);
+  }
+}
+
+function setMusicPlaying(shouldPlay) {
+  const audio = document.getElementById("bgMusic");
+  if (!audio) return;
+  if (shouldPlay) {
+    audio.play().catch((err) => {
+      console.error("Audio error:", err);
+      note = "Audio error: " + err.message;
+    });
+  } else {
+    audio.pause();
+  }
+}
+
+function progressLabel() {
+  if (state === "idle") return "Ready";
+  if (state === "done") return nWanted + " / " + nWanted;
+  return trial + " / " + nWanted;
+}
+
+function statsLabel() {
+  const good = results.filter((row) => row.usable && !row.practice && row.condition === condition);
+  if (!good.length) return "n = 0   mean = —   SD = —";
+  const xs = good.map((row) => row.rt);
+  const m = xs.reduce((a, b) => a + b, 0) / xs.length;
+  let sd = "—";
+  if (xs.length > 1) {
+    const v = xs.reduce((a, x) => a + (x - m) * (x - m), 0) / (xs.length - 1);
+    sd = String(Math.round(Math.sqrt(v)));
+  }
+  return "n = " + good.length + "   mean = " + Math.round(m) + " ms   SD = " + sd + " ms";
+}
+
+function btnW() {
+  return Math.min(130, (width - 48) / 3);
+}
+
+function drawButtons() {
+  const bw = btnW();
+  pill(16, height - 52, bw, 36, "Start " + nTrials);
+  pill(16 + bw + 10, height - 52, bw, 36, "Practice 6");
+  pill(16 + 2 * (bw + 10), height - 52, bw, 36, "Export CSV");
+}
+
+function pill(x, y, w, h, label) {
+  const over = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
+  fill(over ? 232 : 40, over ? 184 : 44, over ? 109 : 52);
+  rect(x, y, w, h, 8);
+  fill(over ? 28 : 243, over ? 20 : 239, over ? 8 : 230);
+  textAlign(CENTER, CENTER);
+  textSize(14);
+  text(label, x + w / 2, y + h / 2);
+  textAlign(LEFT, TOP);
+}
+
+function hitButtons() {
+  const bw = btnW();
+  if (mouseY < height - 52 || mouseY > height - 16) return null;
+  if (mouseX >= 16 && mouseX <= 16 + bw) return "start";
+  if (mouseX >= 16 + bw + 10 && mouseX <= 16 + 2 * bw + 10) return "practice";
+  if (mouseX >= 16 + 2 * (bw + 10) && mouseX <= 16 + 3 * bw + 20) return "export";
+  return null;
+}
+
+function mousePressed() {
+  const hit = hitButtons();
+  if (hit === "start") {
+    startBlock(nTrials);
+    return;
+  }
+  if (hit === "practice") {
+    startBlock(6);
+    return;
+  }
+  if (hit === "export") {
+    exportCsv();
+    return;
+  }
+}
+
+function keyPressed() {
+  if (key === "a" || key === "A" || key === "b" || key === "B") {
+    condition = key.toUpperCase();
+    setMusicPlaying(condition === "A");
+    let label = condition === "A" ? "Music" : "Silence";
+    note = "Condition " + condition + " (" + label + "). Click Start.";
+  }
+
+  if (key === "f" || key === "F" || key === "j" || key === "J") {
+    handleResponse(key.toLowerCase());
+    return false;
+  }
+}
+
+function startBlock(n) {
+  nWanted = n;
+  trial = 0;
+  note = "Cruising at 100 km/h — watch the brake lights!";
+  setMusicPlaying(condition === "A");
+  beginTrial();
+}
+
+function beginTrial() {
+  crashed = false;
+  playerSide = "center";
+  side = random() < 0.5 ? "left" : "right";
+  trial += 1;
+  if (trial > nWanted) {
+    state = "done";
+    setMusicPlaying(false);
+    note = "Condition " + condition + " complete! Switch A/B or Export CSV.";
+    return;
+  }
+  state = "wait";
+  note = "Cruising at 100 km/h — watch the brake lights!";
+  waitUntil = millis() + random(delayMin, delayMax);
+}
+
+function handleResponse(pressedKey) {
+  let chosenSide = pressedKey === "f" ? "left" : "right";
+  let correct = chosenSide === side ? 1 : 0;
+
+  if (state === "wait") {
+    results.push({
+      condition: condition,
+      side: side,
+      correct: 0,
+      trial: trial,
+      rt: 0,
+      usable: 0,
+      anticipation: 1,
+      practice: nWanted <= 6 ? 1 : 0,
+    });
+    note = "Too early! Stored as an anticipation.";
+    state = "iti";
+    itiUntil = millis() + 550;
+    return;
+  }
+  if (state !== "show") return;
+
+  const rt = Math.round(millis() - onset);
+  const usable = correct === 1 && rt >= rtMin && rt <= rtMax ? 1 : 0;
+
+  playerSide = chosenSide;
+
+  if (correct === 1) {
+    // Dodged the pit cleanly
+    skidAlpha = 210;
+    carShake = 4;
+    spawnBrakeSparks();
+  } else {
+    // Swerved into the pit
+    crashed = true;
+    crashFlash = 140;
+    carShake = 12;
+    spawnBrakeSparks();
+  }
+
+  results.push({
+    condition: condition,
+    side: side,
+    correct: correct,
+    trial: trial,
+    rt: rt,
+    usable: usable,
+    anticipation: 0,
+    practice: nWanted <= 6 ? 1 : 0,
+  });
+
+  if (correct === 0) note = "CRASH! Swerved into the pit (" + pressedKey.toUpperCase() + ") — excluded.";
+  else if (rt < rtMin) note = rt + " ms — very fast; excluded from the mean.";
+  else if (rt > rtMax) note = rt + " ms — very slow; excluded from the mean.";
+  else note = rt + " ms ";
+
+  state = "iti";
+  itiUntil = millis() + (crashed ? 1000 : 550);
+}
+
+function triggerCrash() {
+  const rt = Math.round(millis() - onset);
+  crashed = true;
+  crashFlash = 140;
+  carShake = 12;
+  skidAlpha = 240;
+  spawnBrakeSparks();
+
+  results.push({
+    condition: condition,
+    side: side,
+    correct: 0,
+    trial: trial,
+    rt: rt,
+    usable: 0,
+    anticipation: 0,
+    practice: nWanted <= 6 ? 1 : 0,
+  });
+
+  note = "CRASH! (" + rt + " ms) — too slow; excluded from the mean.";
+  state = "iti";
+  itiUntil = millis() + 1200; 
+}
+
+function exportCsv() {
+  if (!results.length) {
+    note = "No trials to export yet.";
+    return;
+  }
+  const header = "condition,side,correct,trial,rt,usable,anticipation,practice";
+  const lines = results.map((row) =>
+    [row.condition, row.side, row.correct, row.trial, row.rt, row.usable, row.anticipation, row.practice].join(",")
+  );
+  const blob = new Blob([header + "\n" + lines.join("\n") + "\n"], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "rt-week10.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  note = "CSV downloaded. Drag it into data/ in VS Code.";
+}
+
+    </script>
+  </body>
+</html>

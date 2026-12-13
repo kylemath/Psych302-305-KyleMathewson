@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body {
+      font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      display: grid;
+      place-items: top;
+      min-height: 100vh;
+      margin: 0;
+      background: #F5F0E8;
+      color: #263447;
+    }
+
+     nav {
+      display: flex;
+      justify-content: center;
+      gap: 35px;
+      padding: 25px;
+    }
+
+    nav a {
+      color: #263447;
+      text-decoration: none;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    nav a:hover {
+      text-decoration: underline;
+      color: #B76E52;
+    }
+    
+.card {
+      background: #FFFFFF;
+      color: #263447;
+      max-width: 650px;
+      margin: 50px auto;
+      padding: 35px 40px;
+      border-radius: 20px;
+      text-align: left;
+      line-height: 1.7;
+    }
+
+.card h1 {
+  text-align: center;
+  color: #263447;
+}
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="{{ url_for('index') }}">Home</a>
+    <a href="{{ url_for('inventory') }}">Inventory</a>
+    <a href="{{ url_for('results') }}">Results</a>
+  </nav>
+<div class="card">
+    <h1>Decision-Making Inventory</h1>
+    <p>
+      We make decisions every day, whether they involve simple everyday choices or more complex situations. 
+      However, the way we approach and make these decisions can differ from person to person.
+    </p>
+    <p>
+      This student-developed Decision-Making Inventory consists
+      of 10 statements designed to explore individual differences in everyday
+      decision-making tendencies across five domains:
+      <strong></strong>confidence, adaptability, persistence, self-control,
+      and risk tolerance.</strong>
+    </p>
+    <p>
+      <strong>IMPORTANT:</strong> This inventory is non-diagnostic
+      and is intended for educational and self-reflective purposes only.
+    </p>
+    <p>
+      To get started, navigate to the <strong>Inventory</strong> page
+      to complete the questionnaire and view your results.
+    </p>
+  </div>
+</body>
+</html>

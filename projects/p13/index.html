@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Time Flies</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+    <style>
+      :root {
+        --bg: #0e1116;
+        --text: #f3efe6;
+        --muted: #8b93a1;
+        --line: #252b35;
+        --calm: #7cc6d6;
+        --busy: #f2b45a;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(circle at 50% 0%, #1a2130 0%, var(--bg) 60%);
+        color: var(--text);
+        font-family: Inter, system-ui, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      header { text-align: center; margin: 40px 16px 24px; }
+      h1 {
+        font-family: Fraunces, Georgia, serif;
+        font-weight: 700;
+        font-size: 44px;
+        margin: 0 0 8px;
+        letter-spacing: -0.5px;
+      }
+      .sub { color: var(--muted); margin: 0; font-size: 16px; line-height: 1.5; }
+      .sub b { color: var(--text); font-weight: 600; }
+      canvas {
+        display: block;
+        border-radius: 20px;
+        border: 1px solid var(--line);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      }
+      .legend {
+        display: flex;
+        gap: 22px;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin: 22px 16px 40px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      kbd {
+        display: inline-block;
+        min-width: 18px;
+        padding: 3px 8px;
+        margin-right: 6px;
+        border: 1px solid #3a4250;
+        border-bottom-width: 3px;
+        border-radius: 6px;
+        background: #1a1f28;
+        color: var(--text);
+        font-family: Inter, sans-serif;
+        font-size: 13px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Time Flies</h1>
+      <p class="sub">Press SPACE to start, then press it again when you think <b>5 seconds</b> have passed.<br />No counting!</p>
+    </header>
+    <main id="stage"></main>
+    <div class="legend">
+      <span><kbd>Space</kbd>start / stop</span>
+      <span><kbd>Y</kbd>yes / correct</span>
+      <span><kbd>N</kbd>no / incorrect</span>
+    </div>
+    <script>
+// 10 calm trials (blank screen) and 10 busy trials (math problems),
+// mixed in a random order. Times stay hidden until the end,
+// then the page saves a CSV.
+
+let target = 5;           // seconds I am trying to wait
+let order = [];           // "calm" or "busy" for each trial
+let numTrials = 0;
+let rows = [];            // one saved row per trial
+let n = 0;                // which trial I am on
+let state = "ready";      // ready, running, counted, done
+let startTime = 0;
+let waited = 0;
+
+// busy trials: the current math problem
+let problemText = "";
+let problemIsCorrect = true;
+let mathAnswered = 0;     // problems answered this trial
+let mathRight = 0;        // problems answered correctly this trial
+
+// look of the page
+let colors = {};
+let pressedKey = "";      // which key to light up
+let pressedAt = -1000;    // when it was pressed
+
+function setup() {
+  let c = createCanvas(720, 420);
+  c.parent("stage");
+  colors = {
+    bg: color(19, 24, 32),
+    text: color(243, 239, 230),
+    muted: color(139, 147, 161),
+    faint: color(48, 55, 67),
+    calm: color(124, 198, 214),
+    busy: color(242, 180, 90),
+  };
+  for (let i = 0; i < 10; i++) {
+    order.push("calm");
+    order.push("busy");
+  }
+  order = shuffle(order);
+  numTrials = order.length;
+}
+
+function draw() {
+  background(colors.bg);
+  noStroke();
+  textAlign(CENTER, CENTER);
+  textFont("Inter");
+
+  if (state === "ready") {
+    drawProgress();
+    drawReady();
+  } else if (state === "running") {
+    if (order[n] === "busy") drawProblem();
+    // calm: blank screen, nothing to do but wait
+  } else if (state === "counted") {
+    drawProgress();
+    drawCounted();
+  } else {
+    showResults();
+  }
+}
+
+// one dot per trial: done trials are filled in their condition's colour
+function drawProgress() {
+  let gap = 22;
+  let x0 = width / 2 - ((numTrials - 1) * gap) / 2;
+  for (let i = 0; i < numTrials; i++) {
+    let x = x0 + i * gap;
+    if (i < n) {
+      fill(order[i] === "calm" ? colors.calm : colors.busy);
+      circle(x, 40, 9);
+    } else if (i === n) {
+      noFill();
+      stroke(colors.text);
+      strokeWeight(1.5);
+      circle(x, 40, 12);
+      noStroke();
+    } else {
+      fill(colors.faint);
+      circle(x, 40, 7);
+    }
+  }
+}
+
+function drawReady() {
+  let c = order[n] === "calm" ? colors.calm : colors.busy;
+
+  fill(colors.muted);
+  textSize(15);
+  text("TRIAL " + (n + 1) + " OF " + numTrials, width / 2, 130);
+
+  // condition label
+  textFont("Fraunces");
+  textSize(64);
+  fill(c);
+  text(order[n], width / 2, 195);
+  textFont("Inter");
+
+  fill(colors.muted);
+  textSize(16);
+  let hint = order[n] === "calm" ? "Nothing to do but wait." : "Solve each problem while you wait.";
+  text(hint, width / 2, 255);
+
+  drawKey("Space", width / 2 - 52, 330, 80);
+  fill(colors.text);
+  textAlign(LEFT, CENTER);
+  textSize(16);
+  text("to start", width / 2 + 0, 330);
+  textAlign(CENTER, CENTER);
+}
+
+function drawProblem() {
+  textFont("Fraunces");
+  textSize(64);
+  fill(colors.text);
+  text(problemText, width / 2, height / 2 - 30);
+  textFont("Inter");
+
+  drawKey("Y", width / 2 - 60, 320, 48);
+  drawKey("N", width / 2 + 60, 320, 48);
+  fill(colors.muted);
+  textSize(14);
+  text("correct", width / 2 - 60, 364);
+  text("incorrect", width / 2 + 60, 364);
+}
+
+function drawCounted() {
+  fill(colors.text);
+  textFont("Fraunces");
+  textSize(40);
+  text("Did you count?", width / 2, 170);
+  textFont("Inter");
+
+  drawKey("Y", width / 2 - 60, 270, 48);
+  drawKey("N", width / 2 + 60, 270, 48);
+  fill(colors.muted);
+  textSize(14);
+  text("yes", width / 2 - 60, 314);
+  text("no", width / 2 + 60, 314);
+}
+
+// a keyboard key; it lights up for a moment after I press it
+function drawKey(label, x, y, w) {
+  let lit = pressedKey === label.toLowerCase() && millis() - pressedAt < 150;
+  if (label === "Space") lit = false;
+  fill(lit ? colors.text : color(26, 31, 40));
+  stroke(lit ? colors.text : color(58, 66, 80));
+  strokeWeight(1);
+  rect(x - w / 2, y - 20, w, 40, 8);
+  noStroke();
+  fill(lit ? colors.bg : colors.text);
+  textSize(16);
+  text(label, x, y);
+}
+
+// Make a harder math problem, like "17 + 26 = 43" or "6 × 7 − 9 = 35".
+// Half the time the answer shown is wrong by a little.
+function newProblem() {
+  let question, answer;
+  if (random() < 0.5) {
+    let a = floor(random(11, 40));
+    let b = floor(random(11, 40));
+    question = a + " + " + b;
+    answer = a + b;
+  } else {
+    let a = floor(random(3, 10));
+    let b = floor(random(3, 10));
+    let c = floor(random(2, 10));
+    question = a + " × " + b + " − " + c;
+    answer = a * b - c;
+  }
+  problemIsCorrect = random() < 0.5;
+  let shown = problemIsCorrect ? answer : answer + random([-10, -2, -1, 1, 2, 10]);
+  problemText = question + " = " + shown;
+}
+
+function keyPressed() {
+  let k = key.toLowerCase();
+  pressedKey = k;
+  pressedAt = millis();
+
+  if (state === "ready" && k === " ") {
+    state = "running";
+    startTime = millis();
+    mathAnswered = 0;
+    mathRight = 0;
+    if (order[n] === "busy") newProblem();
+  } else if (state === "running" && k === " ") {
+    waited = (millis() - startTime) / 1000;
+    state = "counted";
+  } else if (state === "running" && order[n] === "busy" && (k === "y" || k === "n")) {
+    // Y = the answer shown is correct, N = it is incorrect
+    mathAnswered++;
+    if ((k === "y") === problemIsCorrect) mathRight++;
+    newProblem();
+  } else if (state === "counted" && (k === "y" || k === "n")) {
+    rows.push([n + 1, order[n], waited.toFixed(2), k === "y" ? "yes" : "no", mathAnswered, mathRight]);
+    n++;
+    if (n < numTrials) state = "ready";
+    else {
+      state = "done";
+      saveCSV();
+    }
+  }
+  return false;
+}
+
+function saveCSV() {
+  let lines = ["trial,condition,waited_s,counted,math_answered,math_correct"];
+  for (let r of rows) lines.push(r.join(","));
+  saveStrings(lines, "time-flies", "csv");
+}
+
+// Waits for one condition, leaving out the trials where I counted.
+function waitsFor(condition) {
+  return rows.filter(r => r[1] === condition && r[3] === "no").map(r => Number(r[2]));
+}
+
+function average(list) {
+  if (list.length === 0) return null;
+  return list.reduce((a, b) => a + b, 0) / list.length;
+}
+
+// Results: one bar per condition, with a line at the target.
+function showResults() {
+  fill(colors.text);
+  textFont("Fraunces");
+  textSize(36);
+  text("Done!", width / 2, 60);
+  textFont("Inter");
+  fill(colors.muted);
+  textSize(14);
+  text("CSV saved to your downloads", width / 2, 95);
+
+  let calm = waitsFor("calm");
+  let busy = waitsFor("busy");
+  let calmAvg = average(calm);
+  let busyAvg = average(busy);
+  let biggest = max(target * 1.6, (calmAvg || 0) * 1.15, (busyAvg || 0) * 1.15);
+
+  let left = 140;
+  let right = width - 90;
+  let scale = (right - left) / biggest;
+  let bars = [
+    ["calm", calmAvg, calm.length, colors.calm, 170],
+    ["busy", busyAvg, busy.length, colors.busy, 250],
+  ];
+
+  for (let b of bars) {
+    let [name, avg, count, c, y] = b;
+    textAlign(RIGHT, CENTER);
+    fill(colors.text);
+    textSize(18);
+    text(name, left - 20, y);
+
+    fill(colors.faint);
+    rect(left, y - 18, right - left, 36, 8);
+    if (avg !== null) {
+      fill(c);
+      rect(left, y - 18, avg * scale, 36, 8);
+    }
+
+    textAlign(LEFT, CENTER);
+    fill(colors.muted);
+    textSize(14);
+    let label = avg === null ? "no trials" : avg.toFixed(1) + " s  ·  " + count + " trials";
+    text(label, left, y + 34);
+  }
+
+  // target line
+  let tx = left + target * scale;
+  stroke(colors.text);
+  strokeWeight(2);
+  drawingContext.setLineDash([6, 6]);
+  line(tx, 135, tx, 290);
+  drawingContext.setLineDash([]);
+  noStroke();
+  textAlign(CENTER, CENTER);
+  fill(colors.text);
+  textSize(14);
+  text("target " + target + " s", tx, 330);
+}
+    </script>
+  </body>
+</html>

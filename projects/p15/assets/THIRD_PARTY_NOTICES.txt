@@ -1,0 +1,37 @@
+ASL alphabet classifier
+-----------------------
+Model weights: asl-letter-model.json
+Source: https://github.com/Muhib-Mehdi/ASL-Recognition-System
+Source revision: a66dd63ad597a023941f5ad90603aa267767d2ed
+JSON weight export: https://github.com/angelashen233/IAT806-AngelaShen/blob/eeeefa22a5bf3487296028ea131957a081ce1478/projects/iat-806/lab-06/asl-letter-model.json
+Labels: A-Z
+The model estimates one static handshape at a time; predictions are experimental,
+and J/Z may be confused because they require movement.
+
+MIT License
+Copyright (c) 2025 Muhib Mehdi
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Alphabet reference chart
+------------------------
+File: asl-alphabet.svg
+Author: User:Marnanel, based on work by User:Dancor~commonswiki and en:User:Ds13
+Source: https://commons.wikimedia.org/wiki/File:Asl_alphabet_gallaudet_ann.svg
+License: Public domain

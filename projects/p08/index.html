@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First Impression Challenge</title>
+<style>
+:root{--pink:#ed5da8;--purple:#8338b5;--ink:#352544;--muted:#766984}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:linear-gradient(125deg,#ff9dbd,#cda9ff,#8fd8ff);background-size:250% 250%;animation:sky 15s ease infinite;padding:24px 12px}@keyframes sky{50%{background-position:100% 100%}}.shell{max-width:800px;margin:auto;background:#ffffffed;border-radius:26px;padding:clamp(18px,5vw,40px);box-shadow:0 20px 55px #42205230;text-align:center}.screen{animation:appear .4s ease}@keyframes appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}[hidden]{display:none!important}h1{color:var(--purple);font-size:clamp(26px,5vw,42px);margin:8px 0}h2{color:var(--purple)}p{line-height:1.55}.muted{color:var(--muted)}.small{font-size:13px}.pill{display:inline-block;background:#f5d9f6;color:#6c2589;border-radius:100px;padding:8px 15px;font-weight:700}.primary,.secondary,.choice{font:inherit;cursor:pointer;border-radius:13px;padding:13px 19px;border:0;transition:transform .15s,background .15s}.primary:hover,.secondary:hover,.choice:hover{transform:translateY(-2px)}.primary{background:linear-gradient(110deg,#f05ba8,#9049c6);color:white;font-weight:700}.secondary{background:#f1e4f8;color:#6f318c}.primary:disabled{opacity:.45;cursor:not-allowed}.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}.progress{height:12px;background:#f1def5;border-radius:50px;overflow:hidden;margin:15px 0}.progress>div{height:100%;width:0;background:linear-gradient(90deg,#fa67a5,#914bc6);transition:width .35s}.photo{display:block;max-width:100%;width:auto;max-height:350px;object-fit:contain;margin:15px auto;border-radius:18px;box-shadow:0 8px 25px #5d346222}.timer{font-size:30px;font-weight:800;color:#8b35a8}.question{padding:13px 0;border-top:1px solid #f0e6f4}.question h3{font-size:17px}.choice{background:#f5e6fa;color:#693581;min-width:50px;font-weight:700}.choice.selected{background:#913db7;color:white}.stat{padding:12px;background:#f8effb;border-radius:14px;flex:1;min-width:130px}.bar-chart{display:grid;gap:17px;text-align:left;margin:20px 0}.bar-group{padding:14px;background:#faf6fd;border-radius:15px}.track{height:22px;background:#ede4f3;border-radius:30px;overflow:hidden;margin:6px 0}.fill{height:100%;border-radius:30px;transition:width .5s}.no{background:#69a8e8}.yes{background:#ed69ae}label{font-weight:600}select{padding:10px;border:1px solid #d5c5df;border-radius:10px;background:white}.notice{background:#fff4dc;padding:13px;border-radius:12px;text-align:left}.confetti{font-size:36px;animation:pop .7s ease}@keyframes pop{50%{transform:scale(1.2)}}
+</style>
+</head>
+<body><main class="shell">
+<section id="welcome" class="screen">
+<div class="pill">PSYCH 302 · Interactive experiment</div>
+<h1>💄 First Impression Challenge</h1>
+<p>How does makeup affect the first impressions we form of other people?</p>
+<p>You'll see <strong>4 photographs</strong>. Each appears for <strong>10 seconds</strong>, then you'll rate confidence, professionalism, attractiveness and trustworthiness from 1 to 5.</p>
+<p class="notice small">There are no correct or incorrect personality ratings. Please respond based on your first impression. Participation is voluntary; don't enter names or identifying details. Responses are stored in this browser until you export or clear them.</p>
+<p class="notice small"><strong>Class catalogue copy:</strong> the real study used four photos of two people with and without makeup. Those photos are not ours to share online, so simple drawings stand in for them here. Everything else works as built.</p>
+<div class="row"><button class="primary" id="start">Start challenge ✨</button><button class="secondary" id="view">View saved results</button></div>
+</section>
+<section id="observe" class="screen" hidden>
+<div class="pill" id="roundLabel"></div><h2>Look closely!</h2><p>Observe the face before answering.</p>
+<div class="timer" id="timer">10</div><div class="progress"><div id="progress"></div></div>
+<img class="photo" id="observeImage" alt="Portrait for first-impression ratings"><p class="muted">The questions will appear when the timer ends.</p>
+</section>
+<section id="rating" class="screen" hidden>
+<div class="pill" id="ratingLabel"></div><h2>What's your first impression?</h2>
+<img class="photo" id="ratingImage" alt="Portrait to rate"><p class="muted">1 = Very low · 5 = Very high</p>
+<div id="questions"></div><button class="primary" id="next" disabled>Next photograph →</button>
+</section>
+<section id="results" class="screen" hidden>
+<div class="confetti">🎉✨</div><h1>Challenge complete!</h1>
+<p id="summary"></p><div class="row"><div class="stat"><strong id="sessions">0</strong><br><span class="small">Completed sessions</span></div><div class="stat"><strong id="ratings">0</strong><br><span class="small">Photographs rated</span></div></div>
+<h2>Makeup vs. no makeup</h2><label for="trait">Trait: </label><select id="trait"><option value="confidence">Confidence</option><option value="professionalism">Professionalism</option><option value="attractiveness">Attractiveness</option><option value="trustworthiness">Trustworthiness</option></select>
+<div id="graph" class="bar-chart" role="img" aria-label="Mean ratings by makeup condition"></div>
+<p class="muted small">Each bar shows the average of saved photograph ratings for that condition. The comparison is descriptive, not proof that makeup caused a change in perception.</p>
+<div class="row"><button class="primary" id="export">Download CSV 📥</button><button class="secondary" id="again">Play again</button><button class="secondary" id="home">Home</button></div>
+<details style="margin-top:20px"><summary>Clear saved responses on this browser</summary><p class="small">Export your CSV first if you want to keep your data.</p><button class="secondary" id="clear">Clear all responses</button></details>
+</section>
+</main>
+<script>
+'use strict';
+const photos=[
+ {id:'person1_no',person:'person1',condition:'No Makeup',image:'images/pair1_no_makeup.svg'},
+ {id:'person1_yes',person:'person1',condition:'Makeup',image:'images/pair1_makeup.svg'},
+ {id:'person2_no',person:'person2',condition:'No Makeup',image:'images/pair2_no_makeup.svg'},
+ {id:'person2_yes',person:'person2',condition:'Makeup',image:'images/pair2_makeup.svg'}
+];
+const traits=[['confidence','How confident does this person appear?'],['professionalism','How professional does this person appear?'],['attractiveness','How attractive does this person appear?'],['trustworthiness','How trustworthy does this person appear?']];
+const KEY='firstImpressionChallenge_v1';
+const $=id=>document.getElementById(id);
+let order=[],index=0,answers={},session='',timerId=null,seconds=10;
+function show(id){['welcome','observe','rating','results'].forEach(name=>$(name).hidden=name!==id)}
+function saved(){try{const rows=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(rows)?rows:[]}catch{return []}}
+function shuffle(items){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){clearInterval(timerId);order=shuffle(photos);index=0;session='session-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);observe()}
+function observe(){clearInterval(timerId);const p=order[index];$('roundLabel').textContent=`Round ${index+1} of ${order.length}`;$('observeImage').src=p.image;$('observeImage').onerror=()=>{$('observeImage').alt='Image not found: '+p.image};seconds=10;show('observe');tick();timerId=setInterval(()=>{seconds--;tick();if(seconds<=0){clearInterval(timerId);rateScreen()}},1000)}
+function tick(){$('timer').textContent=seconds;$('progress').style.width=((10-seconds)/10*100)+'%'}
+function rateScreen(){const p=order[index];answers={};$('ratingLabel').textContent=`Round ${index+1} of ${order.length}`;$('ratingImage').src=p.image;$('next').disabled=true;$('next').textContent=index===order.length-1?'Finish challenge 🎉':'Next photograph →';$('questions').replaceChildren();traits.forEach(([key,prompt])=>{const section=document.createElement('div');section.className='question';const title=document.createElement('h3');title.textContent=prompt;section.append(title);const buttons=document.createElement('div');buttons.className='row';for(let value=1;value<=5;value++){const b=document.createElement('button');b.className='choice';b.type='button';b.textContent=value;b.setAttribute('aria-label',`${prompt} ${value} out of 5`);b.onclick=()=>{answers[key]=value;buttons.querySelectorAll('button').forEach(x=>{x.classList.toggle('selected',Number(x.textContent)===value);x.setAttribute('aria-pressed',String(Number(x.textContent)===value))});$('next').disabled=!traits.every(([k])=>answers[k]!==undefined)};buttons.append(b)}section.append(buttons);$('questions').append(section)});show('rating')}
+function next(){if(!traits.every(([k])=>answers[k]!==undefined))return;const p=order[index];const data=saved();data.push({session,photo:p.id,person:p.person,condition:p.condition,round:index+1,...answers});try{localStorage.setItem(KEY,JSON.stringify(data))}catch{alert('Could not save. Browser storage may be disabled or full.');return}index++;if(index<order.length)observe();else results(true)}
+function average(rows,condition,trait){const nums=rows.filter(r=>r.condition===condition).map(r=>Number(r[trait])).filter(n=>Number.isFinite(n)&&n>=1&&n<=5);return nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:null}
+function draw(){const rows=saved(),trait=$('trait').value;const graph=$('graph');graph.replaceChildren();for(const [condition,css] of [['No Makeup','no'],['Makeup','yes']]){const mean=average(rows,condition,trait);const group=document.createElement('div');group.className='bar-group';const label=document.createElement('strong');label.textContent=`${condition}: ${mean===null?'No data':mean.toFixed(2)+' / 5'}`;const track=document.createElement('div');track.className='track';const fill=document.createElement('div');fill.className='fill '+css;fill.style.width=(mean===null?0:mean/5*100)+'%';track.append(fill);group.append(label,track);graph.append(group)}}
+function results(finished=false){clearInterval(timerId);const rows=saved(),counts=new Map();for(const r of rows)counts.set(r.session,(counts.get(r.session)||0)+1);$('sessions').textContent=[...counts.values()].filter(n=>n>=photos.length).length;$('ratings').textContent=rows.length;$('summary').textContent=finished?'Thanks for playing! Explore the saved group ratings below.':'Explore ratings saved in this browser.';show('results');draw()}
+function csvCell(v){return '"'+String(v??'').replaceAll('"','""')+'"'}
+function exportCSV(){const rows=saved();if(!rows.length){alert('No ratings saved yet.');return}const columns=['session','photo','person','condition','round',...traits.map(([key])=>key)];const csv=[columns.join(','),...rows.map(r=>columns.map(k=>csvCell(r[k])).join(','))].join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='first_impression_ratings.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('start').onclick=start;$('view').onclick=()=>results(false);$('next').onclick=next;$('trait').onchange=draw;$('export').onclick=exportCSV;$('again').onclick=start;$('home').onclick=()=>show('welcome');$('clear').onclick=()=>{if(confirm('Delete all ratings saved in this browser?')){localStorage.removeItem(KEY);results(false)}};
+</script>
+</body>
+</html>

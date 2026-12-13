@@ -1,0 +1,11 @@
+scenario_name,negative,positive,difference
+AI surveillance,2.0,2.0,0.0
+Academic integrity,3.0,3.0,0.0
+Animal testing,2.0,2.0,0.0
+Criminal justice,1.0,1.6,0.6000000000000001
+Employee wages,5.0,5.0,0.0
+Environmental ethics,3.0,3.0,0.0
+Experimental treatment,4.0,4.0,0.0
+Medical resource allocation,6.0,6.0,0.0
+Personal loyalty,2.0,2.0,0.0
+Workplace automation,1.0,1.0,0.0

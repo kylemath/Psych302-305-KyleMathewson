@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Stack or Crack</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Playfair+Display:wght@700;800&display=swap">
+<style>
+/* One committed look: a St Petersburg white night. Pale sky, painted stucco, ink text. */
+:root {
+  --bg: #EFEAF5; --ink: #23203A; --muted: #696382; --card: #FFFCF8; --opt: #FFFFFF; --line: #D8CEE6; --chip: #E8E0F1;
+  --accent: #B5432E; --accent-ink: #FFF9F2; --accent-dk: #8E3120; --drop: #2C5F9E; --drop-dk: #1E4576;
+  --gold: #946A0C; --gold-bg: #FBEFC9; --gold-line: #E3C36B;
+  --good: #1A7A50; --good-bg: #DCF2E5; --bad: #B93830; --bad-bg: #FBE2DE;
+  --same: #2C5F9E; --same-bg: #E0EAF8; --opp: #A8422F; --opp-bg: #FADFD8; --rev: #6B4BA3; --rev-bg: #EBE2F7;
+  --serif: "Playfair Display", Georgia, "Times New Roman", serif; --sans: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.4; -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--same); outline-offset: 2px; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+.wrap { max-width: 520px; margin: 0 auto; padding-block: 10px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap, section { display: flex; flex-direction: column; gap: 10px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.brand b { display: block; font: 800 1.28rem/1.1 var(--serif); letter-spacing: -.01em; }
+.brand span, .lab { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+.iconbtn { width: 44px; height: 44px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); display: grid; place-items: center; flex: none; }
+.iconbtn svg { width: 22px; height: 22px; }
+
+/* Home */
+.hero { background: linear-gradient(180deg, #B4C0EA 0%, #E2CBE2 58%, #FBDDBD 100%); border-radius: 20px; padding: 18px 16px 0 18px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; overflow: hidden; border: 2px solid var(--line); min-height: 176px; }
+.hero h1 { font: 800 clamp(1.9rem, 9vw, 2.5rem)/1.02 var(--serif); letter-spacing: -.02em; text-wrap: balance; }
+.hero p { font-weight: 700; margin: 8px 0 18px; max-width: 21ch; }
+.mini { display: flex; flex-direction: column-reverse; align-items: center; width: 112px; }
+.mini i { display: block; height: 23px; border-radius: 3px; border-top: 3px solid #FFF9EE; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .14), 0 0 0 1px rgba(35, 32, 58, .25); }
+.mini i:last-child { margin-bottom: 15px; transform: translateX(13px) rotate(-5deg); }
+.steps { list-style: none; display: grid; gap: 8px; counter-reset: s; }
+.steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: center; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 9px 12px; font-weight: 700; font-size: 14.5px; }
+.steps li::before { counter-increment: s; content: counter(s); width: 28px; height: 28px; border-radius: 9px; background: var(--ink); color: var(--card); display: grid; place-items: center; font: 800 14px var(--sans); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 2px solid var(--line); background: var(--card); border-radius: 999px; padding: 7px 12px; font-weight: 800; font-size: 14px; display: inline-flex; gap: 7px; align-items: center; min-height: 42px; }
+.chip small { font-size: 11.5px; color: var(--muted); font-weight: 800; background: var(--chip); border-radius: 999px; padding: 1px 7px; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--card); }
+.chip[aria-pressed="true"] small { background: rgba(255, 255, 255, .2); color: var(--card); }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile, .stat { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 7px 4px 6px; text-align: center; min-width: 0; }
+.tile b, .stat b { display: block; font: 800 1.3rem/1.1 var(--serif); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.tile > span, .stat > span { font-size: 10px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+.goal { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; display: grid; gap: 6px; text-align: left; }
+.goal .row { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; font-weight: 700; }
+.goal .row span:last-child { color: var(--muted); }
+.bar { height: 10px; border-radius: 99px; background: var(--chip); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #D99A2B, #B5432E); transition: width .5s; }
+.note { font-size: 13px; color: var(--muted); font-weight: 500; }
+.go { border: 0; border-radius: 16px; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 1.08rem; min-height: 54px; padding: 12px 18px; box-shadow: 0 4px 0 var(--accent-dk); width: 100%; }
+.go:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accent-dk); }
+.go.alt { background: var(--card); color: var(--ink); border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line); }
+.go.drop { background: var(--drop); box-shadow: 0 4px 0 var(--drop-dk); animation: pulse 1s ease-in-out infinite; }
+.go[disabled] { opacity: .5; animation: none; }
+@keyframes pulse { 50% { filter: brightness(1.16); } }
+.textbtn { background: none; border: 0; color: var(--muted); font-weight: 800; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; padding: 8px; min-height: 40px; }
+.foot { display: flex; justify-content: space-between; gap: 10px; }
+.study { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 0 12px; }
+.study summary { cursor: pointer; font-weight: 800; padding: 12px 0; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.study summary::-webkit-details-marker { display: none; }
+.study summary::after { content: ""; width: 9px; height: 9px; border-right: 2.5px solid var(--muted); border-bottom: 2.5px solid var(--muted); transform: rotate(45deg); margin-right: 4px; transition: transform .2s; }
+.study[open] summary::after { transform: rotate(-135deg); }
+.study h3 { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 6px 0 8px; }
+.study .ex { margin-bottom: 8px; }
+
+/* Game */
+.hud { display: grid; grid-template-columns: 1fr 1.25fr 1fr 1.5fr; gap: 6px; }
+.stat { border-radius: 13px; padding: 5px 4px 4px; }
+.stat b { font-size: 1.2rem; }
+.stat.pop b, .stat.pop .lives { animation: pop .35s ease-out; }
+@keyframes pop { 40% { transform: scale(1.22); } }
+.lives { display: flex; gap: 3px; justify-content: center; height: 1.32rem; align-items: center; }
+.lives i { width: 15px; height: 12px; border-radius: 2.5px; background: var(--accent); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -2px 0 rgba(0, 0, 0, .18); position: relative; }
+.lives i.gone { background: transparent; box-shadow: inset 0 0 0 1.5px #BDB2CC; }
+.lives i.gone::after { content: ""; position: absolute; left: 6.5px; top: -1px; width: 1.5px; height: 14px; background: var(--muted); transform: rotate(24deg); border-radius: 1px; }
+.pips { display: inline-flex; gap: 2.5px; margin-left: 5px; vertical-align: middle; }
+.pips i { width: 5px; height: 5px; border-radius: 50%; background: var(--line); }
+.pips i.on { background: var(--accent); }
+.stage { position: relative; height: 258px; height: clamp(200px, 34dvh, 400px); border-radius: 18px; overflow: hidden; border: 2px solid var(--line); background: #C9C4E6; }
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.stage.aim canvas { touch-action: none; cursor: pointer; }
+.toast { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: rgba(35, 32, 58, .92); color: #FFF9F2; font-weight: 800; font-size: 14px; padding: 6px 13px; border-radius: 999px; white-space: nowrap; pointer-events: none; opacity: 0; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; }
+.toast.on { animation: toast 1.25s ease-out forwards; }
+.toast.gold { background: #8F6708; }
+.toast.bad { background: var(--bad); }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, 8px) scale(.9); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.04); } 20% { transform: translate(-50%, 0) scale(1); } 78% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+.hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); white-space: nowrap; font-weight: 800; font-size: 13px; color: #FFF9F2; background: rgba(35, 32, 58, .62); padding: 4px 12px; border-radius: 999px; pointer-events: none; animation: blink 1.1s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .55; } }
+.panel { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 12px 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.panel.gold { border-color: var(--gold-line); background: linear-gradient(180deg, var(--gold-bg), var(--card) 46%); }
+.panel.shake { animation: shake .4s; }
+@keyframes shake { 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+.qhead { display: flex; align-items: center; justify-content: space-between; gap: 6px 8px; min-height: 24px; flex-wrap: wrap; }
+.kind { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.kind.same { color: var(--same); background: var(--same-bg); }
+.kind.opp { color: var(--opp); background: var(--opp-bg); }
+.kind.rev { color: var(--rev); background: var(--rev-bg); }
+.goldtag { font-size: 12px; font-weight: 800; color: var(--gold); }
+.word { font: 800 clamp(1.7rem, 8.4vw, 2.15rem)/1.08 var(--serif); letter-spacing: -.01em; overflow-wrap: anywhere; text-wrap: balance; }
+.word.long { font-size: clamp(1.3rem, 6.2vw, 1.65rem); }
+.word.def { font: 700 1.08rem/1.3 var(--sans); letter-spacing: 0; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opt { min-height: 56px; padding: 8px 9px; border: 2px solid var(--line); border-radius: 14px; background: var(--opt); font-weight: 700; font-size: 15px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; min-width: 0; box-shadow: 0 3px 0 var(--line); }
+.opt:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.opt.t { font-family: var(--serif); font-size: 16px; }
+.opt.good { background: var(--good-bg); border-color: var(--good); color: var(--good); box-shadow: none; }
+.opt.bad { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); box-shadow: none; }
+.opt.solo { grid-column: 1 / -1; }
+.opt[disabled] { cursor: default; transform: none; }
+.fb { display: grid; gap: 7px; }
+.verdict { font-weight: 700; font-size: 14.5px; }
+.verdict.ok { color: var(--good); }
+.verdict.no { color: var(--bad); }
+.verdict b { font-weight: 800; }
+.ex { font-size: 14px; background: var(--bg); border-radius: 12px; padding: 9px 11px; text-align: left; }
+.ex::after { content: ""; display: block; clear: both; }
+.ex-pic { float: right; width: 54px; height: 54px; margin: 0 0 4px 10px; color: var(--ink); opacity: .82; }
+.ex-def b { font-family: var(--serif); font-size: 15.5px; }
+.ex-def i { font-style: normal; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 800; color: var(--muted); border: 1.5px solid var(--line); border-radius: 6px; padding: 0 5px; margin: 0 3px; white-space: nowrap; }
+.ex-row { margin-top: 4px; }
+.ex-row span { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 800; color: var(--muted); margin-right: 6px; }
+
+/* End */
+.endcard { background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 18px 14px; display: grid; gap: 12px; text-align: center; }
+.endcard h2 { font: 800 1.6rem/1.1 var(--serif); }
+.big { font: 800 3.4rem/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+.big small { display: block; font: 800 11px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.review { display: grid; gap: 8px; text-align: left; }
+@media (prefers-reduced-motion: reduce) { .go.drop, .hint, .panel.shake, .stat.pop b, .stat.pop .lives { animation: none; } .bar i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top" id="top">
+    <div class="brand"><b>Stack or Crack</b><span>White Nights words</span></div>
+    <button class="iconbtn" id="mute" aria-pressed="false" aria-label="Sound"></button>
+  </header>
+
+  <section id="home">
+    <div class="hero">
+      <div><h1>Build it word by word</h1><p>Know the word. Win a block. Stack it high.</p></div>
+      <div class="mini" aria-hidden="true">
+        <i style="width:112px;background:#D9D0DE"></i><i style="width:100px;background:#EAC76B"></i><i style="width:100px;background:#A8D5B5;transform:translateX(3px)"></i><i style="width:88px;background:#EDB0A6;transform:translateX(-3px)"></i><i style="width:88px;background:#9CC0E4"></i><i style="width:78px;background:#BDA9DB"></i>
+      </div>
+    </div>
+    <ol class="steps">
+      <li>Match the word. Sometimes you want the same meaning. Sometimes the opposite.</li>
+      <li>A right answer wins a block. It slides. Tap to drop it on the tower.</li>
+      <li>A wrong answer cracks the tower. Five cracks and it falls.</li>
+    </ol>
+    <p class="lab">Word lists</p>
+    <div class="chips" id="lists"></div>
+    <p class="note" id="poolNote"></p>
+    <div class="tiles">
+      <div class="tile"><b id="tBest">0</b><span>Best floors</span></div>
+      <div class="tile"><b id="tLearn">0</b><span>Words learned</span></div>
+      <div class="tile"><b id="tDay">0</b><span>Day streak</span></div>
+    </div>
+    <div class="goal" id="hGoal"></div>
+    <button class="go" id="start">Start building</button>
+    <p class="note">Land a block dead centre for a perfect. Three in a row and your block grows back. A word counts as learned after three right answers in a row.</p>
+    <details class="study" id="study"><summary id="studySum">Study the words first</summary><div id="studyBody"></div></details>
+  </section>
+
+  <section id="game" hidden>
+    <div class="hud">
+      <div class="stat" id="sFloors"><b id="hFloors">0</b><span>Floors</span></div>
+      <div class="stat" id="sScore"><b id="hScore">0</b><span>Score</span></div>
+      <div class="stat" id="sMult"><b><span id="hMult">x1</span><span class="pips" id="hPips"></span></b><span>Streak</span></div>
+      <div class="stat" id="sLives"><div class="lives" id="hLives" role="img"></div><span>Lives</span></div>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="cv" aria-label="Your tower"></canvas>
+      <div class="toast" id="toast" role="status"></div>
+      <div class="hint" id="hint" hidden>Tap to drop</div>
+    </div>
+    <div class="panel" id="panel">
+      <div class="qhead"><span class="kind same" id="qkind">Same as</span><span class="goldtag" id="qgold" hidden>Golden block. Double points.</span></div>
+      <div class="word" id="qword"></div>
+      <div class="opts" id="opts"></div>
+      <button class="go" id="act" hidden>Drop the block</button>
+      <div class="fb" id="fb" hidden><p class="verdict" id="verdict"></p><div id="explain"></div></div>
+    </div>
+    <div class="foot"><button class="textbtn" id="quit">End this run</button><button class="textbtn" id="mute2"></button></div>
+  </section>
+
+  <section id="end" hidden>
+    <div class="endcard">
+      <h2 id="eTitle">The tower fell</h2>
+      <div class="big"><span id="eBig">0</span><small id="eBigLab">floors</small></div>
+      <p class="note" id="eNote"></p>
+      <div class="tiles">
+        <div class="tile"><b id="eScore">0</b><span>Score</span></div>
+        <div class="tile"><b id="eRight">0</b><span>Right</span></div>
+        <div class="tile"><b id="eBest">0</b><span>Best floors</span></div>
+      </div>
+      <div class="goal" id="eGoal"></div>
+      <button class="go" id="again">Play again</button>
+      <button class="go alt" id="toHome">Change word lists</button>
+      <div class="review" id="eReview"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  /* ---------- The word deck: my White Nights vocabulary lists, with matches, opposites and safe wrong answers ---------- */
+  var WN = (function () {
+    var D = [], POOL = [], BYW = {};
+    /* tag: adj, adv, n (idea), nc (thing, person or place), v3, ved, ving. c is the meaning group of the word and its matches. o is the meaning group of its opposites. */
+    function W(t, tag, def, syn, ant, c, o, lists, d) { D.push({ t: t, tag: tag, def: def, syn: syn, ant: ant || [], c: c, o: o || "", lists: lists, d: d || null }); }
+
+    /* Nov 13 */
+    W("incurious", "adj", "not interested in learning or knowing things", ["uninterested", "indifferent", "unquestioning"], ["curious", "inquisitive", "nosy"], "uninterested", "curious", [13]);
+    W("self-flagellation", "n", "harsh criticism or punishment of yourself", ["self-punishment", "self-blame", "self-reproach"], ["self-praise", "self-congratulation"], "selfblame", "selfpraise", [13]);
+    W("self-exaltation", "n", "praising yourself far too highly", ["self-praise", "bragging", "self-glorification"], ["humility", "modesty"], "selfpraise", "humble", [13]);
+    W("chaste", "adj", "pure in thought and behaviour, often meaning no sex", ["pure", "virtuous", "innocent"], ["impure", "immoral", "indecent"], "pure", "impure", [13]);
+    W("irrevocably", "adv", "in a way that cannot be changed or undone", ["permanently", "irreversibly", "for good"], ["temporarily", "reversibly"], "final", "temporary", [13]);
+    W("anaemia", "nc", "a lack of healthy red blood cells that leaves you weak and pale", ["a lack of red blood cells", "a low red blood cell count"], [], "anaemia", "", [13], ["high blood pressure", "weak, brittle bones", "poor eyesight", "a high fever", "a racing heart"]);
+    W("bogatyr", "nc", "a hero warrior of old Russian legends", ["warrior hero", "legendary knight", "folk hero"], [], "hero", "", [13], ["village priest", "noble landowner", "wandering monk", "river boatman", "court jester"]);
+    W("commendable", "adj", "deserving praise", ["praiseworthy", "admirable", "worthy"], ["shameful", "disgraceful"], "praiseworthy", "shameful", [13]);
+    W("sundry", "adj", "of several different kinds", ["various", "assorted", "mixed"], ["identical", "uniform"], "various", "uniform", [13]);
+    W("capricious", "adj", "changing mood or mind without warning", ["fickle", "changeable", "unpredictable"], ["steady", "consistent", "dependable"], "fickle", "steady", [13]);
+    W("dachas", "nc", "Russian country houses, often used in summer", ["country cottages", "summer houses", "holiday homes"], [], "cottage", "", [13], ["fur coats", "horse carriages", "city squares", "church bells", "army barracks"]);
+    W("melancholy", "adj", "sad in a deep, thoughtful way", ["gloomy", "sorrowful", "downhearted"], ["cheerful", "joyful", "merry"], "sad", "happy", [13]);
+    W("embankment", "nc", "a raised bank or wall beside a river", ["river wall", "raised bank", "waterside wall"], [], "bank", "", [13], ["stone bridge", "narrow alley", "market square", "bell tower", "garden gate"]);
+    W("crestfallen", "adj", "sad and let down after a failure", ["dejected", "deflated", "disheartened"], ["elated", "triumphant"], "sad", "happy", [13]);
+    W("Fontanka", "nc", "a river that runs through St Petersburg", ["a river in St Petersburg", "a Petersburg waterway"], [], "river", "", [13], ["a street in Moscow", "a palace by the sea", "a Russian folk dance", "a village in Siberia", "a kind of fur hat"]);
+    W("gesticulating", "ving", "waving your hands and arms while you talk", ["gesturing", "waving", "signalling"], [], "gesture", "", [13]);
+    W("cordial", "adj", "warm and friendly", ["friendly", "warm", "welcoming"], ["hostile", "unfriendly", "cold"], "friendly", "hostile", [13]);
+    W("haughtily", "adv", "in a proud way that looks down on others", ["arrogantly", "proudly", "snootily"], ["humbly", "modestly"], "arrogant", "humble", [13]);
+    W("venerable", "adj", "given a great deal of respect, often for age or wisdom", ["respected", "revered", "honoured"], ["disreputable", "disgraced"], "respected", "shady", [13]);
+    W("turbid", "adj", "cloudy or muddy, not clear", ["murky", "cloudy", "muddy"], ["transparent", "crystal clear"], "murky", "transparent", [13]);
+    W("incontrovertible", "adj", "impossible to deny or argue against", ["undeniable", "indisputable", "beyond doubt"], ["doubtful", "questionable", "debatable"], "undeniable", "doubtful", [13, 11]);
+    W("pedantical", "adj", "too fussy about small details and rules", ["fussy", "nitpicking", "hair-splitting"], ["easygoing", "relaxed", "casual"], "fussy", "easygoing", [13]);
+    W("prosaic", "adj", "ordinary and dull, with no spark", ["dull", "ordinary", "humdrum"], ["exciting", "imaginative", "poetic"], "dull", "exciting", [13]);
+    W("fervently", "adv", "with strong, warm feeling", ["passionately", "eagerly", "earnestly"], ["coolly", "half-heartedly"], "passionate", "halfhearted", [13]);
+    W("countenance", "nc", "a person's face or the look on it", ["face", "facial expression", "look on a face"], [], "face", "", [13], ["voice", "posture", "handwriting", "reputation", "way of walking"]);
+    W("interlocutors", "nc", "the people you are having a conversation with", ["conversation partners", "the people you talk with"], [], "talkers", "", [13], ["onlookers", "messengers", "rivals", "landlords", "travelling salesmen"]);
+    W("physiognomy", "nc", "the features of a face, read as a sign of character", ["facial features", "face", "the look of a face"], [], "face", "", [13], ["body build", "tone of voice", "style of dress", "family history", "choice of words"]);
+    W("bristles", "v3", "reacts with sudden anger; as a noun, short stiff hairs", ["flares up", "takes offence", "gets prickly"], ["relaxes", "stays calm"], "flareup", "calmdown", [13], ["chuckles", "gives in", "nods off", "wanders off", "sings along", "tidies up"]);
+    W("enmity", "n", "deep ill will between enemies", ["hostility", "hatred", "ill will"], ["friendship", "goodwill"], "hostile", "friendly", [13]);
+
+    /* Nov 12 */
+    W("sardonic", "adj", "mocking in a bitter, scornful way", ["mocking", "sneering", "cynical"], ["sincere", "genuine"], "mocking", "sincere", [12]);
+    W("miserly", "adj", "hating to spend money", ["stingy", "tight-fisted", "penny-pinching"], ["generous", "open-handed"], "stingy", "generous", [12]);
+    W("insolent", "adj", "rude and showing no respect", ["rude", "cheeky", "disrespectful"], ["polite", "respectful", "courteous"], "rude", "polite", [12]);
+    W("axiom", "n", "a statement accepted as true without proof", ["self-evident truth", "accepted principle", "basic truth"], [], "truth", "", [12], ["wild guess", "broken promise", "secret code", "old rumour", "clever insult"]);
+    W("magnanimous", "adj", "generous and forgiving, above small grudges", ["generous", "big-hearted", "forgiving"], ["petty", "small-minded", "vindictive"], "generous", "petty", [12, 11]);
+    W("contemptuous", "adj", "showing you think someone is beneath you", ["scornful", "disdainful", "dismissive"], ["admiring", "appreciative"], "scornful", "admiring", [12]);
+    W("Crimea", "nc", "a peninsula on the Black Sea", ["a Black Sea peninsula", "land on the Black Sea"], [], "place", "", [12], ["a mountain range in Siberia", "a lake near Moscow", "a port on the Baltic Sea", "an island in the Arctic", "a desert in Central Asia"]);
+    W("magnanimity", "n", "generosity of spirit, above all in forgiving", ["generosity", "big-heartedness", "noble forgiveness"], ["pettiness", "meanness"], "generous", "petty", [12]);
+    W("plaintively", "adv", "in a sad, sorrowful way", ["sadly", "mournfully", "sorrowfully"], ["cheerfully", "happily", "merrily"], "sad", "happy", [12]);
+    W("meekly", "adv", "quietly and without arguing", ["humbly", "submissively", "obediently"], ["defiantly", "boldly", "assertively"], "humble", "defiant", [12]);
+    W("debauchery", "n", "wild indulgence in drink, sex and other pleasures", ["wild excess", "loose living", "depravity"], ["restraint", "self-control", "temperance"], "vice", "restraint", [12]);
+    W("guise", "n", "an outward look that hides the truth", ["disguise", "false appearance", "mask"], [], "disguise", "", [12]);
+    W("ingenuousness", "n", "innocent, trusting openness", ["innocence", "naivety", "artlessness"], ["cunning", "slyness", "deceit"], "innocent", "cunning", [12]);
+    W("censure", "n", "strong, formal criticism", ["criticism", "condemnation", "strong disapproval"], ["praise", "approval"], "criticism", "praise", [12]);
+    W("coquetry", "n", "flirting to get attention", ["flirting", "flirtation", "playful teasing"], [], "flirt", "", [12]);
+    W("indignation", "n", "anger at something unfair", ["outrage", "anger", "resentment"], [], "anger", "", [12]);
+    W("samovar", "nc", "a Russian metal urn that heats water for tea", ["tea urn", "water boiler for tea"], [], "urn", "", [12], ["fur hat", "horse sleigh", "wooden doll", "church candle", "felt boots"]);
+    W("scrupulous", "adj", "very careful to do things properly and honestly", ["careful", "thorough", "meticulous"], ["careless", "sloppy", "negligent"], "careful", "careless", [12]);
+    W("foundered", "ved", "sank, or failed completely", ["sank", "collapsed", "failed"], ["succeeded", "stayed afloat"], "sank", "succeeded", [12]);
+    W("pensiveness", "n", "a state of deep, quiet thought", ["deep thought", "reflection", "brooding"], [], "thoughtful", "", [12]);
+    W("doleful", "adj", "very sad and mournful", ["mournful", "sorrowful", "glum"], ["cheerful", "cheery"], "sad", "happy", [12]);
+    W("ailing", "adj", "ill and not getting better", ["sick", "unwell", "poorly"], ["healthy", "well", "fit"], "sick", "healthy", [12]);
+
+    /* Nov 11 */
+    W("trepidation", "n", "fear about what might happen", ["fear", "dread", "anxiety"], ["calm", "confidence", "composure"], "fear", "calm", [11]);
+    W("bleary-eyed", "adj", "with tired, dull, unfocused eyes", ["sleepy-eyed", "tired-eyed", "drowsy"], ["bright-eyed", "wide awake", "alert"], "sleepy", "alert", [11]);
+    W("hyperbolic", "adj", "wildly exaggerated", ["exaggerated", "overstated", "over the top"], ["understated", "toned down"], "exaggerated", "understated", [11]);
+    W("picturesque", "adj", "pretty, like a scene in a painting", ["scenic", "pretty as a picture", "charming to look at"], ["ugly", "drab", "unsightly"], "scenic", "ugly", [11]);
+    W("cerebral palsy", "nc", "a lifelong condition that affects movement, caused by a problem in the developing brain", ["a lifelong movement disorder", "a brain based movement condition"], [], "cp", "", [11], ["memory loss in old age", "a wasting of the muscles", "a fear of open spaces", "a clouding of the eye", "a curve in the spine"]);
+    W("rhapsodical", "adj", "wildly enthusiastic and full of feeling", ["ecstatic", "gushing", "rapturous"], ["unenthusiastic", "lukewarm"], "passionate", "halfhearted", [11]);
+    W("divisive", "adj", "causing people to disagree and split apart", ["polarising", "dividing", "contentious"], ["unifying", "uniting"], "dividing", "uniting", [11]);
+    W("conspicuous", "adj", "easy to see or notice", ["obvious", "noticeable", "easy to spot"], ["hidden", "unnoticeable", "easy to miss"], "obvious", "hidden", [11]);
+    W("admonished", "ved", "warned or told off firmly", ["scolded", "warned", "reprimanded"], ["praised", "complimented"], "scold", "praise", [11]);
+    W("clamouring", "ving", "shouting loudly, often to demand something", ["shouting", "yelling", "demanding loudly"], ["whispering", "murmuring"], "shout", "whisper", [11]);
+    W("dishabille", "nc", "the state of being only partly or carelessly dressed", ["a half-dressed state", "being partly dressed", "careless undress"], [], "undressed", "", [11], ["full formal dress", "a heavy winter cloak", "a wedding veil", "a soldier's uniform", "a pair of riding boots"]);
+    W("inexplicable", "adj", "impossible to explain", ["unexplainable", "baffling", "mysterious"], ["explainable", "understandable"], "baffling", "explainable", [11]);
+    W("perspicacious", "adj", "quick to notice and understand things", ["perceptive", "shrewd", "sharp-witted"], ["unobservant", "slow-witted"], "perceptive", "unobservant", [11]);
+    W("expounded", "ved", "explained in detail", ["explained", "set out", "spelled out"], [], "explain", "", [11]);
+    W("inveterate hypochondriac", "nc", "someone who has long worried, without cause, about being ill", ["a lifelong health worrier", "someone always sure they are ill"], [], "hypo", "", [11], ["a person who fakes illness", "a doctor in training", "a person who never rests", "a person who fears crowds", "a heavy drinker"]);
+    W("recapitulating", "ving", "going over the main points again", ["summarising", "recapping", "restating"], [], "recap", "", [11]);
+    W("inexorably", "adv", "in a way that cannot be stopped", ["unstoppably", "relentlessly", "inevitably"], [], "unstoppable", "", [11]);
+    W("stenographer", "nc", "a person who writes down speech in shorthand", ["shorthand writer", "shorthand typist"], [], "steno", "", [11], ["map maker", "court judge", "letter carrier", "book binder", "piano tuner"]);
+    W("stratagem", "n", "a clever plan to trick or outwit someone", ["trick", "scheme", "ploy"], [], "trick", "", [11]);
+    W("voluptuous", "adj", "full of rich pleasure for the senses", ["sensual", "pleasure-loving", "luxurious"], ["austere", "spartan"], "sensual", "austere", [11]);
+    W("disreputable", "adj", "not respectable; having a bad name", ["shady", "seedy", "dishonourable"], ["respectable", "reputable"], "shady", "respected", [11]);
+    W("impetuous", "adj", "acting fast without thinking", ["rash", "impulsive", "hasty"], ["cautious", "wary"], "rash", "cautious", [11]);
+    W("beseechingly", "adv", "in a pleading, begging way", ["pleadingly", "imploringly", "like someone begging"], ["commandingly", "bossily"], "pleading", "commanding", [11]);
+
+    /* Nov 10 */
+    W("procession", "nc", "a line of people or vehicles moving along in order", ["parade", "march", "moving line of people"], [], "parade", "", [10], ["noisy crowd", "secret meeting", "market stall", "long speech", "sudden storm"]);
+    W("emancipated", "ved", "set free from someone's control", ["freed", "liberated", "released"], ["enslaved", "confined"], "freed", "enslaved", [10]);
+    W("palpably", "adv", "so clearly that you can almost feel it", ["clearly", "noticeably", "plainly"], ["faintly", "vaguely"], "obvious", "hidden", [10]);
+    W("blancmange", "nc", "a soft, sweet milk pudding set in a mould", ["milk pudding", "set milk dessert"], [], "pudding", "", [10], ["meat pie", "cheese sauce", "fruit bread", "fish soup", "pickled cabbage"]);
+    W("sherry", "nc", "a strong wine from Spain", ["fortified wine", "strong Spanish wine"], [], "wine", "", [10], ["dark beer", "fruit brandy", "herbal tea", "sweet cider", "strong coffee"]);
+    W("chortled", "ved", "laughed in a gleeful, noisy way", ["chuckled", "giggled", "cackled"], ["sobbed", "wept"], "laugh", "weep", [10]);
+    W("malignant", "adj", "evil and meaning harm; of an illness, dangerous", ["evil", "harmful", "malicious"], ["benign", "harmless", "kindly"], "evil", "harmless", [10]);
+    W("deplorable", "adj", "shockingly bad and deserving blame", ["shameful", "disgraceful", "inexcusable"], ["admirable", "praiseworthy"], "shameful", "praiseworthy", [10]);
+    W("foisting", "ving", "forcing something unwanted on someone", ["forcing on", "imposing", "palming off"], [], "impose", "", [10]);
+
+    /* Small line pictures for the words that name a thing you can see. */
+    var PIC = {
+      "samovar": '<path d="M27 5h10M29 5v5h6V5M25 13h14M21 16h22M22 16c-2 9 0 18 6 25h8c6-7 8-16 6-25M22.5 23h19M22 19c-8-1-9 10-1 11M42 19c8-1 9 10 1 11M28 41l-3 6h14l-3-6M32 30v6h7v3M30 30h4M20 52h24M24 47v5M40 47v5"/>',
+      "dachas": '<path d="M9 31L32 12l23 19M14 27v25h36V27M27 52V39h10v13M18 33h6v7h-6zM40 33h6v7h-6zM43 21v-8h5v12M5 52h54"/><circle cx="32" cy="24" r="2.6"/>',
+      "embankment": '<path d="M5 26h54v20H5zM5 36h54M20 26v10M38 26v10M12 36v10M30 36v10M48 36v10M46 26V12M42 12h8l-1.5-6h-5zM5 52c4-3 8 3 12 0s8 3 12 0 8 3 12 0 8 3 12 0M5 59c4-3 8 3 12 0s8 3 12 0 8 3 12 0 8 3 12 0"/>',
+      "Fontanka": '<path d="M22 5c8 9-10 17-2 27s14 13 6 27M36 5c8 9-10 17-2 27s14 13 6 27M4 25l5-5 5 5v9H4zM46 41l5-5 5 5v9H46zM45 15l4-4 4 4v7h-8zM27 13h3M25 41h3M33 53h3"/>',
+      "bogatyr": '<path d="M21 34c0-13 5-20 11-28 6 8 11 15 11 28zM32 34v9M21 34c-1 8 0 13 3 18M43 34c1 8 0 13-3 18M11 13v47M11 4l-3 9h6z"/><circle cx="47" cy="51" r="9"/><circle cx="47" cy="51" r="2"/>',
+      "blancmange": '<path d="M9 49c0 7 46 7 46 0zM17 49c0-11 3-24 15-24s15 13 15 24M26 27c-3 6-4 14-4 22M32 25v24M38 27c3 6 4 14 4 22M28 25c0-5 8-5 8 0"/>',
+      "sherry": '<path d="M36 12h16c0 11-1 17-8 19-7-2-8-8-8-19zM37 20h14M44 31v18M37 52h14M10 56V30c0-4 4-5 4-10v-9h5v9c0 5 4 6 4 10v26zM10 40h13"/>',
+      "procession": '<circle cx="14" cy="20" r="3.2"/><circle cx="30" cy="20" r="3.2"/><circle cx="46" cy="20" r="3.2"/><path d="M14 24v13M14 37l-4 11M14 37l4 11M14 28l5 5M30 24v13M30 37l-4 11M30 37l4 11M30 28l5 5M46 24v13M46 37l-4 11M46 37l4 11M46 28l7 5V6h8v8h-8M5 53h54"/>',
+      "stenographer": '<path d="M12 9h30v47H12zM19 5v8M27 5v8M35 5v8M18 22c3-4 5 4 8 0s5-3 9 1M18 32c4 3 6-5 10-1 3 3 5 0 7-2M18 42c2-3 6-3 9 0M48 51l8-22 4 1.5-8 22-5 3z"/>',
+      "countenance": '<circle cx="32" cy="32" r="22"/><path d="M23 39c5 6 13 6 18 0M21 27c2-2 5-2 7 0M36 27c2-2 5-2 7 0"/>',
+      "physiognomy": '<path d="M38 7c-13-3-24 5-24 18 0 7 3 11 6 14v17h17v-7h5c3 0 4-2 4-5v-6l5-2-5-9c0-9-3-16-8-20zM53 12h7M56 24h4M56 40h4"/><path d="M36 24h.01" stroke-width="4.5"/>',
+      "Crimea": '<path d="M5 11h54M31 11v5M35 11v6M31 16L17 25l5 9 9 12 12-7 15-5-12-3-5-10-6-2zM6 43c3-2 5 2 8 0M8 55c3-2 5 2 8 0M42 54c3-2 5 2 8 0M52 46c3-2 5 2 8 0"/>',
+      "anaemia": '<path d="M32 7c8 12 16 21 16 31a16 16 0 0 1-32 0c0-10 8-19 16-31z"/><path d="M17.6 45a16 16 0 0 0 28.8 0z" fill="currentColor" fill-opacity=".3"/>',
+      "interlocutors": '<path d="M5 9h30v19H18l-7 7v-7H5zM59 31H31v19h15l7 7v-7h6z"/>',
+      "gesticulating": '<circle cx="32" cy="14" r="5"/><path d="M32 19v20M32 39l-8 17M32 39l8 17M32 26L19 14M32 26l13-8M13 8c-3 3-3 7 0 10M51 10c3 3 3 7 0 10"/>',
+      "inveterate hypochondriac": '<path d="M28 9a4 4 0 0 1 8 0v27a9 9 0 1 1-8 0zM32 42V22M41 14h5M41 22h5M41 30h5"/><circle cx="32" cy="44" r="4" fill="currentColor"/>',
+      "bleary-eyed": '<path d="M7 34c10-12 40-12 50 0-10 10-40 10-50 0zM9 30c12-6 34-6 46 0M26 31a6.5 6.5 0 0 0 12 0M21 47c7 3 15 3 22 0"/>',
+      "turbid": '<path d="M19 11h26l-3 44H22zM20.5 22h23"/><path d="M28 30h.01M36 35h.01M30 43h.01M37 47h.01M27 49h.01M33 28h.01M33 38h.01" stroke-width="3.4"/>',
+      "emancipated": '<rect x="5" y="25" width="21" height="14" rx="7"/><rect x="38" y="25" width="21" height="14" rx="7"/><path d="M32 15v7M27 17l2 6M37 17l-2 6M32 49v-7M27 47l2-6M37 47l-2-6"/>',
+      "picturesque": '<path d="M7 11h50v42H7zM7 45l15-17 9 10 7-7 19 17"/><circle cx="45" cy="22" r="4"/>',
+      "foundered": '<path d="M13 41l31-13 6 10-28 12zM27 35l-6-15M36 31l-5-13M21 20l10-2M5 51c4-3 8 3 12 0s8 3 12 0 8 3 12 0 8 3 12 0M5 59c4-3 8 3 12 0s8 3 12 0 8 3 12 0 8 3 12 0"/>',
+      "clamouring": '<path d="M10 27v10h8l16 11V16L18 27zM42 26c3 3 3 9 0 12M48 20c6 6 6 18 0 24M54 14c9 9 9 27 0 36"/>',
+      "chortled": '<circle cx="32" cy="32" r="22"/><path d="M20 26l7 3-7 3M44 26l-7 3 7 3M21 38c2 11 20 11 22 0z"/>'
+    };
+
+    /* Meaning groups that sit close together share a family. A wrong option never comes from a family that touches the word or its opposites. */
+    var FAM = {
+      sad: ["LOW", "DULL"], weep: ["LOW"], happy: ["UP"], passionate: ["PASSION", "UP", "HYPE", "EXCITE"], halfhearted: ["COOL", "DULL"],
+      uninterested: ["COOL", "DULL"], unobservant: ["COOL", "DULL", "CARELESS"], curious: ["KEEN"], perceptive: ["KEEN"], alert: ["KEEN"], sleepy: ["SLEEPY", "DULL"],
+      selfblame: ["CRIT", "SELF", "HUMBLE"], criticism: ["CRIT"], scold: ["CRIT"], selfpraise: ["PRAISE", "SELF"], praise: ["PRAISE"],
+      praiseworthy: ["PRAISE", "VIRTUE", "GOOD"], admiring: ["PRAISE", "GOOD"], respected: ["PRAISE", "VIRTUE", "GOOD"],
+      humble: ["HUMBLE", "VIRTUE"], understated: ["UNDER", "DULL", "HIDDEN"], arrogant: ["PROUD"], defiant: ["PROUD"], commanding: ["PROUD"],
+      pure: ["VIRTUE", "CLEAR", "GOOD"], restraint: ["VIRTUE", "CALM"], austere: ["VIRTUE", "DULL", "MEAN"], innocent: ["VIRTUE", "VICE"],
+      impure: ["VICE", "DISGRACE", "MURKY", "BAD"], vice: ["VICE", "DISGRACE"], sensual: ["VICE", "LAVISH", "PASSION"], flirt: ["FLIRT", "VICE"],
+      shameful: ["DISGRACE", "BAD"], shady: ["DISGRACE", "BAD", "DOUBT", "DULL"],
+      "final": ["FIXED"], unstoppable: ["FIXED"], steady: ["FIXED", "UNIFORM", "CAREFUL"], temporary: ["CHANGE"], fickle: ["CHANGE"],
+      various: ["VARIOUS"], uniform: ["UNIFORM"], dividing: ["DIVIDE", "DOUBT"], uniting: ["UNITE", "UNIFORM"],
+      murky: ["MURKY", "DOUBT", "DULL"], transparent: ["CLEAR"], obvious: ["CLEAR"], undeniable: ["CLEAR"], explainable: ["CLEAR"], truth: ["CLEAR"],
+      hidden: ["HIDDEN", "DULL"], disguise: ["HIDDEN", "SLY"], doubtful: ["DOUBT"], baffling: ["DOUBT", "HIDDEN"], cunning: ["SLY"], trick: ["SLY"],
+      fussy: ["PRECISE"], careful: ["PRECISE", "CAREFUL", "MEAN", "GOOD"], cautious: ["CAREFUL", "DOUBT"], easygoing: ["RELAX", "CALM", "WARM"], calm: ["CALM"], calmdown: ["CALM"],
+      careless: ["CARELESS", "RELAX", "BAD"], rash: ["CARELESS", "CHANGE"],
+      dull: ["DULL"], ugly: ["UGLY", "DULL"], exciting: ["EXCITE", "PRETTY"], exaggerated: ["HYPE"], scenic: ["PRETTY"],
+      friendly: ["WARM", "UP", "GOOD", "PRAISE"], generous: ["WARM", "LAVISH", "GOOD"], polite: ["WARM", "PRAISE", "GOOD"], sincere: ["WARM", "GOOD"], harmless: ["WARM", "GOOD", "HEALTH"],
+      hostile: ["NASTY", "BAD", "COOL", "CRIT"], mocking: ["NASTY", "BAD"], scornful: ["NASTY", "BAD"], evil: ["NASTY", "DISGRACE", "BAD", "HEALTH"], rude: ["NASTY", "VICE", "DISGRACE", "BAD"],
+      anger: ["NASTY", "CRIT"], flareup: ["NASTY"], stingy: ["MEAN", "BAD"], petty: ["MEAN", "NASTY", "PRECISE", "BAD"], pleading: ["PLEAD", "LOW", "HUMBLE", "PASSION"],
+      sick: ["HEALTH"], healthy: ["HEALTH"], explain: ["EXPLAIN"], recap: ["EXPLAIN"], bank: ["WATER"], river: ["WATER"]
+    };
+    function fams(cl) { return cl ? FAM[cl] || [cl] : []; }
+    function touch(a, b) { for (var i = 0; i < a.length; i++) if (b.indexOf(a[i]) >= 0) return true; return false; }
+    function ban(e) { return fams(e.c).concat(fams(e.o)); }
+    var HOME = {};
+    D.forEach(function (e) {
+      e.syn.forEach(function (w) { POOL.push({ w: w, tag: e.tag, cl: e.c }); BYW[w] = e.c; if (!HOME[w]) HOME[w] = { e: e, role: "syn" }; });
+      e.ant.forEach(function (w) { POOL.push({ w: w, tag: e.tag, cl: e.o }); BYW[w] = e.o; });
+    });
+    D.forEach(function (e) { e.ant.forEach(function (w) { if (!HOME[w]) HOME[w] = { e: e, role: "ant" }; }); });
+    function shuffle(a, rnd) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    function near(tag) { return tag === "n" || tag === "nc" ? ["n", "nc"] : tag === "v3" || tag === "ved" || tag === "ving" ? ["ved", "ving", "v3"] : [tag]; }
+    /* n wrong options for a word: its own hand made ones first, then words of the same kind from far away meanings. */
+    function decoys(e, n, rnd, taken) {
+      var out = [], seen = {}, bad = ban(e), i;
+      (taken || []).concat([e.t]).forEach(function (w) { seen[w.toLowerCase()] = 1; });
+      function take(list) { for (i = 0; i < list.length && out.length < n; i++) { var w = list[i], k = w.toLowerCase(); if (!seen[k]) { seen[k] = 1; out.push(w); } } }
+      if (e.d) take(shuffle(e.d.slice(), rnd));
+      var ok = POOL.filter(function (p) { return !touch(fams(p.cl), bad); }), usedCl = {};
+      function fresh(list) { return shuffle(list, rnd).filter(function (p) { if (usedCl[p.cl]) return false; usedCl[p.cl] = 1; return true; }).map(function (p) { return p.w; }); }
+      function words(list) { return shuffle(list, rnd).map(function (p) { return p.w; }); }
+      var same = ok.filter(function (p) { return p.tag === e.tag; }), close = ok.filter(function (p) { return p.tag !== e.tag && near(e.tag).indexOf(p.tag) >= 0; });
+      take(fresh(same.slice())); take(words(same.slice())); take(fresh(close.slice())); take(words(close.slice())); take(words(ok.slice()));
+      return out;
+    }
+    function pick(a, rnd) { return a[Math.floor(rnd() * a.length)]; }
+    function kinds(e) { return e.ant.length ? ["same", "opp", "rev"] : ["same", "rev"]; }
+    /* One question. same: pick the match. opp: pick the opposite. rev: see a plain word, pick the hard word. */
+    function question(e, kind, rnd) {
+      rnd = rnd || Math.random;
+      var answer, opts, prompt = e.t, trap;
+      if (kind === "opp" && !e.ant.length) kind = "same";
+      if (kind === "rev") {
+        prompt = e.def; answer = e.t;
+        var bad = ban(e), others = D.filter(function (x) { return x !== e && !touch(fams(x.c), bad) && !touch(fams(x.o), fams(e.c)); });
+        var same = shuffle(others.filter(function (x) { return x.tag === e.tag; }), rnd), rest = shuffle(others.filter(function (x) { return x.tag !== e.tag && near(e.tag).indexOf(x.tag) >= 0; }), rnd), any = shuffle(others.slice(), rnd), seen = {};
+        opts = [];
+        same.concat(rest, any).forEach(function (x) { if (opts.length < 3 && !seen[x.t]) { seen[x.t] = 1; opts.push(x.t); } });
+      } else if (kind === "opp") {
+        answer = pick(e.ant, rnd); trap = pick(e.syn, rnd);
+        opts = [trap].concat(decoys(e, 2, rnd, [answer, trap]));
+      } else {
+        answer = pick(e.syn, rnd); trap = e.ant.length && rnd() < .75 ? pick(e.ant, rnd) : null;
+        opts = (trap ? [trap] : []).concat(decoys(e, trap ? 2 : 3, rnd, trap ? [answer, trap] : [answer]));
+      }
+      opts = shuffle(opts.concat([answer]), rnd);
+      return { e: e, kind: kind, prompt: prompt, answer: answer, options: opts, correct: opts.indexOf(answer) };
+    }
+    /* A reel strip for the slot game. role "same" holds matches, role "opp" holds opposites. good is the list of right words. keep names words that must not appear. */
+    function strip(e, role, size, rnd, good, keep) {
+      rnd = rnd || Math.random; keep = keep || [];
+      var from = (role === "same" ? e.ant : e.syn).filter(function (w) { return keep.indexOf(w) < 0 && good.indexOf(w) < 0; });
+      var words = good.slice().concat(from.length ? [pick(from, rnd)] : []);
+      words = words.concat(decoys(e, size - words.length, rnd, words.concat(keep, e.syn, e.ant)));
+      return shuffle(words, rnd);
+    }
+    var POS = { adj: "adjective", adv: "adverb", n: "noun", nc: "noun", v3: "verb", ved: "verb", ving: "verb" };
+
+    /* ---------- Learning record: which words come next, and what counts as learned ---------- */
+    function mark(stats, e, ok) { var s = stats[e.t] || (stats[e.t] = { r: 0, w: 0, k: 0, m: 0 }); if (ok) { s.r++; s.k++; s.m = 0; } else { s.w++; s.k = 0; s.m = 1; } return s; }
+    function isLearned(s) { return !!s && s.k >= 3; }
+    function learned(stats, pool) { return pool.filter(function (e) { return isLearned(stats[e.t]); }).length; }
+    /* New words and missed words come up most. Learned words still return now and then. */
+    function next(pool, stats, recent, rnd) {
+      rnd = rnd || Math.random;
+      var skip = recent.slice(-Math.min(6, Math.max(0, pool.length - 1))), c = pool.filter(function (e) { return skip.indexOf(e.t) < 0; }), tot = 0;
+      if (!c.length) c = pool.slice();
+      var ws = c.map(function (e) { var s = stats[e.t], w = !s ? 3 : s.m ? 4 : s.k >= 3 ? .5 : 1.5; tot += w; return w; }), r = rnd() * tot;
+      for (var i = 0; i < c.length; i++) { r -= ws[i]; if (r <= 0) return c[i]; }
+      return c[c.length - 1];
+    }
+    /* Mostly same or opposite. The definition question is the smaller share. last is the kind this word had the time before. */
+    function kindFor(e, rnd, last) {
+      rnd = rnd || Math.random; var r = rnd(), k;
+      if (!e.ant.length) return last === "rev" ? "same" : r < .7 ? "same" : "rev";
+      k = r < .41 ? "same" : r < .82 ? "opp" : "rev";
+      if (k === last) k = k === "same" ? "opp" : k === "opp" ? "same" : rnd() < .5 ? "same" : "opp";
+      return k;
+    }
+    function poolFor(lists) { return D.filter(function (e) { return e.lists.some(function (l) { return lists.indexOf(l) >= 0; }); }); }
+
+    /* ---------- What to say after an answer ---------- */
+    function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    function b(s) { return "<b>" + esc(s) + "</b>"; }
+    function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+    /* Why a wrong word is wrong: it is the opposite, or it belongs to another word. */
+    function why(e, w) {
+      if (e.ant.indexOf(w) >= 0) return b(w) + " is the opposite.";
+      if (e.syn.indexOf(w) >= 0) return b(w) + " means the same.";
+      var h = HOME[w];
+      if (h && h.e !== e) return b(w) + (h.role === "syn" ? " goes with " : " is the opposite of ") + b(h.e.t) + ".";
+      return "";
+    }
+    function verdict(q, i) {
+      var e = q.e, ok = i === q.correct, p = q.options[i], t;
+      if (q.kind === "rev") {
+        if (ok) t = "Right. " + b(e.t) + " is the word.";
+        else { var x = D.filter(function (d) { return d.t === p; })[0]; t = "Not quite. " + (x ? b(x.t) + " means " + b(x.syn[0]) + ". " : "") + "The word here is " + b(e.t) + "."; }
+      } else if (q.kind === "opp") {
+        t = ok ? "Right. " + b(q.answer) + " is the opposite of " + b(e.t) + "." : "Not quite. " + (why(e, p) ? why(e, p) + " " : "") + "The opposite is " + b(q.answer) + ".";
+      } else {
+        t = ok ? "Right. " + b(q.answer) + " means the same as " + b(e.t) + "." : "Not quite. " + (why(e, p) ? why(e, p) + " " : "") + "The match is " + b(q.answer) + ".";
+      }
+      return { ok: ok, html: t };
+    }
+    function label(q) { return q.kind === "opp" ? "Opposite of" : q.kind === "rev" ? "Which word means" : q.e.tag === "nc" ? "Meaning of" : "Same as"; }
+    var SVG = '<svg class="ex-pic" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    function picture(e) { return PIC[e.t] ? SVG + PIC[e.t] + "</svg>" : ""; }
+    /* The meaning card shown after every answer. */
+    function explain(e) {
+      return '<div class="ex">' + picture(e) + '<p class="ex-def">' + b(e.t) + ' <i>' + POS[e.tag] + '</i> ' + esc(cap(e.def)) + '.</p>' +
+        '<p class="ex-row"><span>Same as</span> ' + esc(e.syn.join(", ")) + '</p>' +
+        (e.ant.length ? '<p class="ex-row"><span>Opposite</span> ' + esc(e.ant.join(", ")) + '</p>' : "") + '</div>';
+    }
+    return { deck: D, lists: [[13, "Nov 13"], [12, "Nov 12"], [11, "Nov 11"], [10, "Nov 10"]], kinds: kinds, question: question, strip: strip, pos: function (e) { return POS[e.tag]; }, pool: POOL, fams: fams, touch: touch, ban: ban, byWord: BYW,
+      home: HOME, mark: mark, isLearned: isLearned, learned: learned, next: next, kindFor: kindFor, poolFor: poolFor, verdict: verdict, label: label, explain: explain, picture: picture, why: why, esc: esc, pics: PIC, shuffle: shuffle };
+  })();
+
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = "wn-stack-v1", GOAL = 15, LIVES = 5, ALL = [13, 12, 11, 10];
+  var REDUCE = false; try { REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+
+  /* ---------- Saved progress. It lives on this device only. ---------- */
+  var P = (function () { try { var v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } })();
+  function num(v) { return typeof v === "number" && isFinite(v) && v > 0 ? Math.floor(v) : 0; }
+  P.words = P.words && typeof P.words === "object" ? P.words : {};
+  P.best = num(P.best); P.bestScore = num(P.bestScore); P.streak = num(P.streak); P.dayRight = num(P.dayRight); P.runs = num(P.runs); P.mute = !!P.mute;
+  P.lists = Array.isArray(P.lists) ? ALL.filter(function (l) { return P.lists.indexOf(l) >= 0; }) : [];
+  if (!P.lists.length) P.lists = ALL.slice();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} }
+  function day(off) { var d = new Date(Date.now() + (off || 0) * 864e5); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function rollDay() { var t = day(0); if (P.day !== t) { P.day = t; P.dayRight = 0; } if (P.lastGoal !== t && P.lastGoal !== day(-1)) P.streak = 0; }
+
+  /* ---------- Sound ---------- */
+  var AC = null, NB = null;
+  function ac() { if (P.mute) return null; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) { AC = null; } return AC; }
+  function tone(f, d, o) {
+    var a = ac(); if (!a) return; o = o || {};
+    try { var t = a.currentTime + (o.at || 0), os = a.createOscillator(), g = a.createGain(); os.type = o.type || "sine"; os.frequency.setValueAtTime(f, t); if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || .1, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d); os.connect(g); g.connect(a.destination); os.start(t); os.stop(t + d + .03); } catch (e) {}
+  }
+  function noise(d, o) {
+    var a = ac(); if (!a) return; o = o || {};
+    try {
+      if (!NB) { NB = a.createBuffer(1, a.sampleRate, a.sampleRate); var ch = NB.getChannelData(0); for (var i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+      var t = a.currentTime + (o.at || 0), s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = NB; f.type = "lowpass"; f.frequency.setValueAtTime(o.f || 900, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + d); g.gain.setValueAtTime(o.vol || .12, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(g); g.connect(a.destination); s.start(t); s.stop(t + d + .03);
+    } catch (e) {}
+  }
+  var SFX = {
+    right: function () { tone(660, .09, { type: "triangle" }); tone(990, .14, { type: "triangle", at: .08 }); },
+    wrong: function () { tone(180, .28, { type: "sawtooth", to: 90, vol: .08 }); noise(.24, { f: 2600, to: 300, vol: .16 }); },
+    land: function () { tone(130, .12, { to: 60, vol: .16 }); noise(.07, { f: 500, vol: .08 }); },
+    perfect: function (n) { var f = 660 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, n - 1)] / 12); tone(f, .22, { type: "triangle", vol: .12 }); tone(f * 2, .3, { at: .05, vol: .05 }); },
+    miss: function () { tone(300, .3, { to: 70, vol: .08 }); noise(.3, { f: 1200, to: 200, vol: .07, at: .25 }); },
+    mile: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, .16, { type: "triangle", at: i * .08 }); }); },
+    fall: function () { noise(1.1, { f: 700, to: 80, vol: .22 }); tone(110, .9, { to: 40, vol: .12 }); },
+    tap: function () { tone(520, .04, { vol: .05 }); },
+    gold: function () { [880, 1175, 1568].forEach(function (f, i) { tone(f, .12, { type: "triangle", at: i * .06, vol: .07 }); }); }
+  };
+  function buzz(p) { try { if (!P.mute && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function drawMute() {
+    var b = $("mute"); b.setAttribute("aria-pressed", String(!P.mute)); b.setAttribute("aria-label", P.mute ? "Sound is off" : "Sound is on");
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>' + (P.mute ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/>' : '<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/>') + '</svg>';
+    $("mute2").textContent = P.mute ? "Sound is off" : "Sound is on";
+  }
+
+  /* ---------- Screens ---------- */
+  function show(n) { ["home", "game", "end"].forEach(function (s) { $(s).hidden = s !== n; }); $("top").hidden = n === "game"; if (n === "game") startLoop(); else stopLoop(); try { window.scrollTo(0, 0); } catch (e) {} }
+  function pool() { return WN.poolFor(P.lists); }
+  function drawGoal(id) {
+    var n = Math.min(P.dayRight, GOAL), done = P.dayRight >= GOAL;
+    $(id).innerHTML = '<div class="row"><span>' + (done ? "Daily goal done" : "Daily goal") + '</span><span>' + n + " of " + GOAL + ' right today</span></div><div class="bar"><i style="width:' + Math.round(n / GOAL * 100) + '%"></i></div>';
+  }
+  function chip(id, name, n, on) { return '<button class="chip" data-l="' + id + '" aria-pressed="' + on + '">' + name + '<small>' + n + '</small></button>'; }
+  function drawHome() {
+    rollDay();
+    var full = P.lists.length === ALL.length, h = chip("all", "All words", WN.deck.length, full);
+    WN.lists.forEach(function (l) { h += chip(l[0], l[1], WN.poolFor([l[0]]).length, !full && P.lists.indexOf(l[0]) >= 0); });
+    $("lists").innerHTML = h;
+    var n = pool().length; $("poolNote").textContent = n + " words in play." + (full ? "" : " Tap more dates to mix lists.");
+    $("tBest").textContent = P.best; $("tLearn").textContent = WN.learned(P.words, WN.deck) + "/" + WN.deck.length; $("tDay").textContent = P.streak;
+    drawGoal("hGoal");
+  }
+  $("lists").addEventListener("click", function (ev) {
+    var b = ev.target.closest(".chip"); if (!b) return;
+    var l = b.dataset.l, full = P.lists.length === ALL.length;
+    if (l === "all") P.lists = ALL.slice();
+    else { l = +l; if (full) P.lists = [l]; else if (P.lists.indexOf(l) >= 0) P.lists = P.lists.filter(function (x) { return x !== l; }); else P.lists = ALL.filter(function (x) { return x === l || P.lists.indexOf(x) >= 0; }); if (!P.lists.length) P.lists = ALL.slice(); }
+    save(); drawHome();
+  });
+  $("study").addEventListener("toggle", function () {
+    var body = $("studyBody"); if (!$("study").open || body.firstChild) return;
+    body.innerHTML = WN.lists.map(function (l) { return "<h3>" + l[1] + "</h3>" + WN.deck.filter(function (e) { return e.lists[0] === l[0]; }).map(WN.explain).join(""); }).join("");
+  });
+
+  /* ---------- One run ---------- */
+  var BH = 26, W0 = 190, GP = 58, GAP = 46, AMP = 116, MINW = 24;
+  var PAL = [["#EAC76B", "#C9A244"], ["#A8D5B5", "#7FB592"], ["#EDB0A6", "#CF8A7F"], ["#9CC0E4", "#7399C4"], ["#F1E3BF", "#D2C095"], ["#DC9170", "#B96C4D"], ["#BDA9DB", "#9A84BF"]];
+  var GOLDC = ["#F2CE5E", "#C4952A"], BASEC = ["#D9D0DE", "#B3A7C2"];
+  var G = null, tq = [], tBusy = 0;
+  function mult() { return Math.min(5, 1 + Math.floor(G.k / 3)); }
+  function toast(t, cls) { tq.push([t, cls || ""]); if (tq.length > 3) tq.shift(); if (!tBusy) pump(); }
+  function pump() { var el = $("toast"), n = tq.shift(); if (!n) { tBusy = 0; return; } tBusy = 1; el.textContent = n[0]; el.className = "toast " + n[1]; void el.offsetWidth; el.classList.add("on"); setTimeout(pump, tq.length ? 720 : 1250); }
+  function hud(pop) {
+    $("hFloors").textContent = G.floors; $("hScore").textContent = G.score; $("hMult").textContent = "x" + mult();
+    var i, h = ""; for (i = 0; i < LIVES; i++) h += '<i class="' + (i < G.lives ? "" : "gone") + '"></i>';
+    $("hLives").innerHTML = h; $("hLives").setAttribute("aria-label", G.lives + " of " + LIVES + " lives left");
+    h = ""; if (mult() < 5) for (i = 0; i < 3; i++) h += '<i class="' + (i < G.k % 3 ? "on" : "") + '"></i>'; $("hPips").innerHTML = h;
+    if (pop) { var el = $(pop); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+  }
+  function start() {
+    rollDay(); ac(); tq = [];
+    G = { T: [{ x: 0, w: W0 + 14, base: 1, c: 0, lit: 45 }], floors: 0, score: 0, lives: LIVES, k: 0, chain: 0, state: "ask", q: null, gold: false, lastGold: -9, sl: null, cracks: [], debris: [], parts: [], floats: [], cam: 0, shake: 0, missed: [], right: 0, asked: 0, done: 0, perfects: 0, recent: [], time: 0, newBest: false, fallen: -1, pool: pool(), side: 1, aimAt: 0 };
+    show("game"); hud(); nextQ();
+  }
+  function nextQ() {
+    var e = WN.next(G.pool, P.words, G.recent), st = P.words[e.t], kind = WN.kindFor(e, Math.random, st && st.lk);
+    G.q = WN.question(e, kind); G.recent.push(e.t); G.asked++;
+    G.gold = G.asked > 3 && G.asked - G.lastGold > 4 && Math.random() < .16;
+    if (G.gold) { G.lastGold = G.asked; SFX.gold(); }
+    G.state = "ask"; drawQ();
+  }
+  function drawQ() {
+    var q = G.q, w = $("qword"), k = $("qkind"), act = $("act");
+    $("panel").classList.toggle("gold", G.gold); $("qgold").hidden = !G.gold;
+    k.textContent = WN.label(q); k.className = "kind " + q.kind;
+    w.textContent = q.kind === "rev" ? q.prompt.charAt(0).toUpperCase() + q.prompt.slice(1) : q.prompt;
+    w.className = "word" + (q.kind === "rev" ? " def" : q.prompt.length > 14 ? " long" : "");
+    $("opts").innerHTML = q.options.map(function (o, i) { return '<button class="opt' + (q.kind === "rev" ? " t" : "") + '" data-i="' + i + '">' + WN.esc(o) + '</button>'; }).join("");
+    $("opts").hidden = false; $("fb").hidden = true; act.hidden = true; act.disabled = false; $("stage").classList.remove("aim"); $("hint").hidden = true;
+  }
+  function goalCheck() { if (P.dayRight >= GOAL && P.lastGoal !== day(0)) { P.streak = (P.lastGoal === day(-1) ? P.streak : 0) + 1; P.lastGoal = day(0); toast("Daily goal done. Day streak " + P.streak + ".", "gold"); } }
+  function answer(i) {
+    if (!G || G.state !== "ask") return;
+    var q = G.q, e = q.e, v = WN.verdict(q, i), btns = $("opts").children, act = $("act"), j, s;
+    s = WN.mark(P.words, e, v.ok); s.lk = q.kind; G.done++;
+    for (j = 0; j < btns.length; j++) { btns[j].disabled = true; if (v.ok) btns[j].hidden = true; else if (j === q.correct) btns[j].classList.add("good"); else if (j === i) btns[j].classList.add("bad"); else btns[j].hidden = true; }
+    $("opts").hidden = v.ok;
+    $("verdict").innerHTML = v.html; $("verdict").className = "verdict " + (v.ok ? "ok" : "no"); $("explain").innerHTML = WN.explain(e); $("fb").hidden = false;
+    if (v.ok) {
+      G.right++; G.k++; P.dayRight++; goalCheck();
+      G.score += 50 * mult() * (G.gold ? 2 : 1);
+      SFX.right(); spawn(); G.state = "aim"; G.aimAt = performance.now();
+      act.textContent = "Drop the block"; act.className = "go drop"; act.hidden = false; $("stage").classList.add("aim"); $("hint").hidden = P.runs > 1 || G.floors > 2;
+      hud("sMult");
+    } else {
+      G.k = 0; G.lives--; if (G.missed.indexOf(e) < 0) G.missed.push(e);
+      SFX.wrong(); buzz([40, 40, 80]); addCrack(); G.shake = 1;
+      var p = $("panel"); p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake");
+      if (G.lives <= 0) { G.state = "over"; act.hidden = true; collapse(); }
+      else { G.state = "wrong"; act.textContent = "Next word"; act.className = "go"; act.hidden = false; toast(G.lives === 1 ? "Crack. Last life." : "Crack. " + G.lives + " lives left.", "bad"); }
+      hud("sLives");
+    }
+    save();
+  }
+  function spawn() {
+    var top = G.T[G.T.length - 1];
+    G.side = -G.side;
+    G.sl = { x: G.side * AMP, dir: -G.side, w: Math.min(top.w, W0), y: G.T.length * BH + GAP, vy: 0, fall: false, e: G.q.e, gold: G.gold, c: (top.c + 1 + Math.floor(Math.random() * 3)) % PAL.length, lit: Math.floor(Math.random() * 64) };
+  }
+  function drop() {
+    if (!G || G.state !== "aim" || performance.now() - G.aimAt < 260) return;
+    G.state = "fall"; G.sl.fall = true; $("act").disabled = true; $("stage").classList.remove("aim"); $("hint").hidden = true; SFX.tap();
+  }
+  function heal() { G.lives = Math.min(LIVES, G.lives + 1); G.cracks.shift(); hud("sLives"); }
+  function land() {
+    var sl = G.sl, top = G.T[G.T.length - 1], d = sl.x - top.x, ad = Math.abs(d), tol = Math.max(6, sl.w * .05), sg = d > 0 ? 1 : -1;
+    var L = Math.max(top.x - top.w / 2, sl.x - sl.w / 2), R = Math.min(top.x + top.w / 2, sl.x + sl.w / 2), ov = R - L, nb = null, yTop = G.T.length * BH, m = mult() * (sl.gold ? 2 : 1), pts = 0, run = G, perfect = ad <= tol;
+    G.sl = null;
+    if (perfect) {
+      G.chain++; G.perfects++; nb = { x: top.x, w: sl.w };
+      if (G.chain >= 3 && nb.w < W0) { nb.w = Math.min(W0, nb.w + 14); toast("Perfect x" + G.chain + ". Block grows.", "gold"); } else toast(G.chain > 1 ? "Perfect x" + G.chain : "Perfect", "gold");
+      pts = 100 * m + 100 * Math.min(G.chain, 5); SFX.perfect(G.chain); buzz(18); burst(nb.x, yTop + BH, nb.w, "#FFE08A", 14);
+    } else if (ov >= MINW) {
+      G.chain = 0; nb = { x: (L + R) / 2, w: ov };
+      if (sl.w - ov > 1) G.debris.push({ x: sg > 0 ? (R + sl.x + sl.w / 2) / 2 : (L + sl.x - sl.w / 2) / 2, y: yTop, w: sl.w - ov, c: sl.gold ? GOLDC : PAL[sl.c], vx: sg * 36, vy: 0, rot: 0, vr: sg * 2.4, wait: 0 });
+      pts = 100 * m; SFX.land(); buzz(10); if (ov < sl.w * .5) toast("Close call");
+    } else {
+      G.chain = 0; G.debris.push({ x: sl.x, y: sl.y, w: sl.w, c: sl.gold ? GOLDC : PAL[sl.c], vx: sg * 70, vy: sl.vy * .35, rot: 0, vr: sg * 3.2, wait: 0 });
+      SFX.miss(); toast("Missed the tower. No floor.", "bad");
+    }
+    if (nb) {
+      nb.word = sl.e.t; nb.gold = sl.gold; nb.c = sl.c; nb.lit = perfect ? 63 : sl.lit; nb.pop = 1;
+      G.T.push(nb); G.floors++; burst(nb.x, yTop, nb.w, "rgba(255,255,255,.85)", 8);
+      if (G.floors % 10 === 0) {
+        nb.mile = G.floors; nb.w = W0; nb.x = Math.max(-46, Math.min(46, nb.x)); SFX.mile(); buzz([20, 30, 20]);
+        if (G.lives < LIVES) { heal(); toast("Floor " + G.floors + ". Crack repaired.", "gold"); } else { pts += 300; toast("Floor " + G.floors + ". Bonus 300.", "gold"); }
+      }
+      if (sl.gold && perfect && G.lives < LIVES) { heal(); toast("Golden perfect. Crack repaired.", "gold"); }
+      if (P.best > 0 && G.floors > P.best && !G.newBest) { G.newBest = true; toast("New best height", "gold"); SFX.mile(); }
+    }
+    if (pts) { G.score += pts; G.floats.push({ x: nb.x, y: yTop + BH * 1.7, t: "+" + pts, life: 1 }); }
+    hud(nb ? "sFloors" : "");
+    setTimeout(function () { if (G === run && G.state === "fall") nextQ(); }, nb ? 520 : 900);
+  }
+  function addCrack() {
+    var top = G.T[G.T.length - 1], yTop = G.T.length * BH, depth = Math.min(G.T.length, 2 + (LIVES - G.lives)) * BH, r = Math.random;
+    var x = top.x + (r() - .5) * top.w * .6, y = yTop, pts = [[x, y]], br = [];
+    while (y > yTop - depth) {
+      y -= 5 + r() * 8; x += (r() - .5) * 15; pts.push([x, y]);
+      if (r() < .32 && br.length < 3) { var bx = x, by = y, b = [[bx, by]], s = r() < .5 ? -1 : 1; for (var k = 0; k < 3; k++) { bx += s * (4 + r() * 7); by -= 2 + r() * 5; b.push([bx, by]); } br.push(b); }
+    }
+    G.cracks.push({ pts: pts, br: br, t: G.time });
+    burst(top.x, yTop, top.w * .5, "rgba(60,45,70,.8)", 10);
+  }
+  function collapse() {
+    var n = G.T.length, lo = Math.max(0, n - 18), run = G;
+    for (var i = lo; i < n; i++) { var b = G.T[i]; G.debris.push({ x: b.x, y: i * BH, w: b.w, c: b.base ? BASEC : b.gold ? GOLDC : PAL[b.c], vx: (Math.random() - .5) * 170, vy: -(20 + Math.random() * 90), rot: 0, vr: (Math.random() - .5) * 5, wait: (n - 1 - i) * .035, g: 600 }); }
+    G.fallen = lo; G.cracks = []; G.shake = 1.6; SFX.fall(); buzz([60, 40, 120]); tq = [["Five cracks. Down it comes.", "bad"]]; if (!tBusy) pump();
+    setTimeout(function () { if (G === run) end(); }, 1900);
+  }
+  function end() {
+    if (!G || G.ended) return; G.ended = true; G.state = "over";
+    var nb = G.floors > P.best && G.floors > 0, gap;
+    P.best = Math.max(P.best, G.floors); P.bestScore = Math.max(P.bestScore, G.score); P.runs++; save();
+    gap = P.best - G.floors;
+    $("eTitle").textContent = nb ? "New best" : G.lives > 0 ? "Run ended" : "The tower fell";
+    $("eBig").textContent = G.floors; $("eBigLab").textContent = G.floors === 1 ? "floor" : "floors";
+    $("eScore").textContent = G.score; $("eBest").textContent = P.best; $("eRight").textContent = G.right + "/" + G.done;
+    $("eNote").textContent = nb ? "Your tallest tower yet." : gap > 0 && gap <= 3 ? "Only " + gap + (gap === 1 ? " floor" : " floors") + " short of your best." : G.missed.length ? "Missed words come back sooner next run." : "No misses. Clean run.";
+    $("eReview").innerHTML = G.missed.length ? '<p class="lab">Words to review</p>' + G.missed.map(WN.explain).join("") : "";
+    drawGoal("eGoal"); show("end");
+  }
+
+  /* ---------- The scene ---------- */
+  var cv = $("cv"), cx = cv.getContext("2d"), CW = 300, CH = 280, S = 1, DPR = 1, raf = 0, last = 0, shx = 0, shy = 0;
+  var SERIF = '"Playfair Display", Georgia, "Times New Roman", serif', SANS = '"Manrope", "Segoe UI", system-ui, sans-serif';
+  var SKY = [["#AEBBE6", "#DCC6E2", "#FAD7B5"], ["#A6B1E3", "#E3BFD9", "#FFCFA8"], ["#8E9AD6", "#C6B3DE", "#F6C7B6"], ["#7F8ED0", "#B7B0E0", "#EFD3C8"], ["#93A6DC", "#D4C0E4", "#FFE0B8"], ["#A9C7EE", "#F1D3DA", "#FFE9B9"]];
+  function rgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+  function mix(a, b, t) { a = rgb(a); b = rgb(b); return "rgb(" + Math.round(a[0] + (b[0] - a[0]) * t) + "," + Math.round(a[1] + (b[1] - a[1]) * t) + "," + Math.round(a[2] + (b[2] - a[2]) * t) + ")"; }
+  function seeded(s) { return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  var FAR = [], NEAR = [], STARS = [];
+  (function () {
+    var r = seeded(11), x = -210, w, t;
+    while (x < 210) { w = 12 + r() * 22; t = r(); FAR.push([x, w, 10 + r() * 20, t < .1 ? 1 : t < .17 ? 2 : 0]); x += w + r() * 3; }
+    x = -210; while (x < 210) { w = 16 + r() * 30; t = r(); NEAR.push([x, w, 12 + r() * 22, t < .08 ? 1 : t < .13 ? 2 : 0]); x += w + r() * 2; }
+    for (var i = 0; i < 34; i++) STARS.push([r(), r() * .8, .5 + r() * .9, r() * 6.3]);
+  })();
+  function size() {
+    var r = $("stage").getBoundingClientRect(); if (!r.width) return;
+    DPR = Math.min(window.devicePixelRatio || 1, 2.5); CW = r.width; CH = r.height; S = CW / 360;
+    cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR);
+  }
+  function X(x) { return CW / 2 + x * S + shx; }
+  function Y(y) { return CH - (GP + y - G.cam) * S + shy; }
+  function burst(x, y, w, col, n) {
+    if (REDUCE) n = Math.ceil(n / 3);
+    for (var i = 0; i < n; i++) G.parts.push({ x: x + (Math.random() - .5) * w, y: y, vx: (Math.random() - .5) * 90, vy: 20 + Math.random() * 70, life: .5 + Math.random() * .4, r: 1.2 + Math.random() * 1.8, c: col });
+  }
+  function step(dt) {
+    var sl = G.sl, topY = G.T.length * BH, viewH = CH / S, i, o;
+    if (sl) {
+      if (!sl.fall) { sl.x += sl.dir * (118 + Math.min(G.floors, 45) * 2.5) * dt; if (sl.x > AMP) { sl.x = AMP; sl.dir = -1; } else if (sl.x < -AMP) { sl.x = -AMP; sl.dir = 1; } sl.y = topY + GAP; }
+      else { sl.vy += 1500 * dt; sl.y -= sl.vy * dt; if (sl.y <= topY) { sl.y = topY; land(); } }
+    }
+    var camT = Math.max(0, topY - (viewH - GP - GAP - BH - 26));
+    G.cam += (camT - G.cam) * Math.min(1, dt * 5);
+    for (i = G.debris.length - 1; i >= 0; i--) { o = G.debris[i]; if (o.wait > 0) { o.wait -= dt; continue; } o.vy += (o.g || 900) * dt; o.y -= o.vy * dt; o.x += o.vx * dt; o.rot += o.vr * dt; if (o.y < G.cam - GP - 80) G.debris.splice(i, 1); }
+    for (i = G.parts.length - 1; i >= 0; i--) { o = G.parts[i]; o.life -= dt; o.vy -= 260 * dt; o.x += o.vx * dt; o.y += o.vy * dt; if (o.life <= 0) G.parts.splice(i, 1); }
+    for (i = G.floats.length - 1; i >= 0; i--) { o = G.floats[i]; o.life -= dt * .9; o.y += 26 * dt; if (o.life <= 0) G.floats.splice(i, 1); }
+    for (i = Math.max(0, G.T.length - 3); i < G.T.length; i++) if (G.T[i].pop) G.T[i].pop = Math.max(0, G.T[i].pop - dt * 4);
+    G.shake = Math.max(0, G.shake - dt * 3);
+  }
+  function skyline(list, base, col) {
+    cx.fillStyle = col;
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i], x = CW / 2 + b[0] * S, w = b[1] * S, h = b[2] * S;
+      cx.fillRect(x, base - h, w + 1, h + 2);
+      if (b[3] === 1) { cx.beginPath(); cx.arc(x + w / 2, base - h, w * .36, Math.PI, 0); cx.fill(); cx.fillRect(x + w / 2 - .8 * S, base - h - w * .36 - 6 * S, 1.6 * S, 7 * S); }
+      else if (b[3] === 2) { cx.beginPath(); cx.moveTo(x + w / 2 - 2.2 * S, base - h); cx.lineTo(x + w / 2, base - h - 30 * S); cx.lineTo(x + w / 2 + 2.2 * S, base - h); cx.fill(); }
+    }
+  }
+  function backdrop() {
+    var f = G.floors / 10, i = Math.floor(f) % SKY.length, j = (i + 1) % SKY.length, t = f - Math.floor(f), k = Math.min(1, G.cam / 700), g, hy, n, s;
+    t = t * t * (3 - 2 * t);
+    g = cx.createLinearGradient(0, 0, 0, CH * (1 + k * .9)); g.addColorStop(0, mix(SKY[i][0], SKY[j][0], t)); g.addColorStop(.6, mix(SKY[i][1], SKY[j][1], t)); g.addColorStop(1, mix(SKY[i][2], SKY[j][2], t));
+    cx.fillStyle = g; cx.fillRect(0, 0, CW, CH);
+    hy = CH - GP * S + G.cam * S * .16;
+    g = cx.createRadialGradient(CW * .7, hy, 0, CW * .7, hy, 150 * S); g.addColorStop(0, "rgba(255,240,200,.75)"); g.addColorStop(1, "rgba(255,240,200,0)"); cx.fillStyle = g; cx.fillRect(0, 0, CW, CH);
+    var a = Math.max(0, Math.min(.75, (G.cam - 200) / 600));
+    if (a > 0) for (n = 0; n < STARS.length; n++) { s = STARS[n]; cx.globalAlpha = a * (REDUCE ? .8 : .55 + .45 * Math.sin(G.time * 1.6 + s[3])); cx.fillStyle = "#FFFFFF"; cx.fillRect(s[0] * CW, s[1] * CH, s[2] * S, s[2] * S); }
+    cx.globalAlpha = .6; cx.fillStyle = "#FFFDF4"; cx.beginPath(); cx.arc(CW * .17, CH * .17, 8.5 * S, 0, 6.3); cx.fill(); cx.globalAlpha = 1;
+    if (hy < CH + 70 * S) { skyline(FAR, hy, "rgba(142,130,184,.42)"); skyline(NEAR, CH - GP * S + G.cam * S * .34, "rgba(120,108,164,.55)"); }
+    var n0 = Math.max(0, Math.floor((G.cam - 150) / 172) - 1);
+    for (n = n0; n < n0 + 5; n++) {
+      var wy = 150 + n * 172 + ((n * 37) % 60), cy = Y(wy), cw = (34 + (n * 13) % 26) * S, x0;
+      if (cy < -30 * S || cy > CH + 30 * S) continue;
+      x0 = ((n * 97 + (REDUCE ? 0 : G.time * (5 + n % 3 * 3))) % 460 - 230) * S + CW / 2;
+      cx.fillStyle = "rgba(255,255,255,.5)"; cx.beginPath(); cx.ellipse(x0, cy, cw, cw * .26, 0, 0, 6.3); cx.ellipse(x0 + cw * .45, cy - cw * .12, cw * .6, cw * .24, 0, 0, 6.3); cx.ellipse(x0 - cw * .5, cy + cw * .04, cw * .55, cw * .18, 0, 0, 6.3); cx.fill();
+    }
+  }
+  function ground() {
+    if (Y(46) > CH + 4) return;
+    var y0 = Y(0), wy = Y(-20), g, i, sx;
+    g = cx.createLinearGradient(0, wy, 0, CH + 40); g.addColorStop(0, "#8EA5D8"); g.addColorStop(1, "#B9AEDB"); cx.fillStyle = g; cx.fillRect(0, wy, CW, CH - wy + 40);
+    cx.fillStyle = "rgba(255,255,255,.4)";
+    for (i = 0; i < 9; i++) { sx = ((i * 71 + (REDUCE ? 0 : G.time * 9)) % 400 - 20) * S; cx.fillRect(sx + shx, wy + (6 + (i * 7) % 28) * S, (14 + (i * 5) % 16) * S, 1.4 * S); }
+    cx.fillStyle = "#C3B8D0"; cx.fillRect(0, y0, CW, wy - y0);
+    cx.strokeStyle = "rgba(35,32,58,.16)"; cx.lineWidth = 1; cx.beginPath();
+    cx.moveTo(0, y0 + 10 * S); cx.lineTo(CW, y0 + 10 * S);
+    for (i = -9; i < 10; i++) { cx.moveTo(X(i * 22), y0); cx.lineTo(X(i * 22), y0 + 10 * S); cx.moveTo(X(i * 22 + 11), y0 + 10 * S); cx.lineTo(X(i * 22 + 11), wy); }
+    cx.stroke();
+    cx.fillStyle = "#E7E0EE"; cx.fillRect(0, y0 - 1, CW, 3.2 * S);
+    [-158, 158].forEach(function (lx) {
+      var px = X(lx);
+      cx.fillStyle = "#3B3654"; cx.fillRect(px - 1.1 * S, Y(34), 2.2 * S, 34 * S); cx.fillRect(px - 3.6 * S, Y(3), 7.2 * S, 3 * S);
+      g = cx.createRadialGradient(px, Y(39), 0, px, Y(39), 22 * S); g.addColorStop(0, "rgba(255,226,150,.85)"); g.addColorStop(1, "rgba(255,226,150,0)"); cx.fillStyle = g; cx.fillRect(px - 22 * S, Y(39) - 22 * S, 44 * S, 44 * S);
+      cx.fillStyle = "#FFE7A6"; cx.fillRect(px - 3 * S, Y(44), 6 * S, 9 * S); cx.strokeStyle = "#3B3654"; cx.lineWidth = 1.2 * S; cx.strokeRect(px - 3 * S, Y(44), 6 * S, 9 * S);
+    });
+  }
+  function blockArt(b, w, h) {
+    var c = b.base ? BASEC : b.gold ? GOLDC : PAL[b.c], u = S, txt = b.word || "", fs = 12.5 * u, tw = 0, k, sg, n, side, wx, wt;
+    if (b.gold) { var gg = cx.createLinearGradient(0, -h / 2, 0, h / 2); gg.addColorStop(0, "#FFE785"); gg.addColorStop(1, "#DDA416"); cx.fillStyle = gg; } else cx.fillStyle = c[0];
+    cx.fillRect(-w / 2, -h / 2, w, h);
+    cx.fillStyle = c[1]; cx.fillRect(-w / 2, h / 2 - 3.4 * u, w, 3.4 * u);
+    if (b.gold) { cx.fillStyle = "rgba(255,255,255,.3)"; var gx = ((G.time * 70) % (w + 60 * u)) - w / 2 - 30 * u; cx.save(); cx.beginPath(); cx.rect(-w / 2, -h / 2, w, h); cx.clip(); cx.beginPath(); cx.moveTo(gx, h / 2); cx.lineTo(gx + 12 * u, -h / 2); cx.lineTo(gx + 26 * u, -h / 2); cx.lineTo(gx + 14 * u, h / 2); cx.fill(); cx.restore(); }
+    cx.fillStyle = b.gold ? "#FFF6CF" : "#FFF9EE"; cx.fillRect(-w / 2 - 2 * u, -h / 2, w + 4 * u, (b.mile ? 4.6 : 3) * u);
+    cx.strokeStyle = b.gold ? "#8A5E00" : "rgba(35,32,58,.32)"; cx.lineWidth = b.gold ? 1.8 * u : 1; cx.strokeRect(-w / 2 + .5, -h / 2 + .5, w - 1, h - 1);
+    if (b.base) {
+      cx.strokeStyle = "rgba(35,32,58,.14)"; cx.beginPath(); for (k = 1; k < 3; k++) { cx.moveTo(-w / 2, -h / 2 + k * h / 3 + 1.5 * u); cx.lineTo(w / 2, -h / 2 + k * h / 3 + 1.5 * u); } cx.stroke();
+      cx.fillStyle = "#5A4660"; cx.beginPath(); cx.moveTo(-7 * u, h / 2); cx.lineTo(-7 * u, -1 * u); cx.arc(0, -1 * u, 7 * u, Math.PI, 0); cx.lineTo(7 * u, h / 2); cx.fill();
+      txt = "";
+    }
+    if (txt) { cx.font = "700 " + fs + "px " + SERIF; tw = cx.measureText(txt).width; var max = w - 12 * u; if (tw > max) { fs *= max / tw; tw = max; if (fs < 7.4 * u) { txt = ""; tw = 0; } else cx.font = "700 " + fs + "px " + SERIF; } }
+    side = (w - tw) / 2 - 8 * u; n = b.base ? 3 : b.gold ? 0 : Math.max(0, Math.min(3, Math.floor(side / (13 * u))));
+    if (b.gold && side > 12 * u) for (sg = -1; sg <= 1; sg += 2) { wx = sg * (w / 2 - 11 * u); cx.fillStyle = "#FFF6CF"; cx.strokeStyle = "#8A5E00"; cx.lineWidth = 1.1 * u; cx.beginPath(); cx.moveTo(wx, -3.5 * u); cx.lineTo(wx + 4.5 * u, 2 * u); cx.lineTo(wx, 7.5 * u); cx.lineTo(wx - 4.5 * u, 2 * u); cx.closePath(); cx.fill(); cx.stroke(); }
+    for (k = 0; k < n; k++) for (sg = -1; sg <= 1; sg += 2) {
+      wx = sg * (w / 2 - 10.5 * u - k * 13 * u); wt = -h / 2 + 7.5 * u;
+      cx.fillStyle = (b.lit >> (k + (sg > 0 ? 3 : 0))) & 1 ? "#FFE39A" : "#4A5078";
+      cx.beginPath(); cx.moveTo(wx - 3.5 * u, wt + 12 * u); cx.lineTo(wx - 3.5 * u, wt + 3.5 * u); cx.arc(wx, wt + 3.5 * u, 3.5 * u, Math.PI, 0); cx.lineTo(wx + 3.5 * u, wt + 12 * u); cx.closePath(); cx.fill();
+      cx.strokeStyle = "#FFF9EE"; cx.lineWidth = 1.1 * u; cx.stroke();
+    }
+    if (txt) { cx.fillStyle = b.gold ? "#4A3508" : "rgba(35,32,58,.88)"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(txt, 0, 2 * u); }
+  }
+  function drawBlock(b, x, yBottom, w, rot, pop) {
+    var h = BH * S, sc = 1 + (pop || 0) * .07;
+    cx.save(); cx.translate(X(x), Y(yBottom) - h / 2); if (rot) cx.rotate(rot); if (sc !== 1) cx.scale(sc, sc); blockArt(b, w * S, h); cx.restore();
+  }
+  function line(pts, k) {
+    var n = Math.max(2, Math.ceil(pts.length * k)); cx.beginPath(); cx.moveTo(X(pts[0][0]), Y(pts[0][1]));
+    for (var i = 1; i < n && i < pts.length; i++) cx.lineTo(X(pts[i][0]), Y(pts[i][1])); cx.stroke();
+  }
+  function draw() {
+    var i, o, sh = G.shake > 0 && !REDUCE ? G.shake : 0, n = G.T.length;
+    shx = sh ? (Math.random() - .5) * 9 * sh : 0; shy = sh ? (Math.random() - .5) * 6 * sh : 0;
+    cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.globalAlpha = 1;
+    backdrop(); ground();
+    if (P.best > 0 && G.floors <= P.best) {
+      var by = Y((P.best + 1) * BH);
+      if (by > -10 && by < CH + 10) { cx.strokeStyle = "rgba(35,32,58,.5)"; cx.lineWidth = 1.2; cx.setLineDash([5, 5]); cx.beginPath(); cx.moveTo(0, by); cx.lineTo(CW, by); cx.stroke(); cx.setLineDash([]); cx.font = "800 " + 10.5 * S + "px " + SANS; cx.fillStyle = "rgba(35,32,58,.75)"; cx.textAlign = "left"; cx.textBaseline = "bottom"; cx.fillText("BEST " + P.best, 8 * S, by - 3); }
+    }
+    var lo = Math.max(0, Math.floor((G.cam - GP) / BH) - 1), hi = G.fallen >= 0 ? G.fallen : n;
+    for (i = lo; i < hi; i++) drawBlock(G.T[i], G.T[i].x, i * BH, G.T[i].w, 0, G.T[i].pop);
+    cx.save(); cx.beginPath(); for (i = lo; i < hi; i++) cx.rect(X(G.T[i].x - G.T[i].w / 2), Y((i + 1) * BH), G.T[i].w * S, BH * S); cx.clip();
+    for (i = 0; i < G.cracks.length; i++) {
+      o = G.cracks[i]; var k = Math.min(1, (G.time - o.t) / .22);
+      cx.lineJoin = "round"; cx.lineCap = "round";
+      cx.strokeStyle = "rgba(255,255,255,.4)"; cx.lineWidth = 2.6 * S; line(o.pts, k);
+      cx.strokeStyle = "rgba(42,26,48,.9)"; cx.lineWidth = 1.5 * S; line(o.pts, k); if (k >= 1) { cx.lineWidth = 1.1 * S; o.br.forEach(function (b) { line(b, 1); }); }
+    }
+    cx.restore();
+    if (G.sl) {
+      o = G.sl;
+      if (!o.fall) { cx.strokeStyle = "rgba(35,32,58,.5)"; cx.lineWidth = 1.4 * S; cx.beginPath(); cx.moveTo(X(o.x), 0); cx.lineTo(X(o.x), Y(o.y + BH)); cx.stroke(); cx.fillStyle = "#3B3654"; cx.fillRect(X(o.x) - 4 * S, Y(o.y + BH) - 3 * S, 8 * S, 3 * S); }
+      drawBlock({ c: o.c, gold: o.gold, word: o.e.t, lit: o.lit }, o.x, o.y, o.w, 0, 0);
+    }
+    for (i = 0; i < G.debris.length; i++) { o = G.debris[i]; cx.save(); cx.translate(X(o.x), Y(o.y) - BH * S / 2); cx.rotate(o.rot); cx.fillStyle = o.c[0]; cx.fillRect(-o.w * S / 2, -BH * S / 2, o.w * S, BH * S); cx.fillStyle = o.c[1]; cx.fillRect(-o.w * S / 2, BH * S / 2 - 3.4 * S, o.w * S, 3.4 * S); cx.strokeStyle = "rgba(35,32,58,.32)"; cx.lineWidth = 1; cx.strokeRect(-o.w * S / 2, -BH * S / 2, o.w * S, BH * S); cx.restore(); }
+    for (i = 0; i < G.parts.length; i++) { o = G.parts[i]; cx.globalAlpha = Math.max(0, Math.min(1, o.life * 2)); cx.fillStyle = o.c; cx.beginPath(); cx.arc(X(o.x), Y(o.y), o.r * S, 0, 6.3); cx.fill(); }
+    cx.globalAlpha = 1;
+    for (i = 0; i < G.floats.length; i++) { o = G.floats[i]; cx.globalAlpha = Math.max(0, Math.min(1, o.life * 1.6)); cx.font = "800 " + 15 * S + "px " + SANS; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.lineWidth = 3 * S; cx.strokeStyle = "rgba(255,252,248,.95)"; cx.strokeText(o.t, X(o.x), Y(o.y)); cx.fillStyle = "#8E3120"; cx.fillText(o.t, X(o.x), Y(o.y)); }
+    cx.globalAlpha = 1;
+  }
+  function frame(ts) { raf = requestAnimationFrame(frame); var dt = Math.min(.05, Math.max(0, (ts - last) / 1000)); last = ts; if (!G) return; G.time += dt; step(dt); draw(); }
+  function startLoop() { size(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  function stopLoop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+  try { new ResizeObserver(function () { if (!$("game").hidden) size(); }).observe($("stage")); } catch (e) { window.addEventListener("resize", size); }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) stopLoop(); else if (!$("game").hidden) startLoop(); });
+
+  /* ---------- Controls ---------- */
+  var pd = 0;
+  $("opts").addEventListener("click", function (ev) { var b = ev.target.closest(".opt"); if (b && !b.disabled) answer(+b.dataset.i); });
+  $("act").addEventListener("pointerdown", function () { if (G && G.state === "aim") { pd = performance.now(); drop(); } });
+  $("act").addEventListener("click", function () { if (!G) return; if (G.state === "aim") drop(); else if (G.state === "wrong" && performance.now() - pd > 400) nextQ(); });
+  cv.addEventListener("pointerdown", function (ev) { if (G && G.state === "aim") { ev.preventDefault(); drop(); } });
+  document.addEventListener("keydown", function (ev) {
+    if (!G || $("game").hidden || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (G.state === "ask" && ev.key >= "1" && ev.key <= "4") { ev.preventDefault(); answer(+ev.key - 1); }
+    else if ((ev.key === " " || ev.key === "Enter") && (G.state === "aim" || G.state === "wrong")) { var a = document.activeElement; if (a && a.tagName === "BUTTON" && a !== $("act") && !a.disabled) return; ev.preventDefault(); if (G.state === "aim") drop(); else nextQ(); }
+  });
+  $("start").addEventListener("click", start);
+  $("again").addEventListener("click", start);
+  $("toHome").addEventListener("click", function () { G = null; drawHome(); show("home"); });
+  $("quit").addEventListener("click", function () { if (G && G.state !== "over") end(); });
+  function flipMute() { P.mute = !P.mute; save(); drawMute(); if (!P.mute) SFX.tap(); }
+  $("mute").addEventListener("click", flipMute); $("mute2").addEventListener("click", flipMute);
+  try { if (document.fonts && document.fonts.load) { document.fonts.load('700 12px "Playfair Display"'); document.fonts.load('800 12px "Manrope"'); } } catch (e) {}
+  $("studySum").textContent = "Study all " + WN.deck.length + " words first";
+  drawMute(); drawHome(); show("home");
+  /*HOOK*/
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Project Solomon · web remake</title>
+<style>
+  @font-face { font-family: VT323; src: url(media/VT323-Regular.ttf); }
+  :root { --fg: #e9e6da; --dim: #8d8a80; --red: #ff4a3d; --curse: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: var(--fg); font: 22px/1.25 VT323, ui-monospace, monospace; overflow: hidden; }
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; padding: 18px 26px; }
+  .screen.on { display: flex; }
+  .head, .foot { display: flex; justify-content: space-between; color: var(--dim); border-bottom: 1px solid #333; padding-bottom: 4px; text-shadow: 1px 0 rgba(255,0,0,.5), -1px 0 rgba(0,160,255,.5); }
+  .foot { border-bottom: 0; border-top: 1px solid #333; padding-top: 4px; margin-top: auto; font-size: 18px; }
+  .red { color: var(--red); }
+  .center { margin: auto; text-align: center; }
+  h1 { font-size: clamp(48px, 9vw, 110px); margin: 0; letter-spacing: .08em; font-weight: 400; text-shadow: 3px 0 rgba(255,0,0,.55), -3px 0 rgba(0,160,255,.55); }
+  .btn { font: inherit; font-size: 28px; color: var(--fg); background: none; border: 0; cursor: pointer; padding: 8px 16px; letter-spacing: .05em; }
+  .btn:hover:not(:disabled), .btn:focus-visible { background: var(--fg); color: #000; outline: 0; }
+  .btn:disabled { opacity: .35; cursor: default; }
+  .opts { color: var(--dim); font-size: 19px; margin-top: 22px; display: grid; gap: 6px; justify-content: center; }
+  .opts label { cursor: pointer; }
+  #brief { max-width: 760px; margin: 30px auto 0; white-space: pre-wrap; min-height: 60vh; }
+  .round { display: grid; grid-template-columns: 1fr 260px; gap: 18px; flex: 1; min-height: 0; margin-top: 10px; }
+  .frame { position: relative; background: #050505; display: grid; place-items: center; overflow: hidden; border: 1px solid #222; }
+  .frame img { max-width: 100%; max-height: 100%; object-fit: contain; filter: sepia(calc(var(--age) * .6)) contrast(1.1) brightness(.95); }
+  .side { display: flex; flex-direction: column; gap: 6px; font-size: 21px; }
+  .side .k { color: var(--dim); font-size: 17px; margin-top: 8px; }
+  .side .timer { font-size: 40px; }
+  .side .btn { border: 1px solid #555; margin-top: 8px; font-size: 24px; text-align: left; }
+  #report { white-space: pre; font-size: 17px; line-height: 1.15; overflow: auto; margin: 10px auto; max-width: 100%; }
+  /* VHS layers over everything */
+  #scan, #noise { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+  #scan { background: repeating-linear-gradient(transparent 0 2px, rgba(0,0,0,.28) 2px 3px); box-shadow: inset 0 0 160px rgba(0,0,0,.9); }
+  #noise { opacity: calc(.06 + var(--curse) * .6); mix-blend-mode: screen; }
+  body.jitter .screen.on { animation: jit .12s steps(2) infinite; }
+  @keyframes jit { 50% { transform: translate(2px, -1px); } }
+  #inter, #scare { position: fixed; inset: 0; z-index: 40; display: none; background: #000; }
+  #inter video { width: 100%; height: 100%; object-fit: cover; opacity: .8; }
+  #inter img { position: absolute; inset: 0; margin: auto; max-height: 90%; max-width: 90%; opacity: 0; transition: opacity 1.5s; mix-blend-mode: screen; }
+  #scare img { width: 100%; height: 100%; object-fit: cover; animation: shake .05s infinite; }
+  @keyframes shake { 0% { transform: translate(-12px, 8px) scale(1.08); } 50% { transform: translate(10px, -9px) scale(1.12); } }
+  .note { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; background: rgba(20,20,20,.92); color: #cfcab9; font: 13px/1.4 system-ui, sans-serif; padding: 6px 12px; }
+  .note b { color: #ffd27a; }
+  .note button { font: inherit; margin-left: 8px; }
+  @media (max-width: 760px) { .round { grid-template-columns: 1fr; } html, body { font-size: 18px; } }
+</style>
+</head>
+<body>
+<canvas id="noise"></canvas><div id="scan"></div>
+
+<section class="screen on" id="sTitle">
+  <div class="head"><span>PROJECT SOLOMON — TRAINEE ASSESSMENT MODULE 01</span><span class="red">CLASSIFIED</span></div>
+  <div class="center">
+    <h1>PROJECT SOLOMON</h1>
+    <div style="font-size:34px;margin-top:10px">TRAINEE ASSESSMENT MODULE 01</div>
+    <div class="red" style="font-size:28px;margin-top:8px">CLASSIFIED // AUTHORIZED PERSONNEL ONLY</div>
+    <div style="color:var(--dim);margin-top:18px">OFFICE OF SPECIAL PROJECTS // TRAINING DIVISION<br>REV. 1.3 // 1997<br>UNAUTHORIZED ACCESS TO THIS MODULE IS A FEDERAL OFFENSE.</div>
+    <button class="btn" id="begin" style="margin-top:34px">[ BEGIN MODULE ]</button>
+    <div class="opts">
+      <label><input type="checkbox" id="optShort" checked> Short run: 12 cases (the full module has 49)</label>
+      <label><input type="checkbox" id="optScare" checked> Jump scares and loud sounds on</label>
+    </div>
+  </div>
+  <div class="foot"><span>SOLOMON-NET // TERMINAL 04 // SESSION <span id="sess"></span></span><span id="clock"></span></div>
+</section>
+
+<section class="screen" id="sBrief">
+  <div class="head"><span>BRIEFING</span><span class="red">CLASSIFIED</span></div>
+  <div id="brief"></div>
+  <div class="center" style="margin-top:0"><button class="btn" id="ack" disabled>[ ACKNOWLEDGE ]</button></div>
+</section>
+
+<section class="screen" id="sRound">
+  <div class="head"><span id="counter">CASE 01 / 12</span><span class="red">CLASSIFIED</span></div>
+  <div class="round">
+    <div class="frame"><img id="photo" alt="Case photograph"></div>
+    <div class="side">
+      <div class="k">FILE NO.</div><div id="fileNo"></div>
+      <div class="k">LOCATION</div><div id="loc"></div>
+      <div class="k">NOTES</div><div>NO NOTES ON FILE.</div>
+      <div class="k">ELAPSED</div><div class="timer" id="timer">00:00.00</div>
+      <button class="btn" id="yes" disabled>[ OBSERVER DETECTED ]</button>
+      <button class="btn" id="no" disabled>[ NO OBSERVER ]</button>
+      <div class="k" style="margin-top:auto">Keys: O = observer, N = no observer</div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="sResults">
+  <div class="head"><span>TRAINEE ASSESSMENT REPORT — FORM SOL-7B</span><span class="red">CLASSIFIED</span></div>
+  <div id="report"></div>
+  <div class="center" style="margin-top:0"><button class="btn" id="csv">[ TRANSMIT REPORT ]</button> <button class="btn" id="again">[ RETURN TO TITLE ]</button></div>
+</section>
+
+<div id="inter"><video id="staticVid" src="media/static.mp4" muted loop playsinline></video><img id="face" src="media/observer.png" alt=""></div>
+<div id="scare"><img id="scareImg" src="media/observer.png" alt=""></div>
+
+<div class="note" id="note"><b>Web remake.</b> The student built this game in the Unity game engine, which does not run on this site. This page re-creates it in plain JavaScript from the student's own code, pictures, sounds and settings (49 cases, mid-run "signal interruption", up to 3 jump scares, one "malfunction"). <button onclick="this.parentNode.remove()">Hide</button></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const BRIEF = `WELCOME, TRAINEE.
+
+You have been granted clearance to PROJECT SOLOMON. This module will train you to identify OBSERVERS in field photography.
+
+Each case file contains one photograph recovered through the SOLOMON lens. Some photographs contain an Observer. Some do not.
+
+Examine each image, then select OBSERVER DETECTED or NO OBSERVER.
+
+Response times are recorded for assessment purposes. There is no time limit.
+
+Do not look at any Observer for longer than is necessary.
+
+If you experience signal interruptions during this module, do not report them to other trainees.`;
+// Settings copied from the student's InterstitialSettings.asset
+const S = { faceStartDelay: .8, faceFadeIn: 1.5, faceHold: 1, faceFadeOut: 1.2, minimumStaticDuration: 4.5, faceOpacity: .32, staticVolume: .35,
+  corruptionAfterSighting: .12, jumpscaresPerRun: 3, minCasesBetweenJumpscares: 2, jumpscareDuration: .5, jumpscareDelayMin: 1.5, jumpscareDelayMax: 6,
+  malfunctionFreezeMin: 2, malfunctionFreezeMax: 3, voiceDelay: 1 };
+const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
+const rand = (a, b) => a + Math.random() * (b - a);
+const randInt = (a, b) => Math.floor(rand(a, b)); // [a, b)
+const shuffle = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = randInt(0, i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+const fmt = (s) => { const m = Math.floor(s / 60); return String(m).padStart(2, "0") + ":" + (s - m * 60).toFixed(2).padStart(5, "0"); };
+const snd = (f, vol = 1, loop = false) => { const a = new Audio("media/" + f); a.volume = vol; a.loop = loop; return a; };
+const A = { hiss: snd("vhs_tape_hiss.mp3", .35, true), music: snd("soundtrack.mp3", .25, true), stat: snd("static_loop.mp3", S.staticVolume, true),
+  voice: snd("you_noticed.mp3", 1), scare: snd("jumpscare.mp3", 1), click: snd("button_press.mp3", .5) };
+const allAudio = Object.values(A);
+
+let ALL = [], cases = [], results = [], idx = 0, totalSightings = 0, sightingsRun = 0, scaresRun = 0;
+let scareCases = [], scareTimer = null, scaredThis = false, malfunctionCase = -1, traineeId = "", runStart = "";
+let t0 = 0, pausedAt = -1, answered = false, raf = 0, scaresOn = true;
+
+fetch("cases.json").then((r) => r.json()).then((c) => (ALL = c));
+$("sess").textContent = randInt(10000, 99999);
+setInterval(() => { const d = new Date(); $("clock").textContent = `DEC. ${String(d.getDate()).padStart(2, "0")} 1998   ${d.toTimeString().slice(0, 8)}`; }, 1000);
+
+function show(id) { document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("on", s.id === id)); }
+function setCurse(level) { document.documentElement.style.setProperty("--curse", level); document.body.classList.toggle("jitter", level > 0.2); }
+
+// VHS noise
+const cv = $("noise"), cx = cv.getContext("2d");
+function noise() {
+  cv.width = 320; cv.height = 200;
+  const img = cx.createImageData(320, 200);
+  for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+  cx.putImageData(img, 0, 0);
+  setTimeout(() => requestAnimationFrame(noise), 60);
+}
+noise();
+cv.style.width = "100%"; cv.style.height = "100%";
+
+$("begin").onclick = async () => {
+  A.click.play(); A.hiss.play(); A.music.play();
+  scaresOn = $("optScare").checked;
+  show("sBrief"); $("brief").textContent = ""; $("ack").disabled = true;
+  for (const ch of BRIEF) { $("brief").textContent += ch; if (ch !== " ") await sleep(0.012); if (!$("sBrief").classList.contains("on")) return; }
+  $("ack").disabled = false; $("ack").focus();
+};
+
+$("ack").onclick = () => {
+  A.click.play();
+  results = []; sightingsRun = 0; scaresRun = 0; scareCases = []; malfunctionCase = -1;
+  traineeId = String(randInt(1000, 9999)); runStart = new Date().toISOString().slice(0, 19).replace("T", " ");
+  cases = shuffle(ALL.slice());
+  if ($("optShort").checked) cases = cases.slice(0, 12);
+  startRound(0);
+};
+
+function startRound(i) {
+  idx = i; show("sRound"); answered = false; scaredThis = false; pausedAt = -1;
+  const c = cases[i];
+  $("counter").textContent = `CASE ${String(i + 1).padStart(2, "0")} / ${String(cases.length).padStart(2, "0")}`;
+  $("fileNo").textContent = c.file; $("loc").textContent = c.title;
+  $("photo").style.setProperty("--age", c.age); $("photo").src = c.img;
+  $("yes").disabled = $("no").disabled = true;
+  t0 = performance.now();
+  setTimeout(() => { if (!answered) $("yes").disabled = $("no").disabled = false; }, 400);
+  cancelAnimationFrame(raf); tick();
+  if (scaresOn && i !== malfunctionCase && scareCases.length && i >= scareCases[0]) {
+    scareTimer = setTimeout(async () => { scareTimer = null; pausedAt = performance.now(); await playScare(); t0 += performance.now() - pausedAt; pausedAt = -1; }, rand(S.jumpscareDelayMin, S.jumpscareDelayMax) * 1000);
+  }
+}
+const elapsed = () => ((pausedAt >= 0 ? pausedAt : performance.now()) - t0) / 1000;
+function tick() { if (!answered) $("timer").textContent = fmt(elapsed()); raf = requestAnimationFrame(tick); }
+
+async function playScare(img = "media/observer.png") {
+  scareCases.shift(); scaredThis = true; scaresRun++;
+  for (let k = 0; k < scareCases.length; k++) scareCases[k] = Math.max(scareCases[k], idx + S.minCasesBetweenJumpscares * (k + 1));
+  $("scareImg").src = img; $("scare").style.display = "block";
+  A.scare.currentTime = 0; A.scare.play();
+  await sleep(S.jumpscareDuration);
+  $("scare").style.display = "none";
+}
+
+async function answer(saidYes) {
+  if (answered || $("yes").disabled) return;
+  answered = true; $("yes").disabled = $("no").disabled = true; A.click.play();
+  const c = cases[idx], secs = elapsed();
+  const outcome = c.observer ? (saidYes ? "hit" : "miss") : (saidYes ? "false_alarm" : "correct_rejection");
+  results.push({ trial: idx + 1, file: c.file, title: c.title, observer: c.observer, saidYes, outcome, secs, after: sightingsRun > 0, scared: scaredThis });
+  if (scareTimer) { clearTimeout(scareTimer); scareTimer = null; }
+  const last = idx >= cases.length - 1;
+  if (idx === malfunctionCase) await malfunction();
+  if (idx === Math.floor((cases.length + 1) / 2) - 1) await interstitial(last);
+  if (scaresOn && last && scareCases.length && scaresRun === 0) await playScare();
+  if (last) { scareCases = []; results_(); } else startRound(idx + 1);
+}
+$("yes").onclick = () => answer(true);
+$("no").onclick = () => answer(false);
+addEventListener("keydown", (e) => { if (!$("sRound").classList.contains("on")) return; if (e.key === "o" || e.key === "O") answer(true); if (e.key === "n" || e.key === "N") answer(false); });
+
+async function malfunction() {
+  malfunctionCase = -1;
+  allAudio.forEach((a) => (a.muted = true)); document.body.classList.add("frozen");
+  const noiseWas = cv.style.visibility; cv.style.visibility = "hidden";
+  await sleep(rand(S.malfunctionFreezeMin, S.malfunctionFreezeMax));
+  allAudio.forEach((a) => (a.muted = false)); cv.style.visibility = noiseWas;
+  await playScare("media/malfunction.jpg");
+}
+
+async function interstitial(last) {
+  const box = $("inter"), face = $("face"), vid = $("staticVid");
+  box.style.display = "block"; vid.play(); A.stat.play(); A.music.pause();
+  const start = performance.now();
+  await sleep(S.faceStartDelay);
+  face.style.transition = `opacity ${S.faceFadeIn}s`; face.style.opacity = S.faceOpacity;
+  setTimeout(() => { A.voice.currentTime = 0; A.voice.play(); }, S.voiceDelay * 1000);
+  await sleep(S.faceFadeIn + S.faceHold);
+  face.style.transition = `opacity ${S.faceFadeOut}s`; face.style.opacity = 0;
+  await sleep(S.faceFadeOut);
+  const left = S.minimumStaticDuration - (performance.now() - start) / 1000;
+  if (left > 0) await sleep(left);
+  box.style.display = "none"; vid.pause(); A.stat.pause(); A.music.play();
+  totalSightings++; sightingsRun++;
+  setCurse(Math.min(1, totalSightings * S.corruptionAfterSighting));
+  if (scaresOn) {
+    // pick up to 3 later cases, spaced apart
+    const cand = shuffle([...Array(cases.length).keys()].filter((k) => k > idx));
+    scareCases = [];
+    for (const c of cand) { if (scareCases.length >= S.jumpscaresPerRun) break; if (scareCases.every((p) => Math.abs(p - c) >= S.minCasesBetweenJumpscares)) scareCases.push(c); }
+    scareCases.sort((a, b) => a - b);
+    if (!last) malfunctionCase = randInt(idx + 1, cases.length);
+  }
+}
+
+function results_() {
+  show("sResults");
+  const n = results.length, correct = results.filter((r) => r.outcome === "hit" || r.outcome === "correct_rejection").length;
+  const cnt = (o) => results.filter((r) => r.outcome === o).length;
+  const avg = results.reduce((a, r) => a + r.secs, 0) / n, tot = results.reduce((a, r) => a + r.secs, 0);
+  const acc = correct / n, rating = acc >= .8 ? "CLEARED" : acc >= .6 ? "PROVISIONAL" : "REMEDIAL TRAINING REQUIRED";
+  const d = new Date();
+  let s = `PROJECT SOLOMON — TRAINEE ASSESSMENT MODULE 01\nTRAINEE ASSESSMENT REPORT — FORM SOL-7B\nDATE: ${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}/1998     TRAINEE ID: T-${traineeId}     TERMINAL: 04\n\n`;
+  s += "CASE  FILE NO.        RESPONSE   ACTUAL     TIME      RESULT\n----  --------------  ---------  ---------  --------  -------\n";
+  results.forEach((r, i) => {
+    const ok = r.outcome === "hit" || r.outcome === "correct_rejection";
+    s += `${String(i + 1).padStart(4)}  ${r.file.padEnd(14)}  ${(r.saidYes ? "DETECTED" : "ABSENT").padEnd(9)}  ${(r.observer ? "PRESENT" : "ABSENT").padEnd(9)}  ${fmt(r.secs).padEnd(8)}  ${ok ? "CORRECT" : "ERROR"}\n`;
+  });
+  s += `\nACCURACY ................ ${correct} / ${n}  (${Math.round(acc * 100)}%)\nHITS / MISSES ........... ${cnt("hit")} / ${cnt("miss")}\nFALSE ALARMS ............ ${cnt("false_alarm")}\nCORRECT REJECTIONS ...... ${cnt("correct_rejection")}\nAVERAGE RESPONSE TIME ... ${fmt(avg)}\nTOTAL TIME .............. ${fmt(tot)}\n\nRATING: ${rating}\n`;
+  if (sightingsRun) s += `\nTERMINAL LOG: ${sightingsRun} UNSCHEDULED SIGNAL INTERRUPTION(S) RECORDED DURING SESSION.\nTRAINEE IS TO REPORT TO MEDICAL FOR OBSERVATION. DO NOT DISCUSS WITH OTHER PERSONNEL.\n`;
+  $("report").textContent = s;
+  $("csv").textContent = "[ TRANSMIT REPORT ]";
+}
+
+$("csv").onclick = () => {
+  const head = "run_id,run_started,trial,case,observer_present,answer,outcome,reaction_time_ms,after_observer,jumpscare_this_case";
+  const rows = results.map((r) => [traineeId, runStart, r.trial, `"${r.title}"`, r.observer, r.saidYes ? "observer" : "no_observer", r.outcome, Math.round(r.secs * 1000), +r.after, +r.scared].join(","));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([head + "\n" + rows.join("\n") + "\n"], { type: "text/csv" }));
+  a.download = "solomon_results.csv"; a.click();
+  $("csv").textContent = "[ REPORT FILED ]";
+};
+$("again").onclick = () => show("sTitle");
+</script>
+</body>
+</html>

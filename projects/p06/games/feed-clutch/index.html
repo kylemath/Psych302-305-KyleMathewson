@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Feed Clutch</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root {
+  --bg: #FFF4DE; --ink: #2B2118; --muted: #7B6855; --card: #FFFDF8; --line: #EBD9B8; --chip: #F6E7C8;
+  --accent: #E8502A; --accent-ink: #FFFFFF; --good: #1F8A54; --good-bg: #E1F4E7; --bad: #C93434; --bad-bg: #FBE4E1; --gold: #E9A400;
+  --wall: #BFE3EE; --wall2: #A9D6E4; --floor: #E6D3B0;
+  --dg-fill: #FBEFD6; --dg-line: #5B4A3A; --dg-soft: #E3D0AC; --car: #5B8DB8; --glass: #DCEFF8;
+  --head: "Baloo 2", "Trebuchet MS", "Segoe UI", sans-serif; --body: "Nunito", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1B1612; --ink: #F8ECD9; --muted: #BCA88E; --card: #27201A; --line: #3E3328; --chip: #352B21;
+    --accent: #FF6A3D; --accent-ink: #1B1612; --good: #4CC98A; --good-bg: #16382A; --bad: #FF7B72; --bad-bg: #43201D; --gold: #F2B01E;
+    --wall: #243B45; --wall2: #1E323B; --floor: #3A2F24;
+    --dg-fill: #352B21; --dg-line: #E6D5BC; --dg-soft: #5A4A3A; --car: #7FB0D9; --glass: #23333B;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1B1612; --ink: #F8ECD9; --muted: #BCA88E; --card: #27201A; --line: #3E3328; --chip: #352B21;
+  --accent: #FF6A3D; --accent-ink: #1B1612; --good: #4CC98A; --good-bg: #16382A; --bad: #FF7B72; --bad-bg: #43201D; --gold: #F2B01E;
+  --wall: #243B45; --wall2: #1E323B; --floor: #3A2F24;
+  --dg-fill: #352B21; --dg-line: #E6D5BC; --dg-soft: #5A4A3A; --car: #7FB0D9; --glass: #23333B;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.4; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3, p, ul { margin: 0; }
+.wrap { max-width: 520px; margin: 0 auto; padding-block: 12px 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 10px; }
+
+.hud { display: grid; grid-template-columns: 1fr 1fr 1fr 46px; gap: 8px; }
+.stat { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 6px 8px 5px; text-align: center; min-width: 0; }
+.stat b { display: block; font: 800 1.35rem/1.05 var(--head); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+.stat.pop b { animation: statpop .35s ease-out; }
+.pips { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: middle; }
+.pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.pips i.on { background: var(--accent); }
+.mute { border-radius: 14px; border: 2px solid var(--line); background: var(--card); display: grid; place-items: center; padding: 0; }
+.mute svg { width: 22px; height: 22px; }
+.mute .off { display: none; }
+.mute[aria-pressed="true"] .off { display: inline; }
+.mute[aria-pressed="true"] .on { display: none; }
+
+.stage { border-radius: 18px; overflow: hidden; border: 2px solid var(--line); background: var(--wall); }
+.stage.quake { animation: quake .4s linear; }
+.wrap.playing .stage { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 5; box-shadow: 0 10px 18px -10px rgba(0, 0, 0, .45); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 10; background: var(--bg); }
+#scene { display: block; width: 100%; height: auto; max-height: 34vh; }
+.sc-wall { fill: var(--wall); } .sc-band { fill: var(--wall2); } .sc-floor { fill: var(--floor); } .sc-tile { fill: rgba(0, 0, 0, .08); } .sc-edge { fill: rgba(0, 0, 0, .14); }
+.g-plate { fill: var(--card); stroke: var(--dg-line); stroke-width: 2; } .g-pole { stroke: var(--dg-line); stroke-width: 4; stroke-linecap: round; }
+.g-needle { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; transform-origin: 58px 120px; transform: rotate(-90deg); transition: transform .5s cubic-bezier(.3, 1.6, .5, 1); }
+.g-hub { fill: var(--ink); } .g-lab { font: 800 8px var(--body); letter-spacing: .1em; fill: var(--dg-line); }
+.t-shadow { fill: rgba(0, 0, 0, .18); } .t-side { fill: #23262C; } .t-top { fill: #3A3E47; } .t-hole { fill: #1B1D22; }
+.t-tread { fill: none; stroke: #4D525D; stroke-width: 4; stroke-dasharray: 3 5; } .t-ring { fill: none; stroke: #5A606B; stroke-width: 1.2; }
+#pet { --frog: #EDCB96; }
+#pet.gone { opacity: 0; }
+.p-edge { fill: #9C7443; } .p-body { fill: var(--frog); transition: fill .4s; } .p-belly { fill: #FBEBD0; } .p-spots circle { fill: #C89C62; opacity: .75; }
+.p-foot, .p-arm { fill: #E0B77C; stroke: #9C7443; stroke-width: 2; }
+.p-white { fill: #fff; stroke: #9C7443; stroke-width: 1.5; } .p-pupil { fill: #2B2118; } .p-shine { fill: #fff; }
+.p-line { fill: none; stroke: #6B4A2B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.p-cheek { fill: #F29C8F; opacity: .6; } .p-mouth { fill: #7A3B2E; } .p-tongue { fill: #EE7F8C; } .p-sweat { fill: #7CC8F0; stroke: #4FA3CF; stroke-width: 1; }
+.p-tongueline { fill: none; stroke: #EE7F8C; stroke-width: 7; stroke-linecap: round; }
+.tr-glow { fill: #FFE169; opacity: .45; } .tr-wing { fill: #fff; opacity: .9; stroke: #B9A27A; stroke-width: .6; } .tr-body { fill: #3A2E22; } .tr-light { fill: #FFD23B; }
+#pet [data-f] { display: none; }
+#pet.face-idle [data-f~="idle"], #pet.face-happy [data-f~="happy"], #pet.face-eat [data-f~="eat"], #pet.face-worry [data-f~="worry"], #pet.face-panic [data-f~="panic"], #pet.face-dizzy [data-f~="dizzy"] { display: inline; }
+#petScale { transform-origin: 200px 157px; transform: scale(var(--sx, 1), var(--sy, 1)); transition: transform .5s cubic-bezier(.3, 1.8, .5, 1); }
+#petAnim { transform-origin: 200px 157px; animation: breathe 3.2s ease-in-out infinite; }
+#petAnim.bounce { animation: bounce .6s ease-out; } #petAnim.wobble { animation: wobble .6s ease-out; } #petAnim.shake { animation: shake .3s linear infinite; }
+#pupils { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+.bubble { opacity: 0; font: 800 20px var(--head); fill: var(--ink); paint-order: stroke; stroke: var(--wall); stroke-width: 5px; stroke-linejoin: round; }
+.bubble.big { font-size: 34px; fill: var(--accent); }
+@keyframes breathe { 50% { transform: scale(1.015, .985); } }
+@keyframes bounce { 30% { transform: translateY(-14px) scale(.96, 1.05); } 60% { transform: translateY(0) scale(1.06, .94); } 100% { transform: none; } }
+@keyframes wobble { 20% { transform: scale(1.08, .93); } 45% { transform: scale(.95, 1.05); } 70% { transform: scale(1.03, .98); } }
+@keyframes shake { 0%, 100% { transform: translateX(-2.5px) rotate(-1.5deg); } 50% { transform: translateX(2.5px) rotate(1.5deg); } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+@keyframes quake { 20% { transform: translate(-5px, 2px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-4px, -2px); } 80% { transform: translate(3px, 2px); } }
+@keyframes statpop { 40% { transform: scale(1.25); } }
+
+.card { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+h1 { font: 800 2rem/1.05 var(--head); text-wrap: balance; }
+h2 { font: 800 1.3rem/1.2 var(--head); text-wrap: balance; }
+.lead { color: var(--muted); font-weight: 700; }
+.rules { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.rules li { padding-left: 14px; position: relative; }
+.rules li::before { content: ""; position: absolute; left: 0; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.lab { font-size: 11.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.topics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.topic { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 9px 11px 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--bg); min-width: 0; }
+.topic:active { transform: translateY(2px); }
+.topic.last { border-color: var(--accent); }
+.topic .tn { font: 800 1rem/1.15 var(--head); }
+.topic .td { font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.25; }
+.topic .bar { height: 6px; background: var(--chip); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+.topic .bar i { display: block; height: 100%; background: var(--good); border-radius: 99px; }
+.topic .tl { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+.topic .tb { font-size: 12px; font-weight: 800; }
+.meta { font-size: 13.5px; color: var(--muted); font-weight: 700; }
+.go { background: var(--accent); color: var(--accent-ink); font: 800 1.2rem/1 var(--head); border: 0; border-radius: 14px; padding: 15px; box-shadow: 0 4px 0 rgba(0, 0, 0, .2); }
+.go:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, .2); }
+.ghost { background: transparent; border: 2px solid var(--line); border-radius: 14px; padding: 12px; font-weight: 800; }
+
+.qtop { display: flex; align-items: center; gap: 8px; }
+.chip { background: var(--chip); border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 800; }
+.qn { font-size: 12.5px; color: var(--muted); font-weight: 800; margin-right: auto; }
+.hint { border: 2px solid var(--line); background: var(--bg); border-radius: 99px; padding: 5px 11px; font-size: 13px; font-weight: 800; }
+.hint:disabled { opacity: .4; cursor: default; }
+.clock { height: 8px; background: var(--chip); border-radius: 99px; overflow: hidden; }
+.clock i { display: block; height: 100%; background: var(--good); transform-origin: left center; }
+.clock i.low { background: var(--bad); }
+.q { font: 800 1.22rem/1.25 var(--head); }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opts.long { grid-template-columns: 1fr; }
+.opt { display: flex; gap: 9px; align-items: center; text-align: left; min-width: 0; min-height: 54px; padding: 9px 11px; background: var(--bg); border: 2px solid var(--line); border-radius: 14px; font-weight: 800; font-size: 15px; line-height: 1.25; }
+.opt .k { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--chip); display: grid; place-items: center; font: 800 12.5px/1 var(--head); }
+.opt span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.opt:disabled { cursor: default; color: var(--ink); }
+.opt.right { border-color: var(--good); background: var(--good-bg); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+.opt.cut { opacity: .28; text-decoration: line-through; }
+.fb { border-top: 2px dashed var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 9px; }
+.fb h3 { font: 800 1.35rem/1.1 var(--head); }
+.fb.good h3 { color: var(--good); } .fb.bad h3 { color: var(--bad); }
+.fb p { font-size: 15px; }
+.fb p b { display: block; }
+.fb .extra { font-weight: 800; color: var(--muted); font-size: 13.5px; }
+.pic .dg { display: block; width: 100%; height: auto; background: var(--bg); border: 2px solid var(--line); border-radius: 12px; }
+.cap { font-size: 13px; color: var(--muted); font-weight: 700; }
+.flag { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--bg); border: 2px solid var(--line); border-radius: 12px; }
+.flag img { width: 84px; height: 63px; border-radius: 6px; border: 1px solid var(--line); object-fit: cover; }
+.flag b { font: 800 1.15rem var(--head); }
+.dg .l { fill: none; stroke: var(--dg-line); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dg .l1 { stroke: var(--dg-line); stroke-width: 1; }
+.dg .f { fill: var(--dg-fill); stroke: var(--dg-line); stroke-width: 2; stroke-linejoin: round; }
+.dg .f0 { fill: var(--dg-fill); } .dg .s { fill: var(--dg-soft); }
+.dg .a { fill: var(--accent); } .dg .a2 { fill: var(--accent); stroke: var(--dg-line); stroke-width: 2; }
+.dg .al { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.dg .wh { fill: var(--dg-line); } .dg .cool { fill: #BFE3F4; } .dg .cool2 { fill: #7FC0E6; } .dg .hot { fill: #F6A13A; } .dg .smoke { fill: #B9B2A8; } .dg .spark { fill: #FFE169; stroke: #B77A00; stroke-width: 1; }
+.dg .hotl { fill: none; stroke: #E0762A; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; } .dg .cooll { fill: none; stroke: #4FA3CF; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.dg text { font: 800 10px var(--body); fill: var(--dg-line); }
+.dg .t2 { font-size: 8.5px; fill: var(--muted); } .dg .tw { fill: #fff; font-size: 11px; } .dg .yr { font: 800 13px var(--head); fill: var(--accent); }
+.dg .car { fill: var(--car); stroke: var(--dg-line); stroke-width: 1.2; stroke-linejoin: round; } .dg .glass { fill: var(--glass); stroke: var(--dg-line); stroke-width: .8; } .dg .tire { fill: #23262C; } .dg .hubc { fill: #C9CDD3; }
+
+.big { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.big div { background: var(--bg); border: 2px solid var(--line); border-radius: 14px; padding: 8px; text-align: center; }
+.big b { display: block; font: 800 1.9rem/1.05 var(--head); font-variant-numeric: tabular-nums; }
+.big span { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.review { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; }
+.review li { padding: 8px 10px; background: var(--bg); border: 2px solid var(--line); border-radius: 12px; }
+.review b { display: block; color: var(--good); }
+.review .mini .dg { width: 136px; margin-bottom: 5px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  #petAnim, #pupils, .stage.quake, .stat.pop b { animation: none !important; }
+  #petScale, .g-needle { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="hud">
+    <div class="stat" id="sScore"><b id="score">0</b><span>Score</span></div>
+    <div class="stat"><b id="best">0</b><span>Best</span></div>
+    <div class="stat" id="sGear"><b id="gear">x1</b><span>Gear<i class="pips" id="pips" aria-hidden="true"><i></i><i></i><i></i></i></span></div>
+    <button class="mute" id="mute" type="button" aria-pressed="false" aria-label="Sound off">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg>
+    </button>
+  </div>
+
+  <div class="stage" id="stage">
+    <svg id="scene" viewBox="0 0 320 190" role="img" aria-label="Clutch the frog sits on a tire beside a pressure gauge">
+      <defs><pattern id="chk" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="10" height="10" class="sc-tile"/><rect x="10" y="10" width="10" height="10" class="sc-tile"/></pattern></defs>
+      <rect x="-400" y="-60" width="1120" height="310" class="sc-wall"/>
+      <rect x="-400" y="92" width="1120" height="12" class="sc-band"/>
+      <rect x="-400" y="150" width="1120" height="100" class="sc-floor"/>
+      <rect x="-400" y="150" width="1120" height="100" fill="url(#chk)"/>
+      <rect x="-400" y="148" width="1120" height="4" class="sc-edge"/>
+      <g id="gauge">
+        <line x1="58" y1="140" x2="58" y2="152" class="g-pole"/>
+        <rect x="24" y="125" width="68" height="15" rx="5" class="g-plate"/>
+        <path d="M10 122A48 48 0 0 1 106 122Z" class="g-plate"/>
+        <g id="arcs"></g>
+        <line id="needle" x1="58" y1="120" x2="58" y2="90" class="g-needle"/>
+        <circle cx="58" cy="120" r="5" class="g-hub"/>
+        <text x="58" y="136" text-anchor="middle" class="g-lab">PRESSURE</text>
+      </g>
+      <ellipse cx="200" cy="170" rx="78" ry="15" class="t-shadow"/>
+      <ellipse cx="200" cy="165" rx="74" ry="15" class="t-side"/>
+      <path class="t-tread" d="M127 162.5A74 15 0 0 0 273 162.5"/>
+      <ellipse cx="200" cy="160" rx="74" ry="15" class="t-top"/>
+      <ellipse cx="200" cy="160" rx="61" ry="12" class="t-ring"/>
+      <ellipse cx="200" cy="160" rx="46" ry="8.5" class="t-hole"/>
+      <g id="pet" class="face-idle">
+        <g id="petScale"><g id="petAnim">
+          <ellipse class="p-foot" cx="178" cy="153" rx="15" ry="7"/><ellipse class="p-foot" cx="222" cy="153" rx="15" ry="7"/>
+          <ellipse class="p-arm" cx="152" cy="124" rx="8" ry="12" transform="rotate(18 152 124)"/><ellipse class="p-arm" cx="248" cy="124" rx="8" ry="12" transform="rotate(-18 248 124)"/>
+          <circle class="p-edge" cx="178" cy="70" r="19"/><circle class="p-edge" cx="222" cy="70" r="19"/><ellipse class="p-edge" cx="200" cy="108" rx="52" ry="48"/>
+          <circle class="p-body" cx="178" cy="70" r="17"/><circle class="p-body" cx="222" cy="70" r="17"/><ellipse class="p-body" cx="200" cy="108" rx="50" ry="46"/>
+          <ellipse class="p-belly" cx="200" cy="121" rx="34" ry="27"/>
+          <g class="p-spots"><circle cx="169" cy="92" r="3.2"/><circle cx="162" cy="106" r="2.4"/><circle cx="232" cy="93" r="3"/><circle cx="239" cy="108" r="2.3"/><circle cx="192" cy="84" r="2"/><circle cx="210" cy="83" r="2.4"/></g>
+          <circle class="p-white" cx="178" cy="70" r="11.5"/><circle class="p-white" cx="222" cy="70" r="11.5"/>
+          <g id="pupils" data-f="idle eat worry panic"><circle class="p-pupil" cx="179.5" cy="72" r="7"/><circle class="p-pupil" cx="220.5" cy="72" r="7"/><circle class="p-shine" cx="182" cy="68.8" r="2.6"/><circle class="p-shine" cx="223" cy="68.8" r="2.6"/></g>
+          <g data-f="happy" class="p-line"><path d="M170 73Q178 63 186 73"/><path d="M214 73Q222 63 230 73"/></g>
+          <g data-f="dizzy" class="p-line"><path d="M172 64L184 76M184 64L172 76"/><path d="M216 64L228 76M228 64L216 76"/></g>
+          <g data-f="worry panic" class="p-line"><path d="M163 49L183 54"/><path d="M237 49L217 54"/></g>
+          <ellipse class="p-cheek" cx="160" cy="108" rx="8" ry="5.5"/><ellipse class="p-cheek" cx="240" cy="108" rx="8" ry="5.5"/>
+          <path data-f="idle" class="p-line" d="M186 113Q200 109 214 113"/>
+          <g data-f="happy"><path class="p-mouth" d="M180 108Q200 134 220 108Z"/><path class="p-tongue" d="M190 119Q200 127 210 119Q200 114 190 119Z"/></g>
+          <ellipse data-f="eat" class="p-mouth" cx="200" cy="114" rx="13" ry="10"/>
+          <path data-f="worry" class="p-line" d="M186 115Q193 109 200 115Q207 121 214 115"/>
+          <ellipse data-f="panic dizzy" class="p-mouth" cx="200" cy="115" rx="6" ry="7"/>
+          <path data-f="worry panic" class="p-sweat" d="M256 60Q263 72 256 76Q249 72 256 60Z"/>
+        </g></g>
+      </g>
+      <path id="tongue" class="p-tongueline" d=""/>
+      <g id="treat" opacity="0"><circle r="10" class="tr-glow"/><ellipse class="tr-wing" cx="-4" cy="-6" rx="5.5" ry="3" transform="rotate(-25 -4 -6)"/><ellipse class="tr-wing" cx="4" cy="-6" rx="5.5" ry="3" transform="rotate(25 4 -6)"/><ellipse rx="4.5" ry="5.5" class="tr-body"/><circle cy="3" r="3" class="tr-light"/></g>
+      <g id="fx"></g>
+      <text id="bubble" x="200" y="32" text-anchor="middle" class="bubble"></text>
+    </svg>
+  </div>
+  <p class="sr" id="psi" aria-live="polite"></p>
+
+  <section class="card" id="home">
+    <h1>Feed Clutch</h1>
+    <p class="lead">A car quiz with a hungry frog. Right answers feed him. Wrong answers puff him up. Five puffs and he pops.</p>
+    <div class="lab" id="pickLab">Pick a track to start</div>
+    <div class="topics" id="topics" role="group" aria-labelledby="pickLab"></div>
+    <p class="meta" id="dayline"></p>
+    <div class="lab">How it works</div>
+    <ul class="rules">
+      <li><b>Feed him:</b> every right answer is a snack for Clutch and points for you. Faster answers score more.</li>
+      <li><b>Shift up:</b> three right in a row moves you up a gear. Each gear multiplies your points, up to x5.</li>
+      <li><b>Let air out:</b> five right in a row takes one puff away.</li>
+      <li><b>Stuck?</b> The 50/50 hint removes two wrong answers. You earn another every eight right answers.</li>
+      <li><b>Clock:</b> you get 20 seconds for each question. Running out counts as a wrong answer.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="play" hidden>
+    <div class="qtop"><span class="chip" id="qcat"></span><span class="qn" id="qn"></span><button class="hint" id="hint" type="button">50/50</button></div>
+    <div class="clock" id="clockWrap"><i id="clock"></i></div>
+    <h2 class="q" id="qtext" aria-live="polite"></h2>
+    <div class="pic" id="qpic" hidden></div>
+    <div class="opts" id="opts">
+      <button class="opt" id="o0" type="button"><span class="k">A</span><span></span></button>
+      <button class="opt" id="o1" type="button"><span class="k">B</span><span></span></button>
+      <button class="opt" id="o2" type="button"><span class="k">C</span><span></span></button>
+      <button class="opt" id="o3" type="button"><span class="k">D</span><span></span></button>
+    </div>
+    <div class="fb" id="fb" hidden aria-live="polite">
+      <h3 id="fbHead"></h3>
+      <p class="extra" id="fbNotes"></p>
+      <p id="fbPick"></p>
+      <p id="fbAns"></p>
+      <div class="pic" id="fbPic"></div>
+      <p class="cap" id="fbCap"></p>
+      <button class="go" id="next" type="button">Next</button>
+    </div>
+  </section>
+
+  <section class="card" id="over" hidden>
+    <h2 id="ovHead"></h2>
+    <p class="lead" id="ovSub"></p>
+    <div class="big"><div><b id="ovScore">0</b><span>Score</span></div><div><b id="ovBest">0</b><span>Best</span></div></div>
+    <div class="chips" id="ovStats"></div>
+    <div id="ovRevWrap"><div class="lab">Worth another look</div><ul class="review" id="ovRev"></ul></div>
+    <button class="go" id="again" type="button">Play again</button>
+    <button class="ghost" id="toHome" type="button">Change track</button>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var calm = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function pick(a) { return a[ri(0, a.length - 1)]; }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = ri(0, i), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); }
+
+  /* ---------- Questions ---------- */
+  var TOPICS = [["all", "Everything", "All five tracks mixed"], ["eng", "Engines and tech", "How cars work"], ["brd", "Brands", "Badges and owners"], ["mod", "Models and design", "Famous cars and shapes"], ["his", "History", "Firsts and big moments"], ["ppl", "People", "Founders and drivers"]];
+  var TNAME = {}; TOPICS.forEach(function (t) { TNAME[t[0]] = t[1]; });
+  var QS = [];
+  function Q(c, d, q, a, w, e, x) { x = x || {}; QS.push({ id: hash(c + q + a), c: c, d: d, q: q, a: a, w: w, n: x.n || null, e: e, p: x.p || null, qp: x.qp || null, y: x.y || 0 }); }
+  var FLAGS = {"jp":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLWpwIiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPGRlZnM+CiAgICA8Y2xpcFBhdGggaWQ9ImpwLWEiPgogICAgICA8cGF0aCBmaWxsLW9wYWNpdHk9Ii43IiBkPSJNLTg4IDMyaDY0MHY0ODBILTg4eiIvPgogICAgPC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2Utd2lkdGg9IjFwdCIgY2xpcC1wYXRoPSJ1cmwoI2pwLWEpIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4OCAtMzIpIj4KICAgIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0tMTI4IDMyaDcyMHY0ODBoLTcyMHoiLz4KICAgIDxjaXJjbGUgY3g9IjUyMy4xIiBjeT0iMzQ0LjEiIHI9IjE5NC45IiBmaWxsPSIjYmMwMDJkIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMTY4LjQgOC42KXNjYWxlKC43NjU1NCkiLz4KICA8L2c+Cjwvc3ZnPgo=","de":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLWRlIiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPHBhdGggZmlsbD0iI2ZjMCIgZD0iTTAgMzIwaDY0MHYxNjBIMHoiLz4KICA8cGF0aCBmaWxsPSIjMDAwMDAxIiBkPSJNMCAwaDY0MHYxNjBIMHoiLz4KICA8cGF0aCBmaWxsPSJyZWQiIGQ9Ik0wIDE2MGg2NDB2MTYwSDB6Ii8+Cjwvc3ZnPgo=","it":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLWl0IiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2Utd2lkdGg9IjFwdCI+CiAgICA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNMCAwaDY0MHY0ODBIMHoiLz4KICAgIDxwYXRoIGZpbGw9IiMwMDkyNDYiIGQ9Ik0wIDBoMjEzLjN2NDgwSDB6Ii8+CiAgICA8cGF0aCBmaWxsPSIjY2UyYjM3IiBkPSJNNDI2LjcgMEg2NDB2NDgwSDQyNi43eiIvPgogIDwvZz4KPC9zdmc+Cg==","fr":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLWZyIiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGg2NDB2NDgwSDB6Ii8+CiAgPHBhdGggZmlsbD0iIzAwMDA5MSIgZD0iTTAgMGgyMTMuM3Y0ODBIMHoiLz4KICA8cGF0aCBmaWxsPSIjZTEwMDBmIiBkPSJNNDI2LjcgMEg2NDB2NDgwSDQyNi43eiIvPgo8L3N2Zz4K","gb":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLWdiIiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPHBhdGggZmlsbD0iIzAxMjE2OSIgZD0iTTAgMGg2NDB2NDgwSDB6Ii8+CiAgPHBhdGggZmlsbD0iI0ZGRiIgZD0ibTc1IDAgMjQ0IDE4MUw1NjIgMGg3OHY2Mkw0MDAgMjQxbDI0MCAxNzh2NjFoLTgwTDMyMCAzMDEgODEgNDgwSDB2LTYwbDIzOS0xNzhMMCA2NFYweiIvPgogIDxwYXRoIGZpbGw9IiNDODEwMkUiIGQ9Im00MjQgMjgxIDIxNiAxNTl2NDBMMzY5IDI4MXptLTE4NCAyMCA2IDM1TDU0IDQ4MEgwek02NDAgMHYzTDM5MSAxOTFsMi00NEw1OTAgMHpNMCAwbDIzOSAxNzZoLTYwTDAgNDJ6Ii8+CiAgPHBhdGggZmlsbD0iI0ZGRiIgZD0iTTI0MSAwdjQ4MGgxNjBWMHpNMCAxNjB2MTYwaDY0MFYxNjB6Ii8+CiAgPHBhdGggZmlsbD0iI0M4MTAyRSIgZD0iTTAgMTkzdjk2aDY0MHYtOTZ6TTI3MyAwdjQ4MGg5NlYweiIvPgo8L3N2Zz4K","us":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLXVzIiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPHBhdGggZmlsbD0iI2JkM2Q0NCIgZD0iTTAgMGg2NDB2NDgwSDAiLz4KICA8cGF0aCBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMzciIGQ9Ik0wIDU1LjNoNjQwTTAgMTI5aDY0ME0wIDIwM2g2NDBNMCAyNzdoNjQwTTAgMzUxaDY0ME0wIDQyNWg2NDAiLz4KICA8cGF0aCBmaWxsPSIjMTkyZjVkIiBkPSJNMCAwaDM2NC44djI1OC41SDAiLz4KICA8bWFya2VyIGlkPSJ1cy1hIiBtYXJrZXJIZWlnaHQ9IjMwIiBtYXJrZXJXaWR0aD0iMzAiPgogICAgPHBhdGggZmlsbD0iI2ZmZiIgZD0ibTE0IDAgOSAyN0wwIDEwaDI4TDUgMjd6Ii8+CiAgPC9tYXJrZXI+CiAgPHBhdGggZmlsbD0ibm9uZSIgbWFya2VyLW1pZD0idXJsKCN1cy1hKSIgZD0ibTAgMCAxNiAxMWg2MSA2MSA2MSA2MSA2MEw0NyAzN2g2MSA2MSA2MCA2MUwxNiA2M2g2MSA2MSA2MSA2MSA2MEw0NyA4OWg2MSA2MSA2MCA2MUwxNiAxMTVoNjEgNjEgNjEgNjEgNjBMNDcgMTQxaDYxIDYxIDYwIDYxTDE2IDE2Nmg2MSA2MSA2MSA2MSA2MEw0NyAxOTJoNjEgNjEgNjAgNjFMMTYgMjE4aDYxIDYxIDYxIDYxIDYweiIvPgo8L3N2Zz4K","se":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLXNlIiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPHBhdGggZmlsbD0iIzAwNTI5MyIgZD0iTTAgMGg2NDB2NDgwSDB6Ii8+CiAgPHBhdGggZmlsbD0iI2ZlY2IwMCIgZD0iTTE3NiAwdjE5Mkgwdjk2aDE3NnYxOTJoOTZWMjg4aDM2OHYtOTZIMjcyVjB6Ii8+Cjwvc3ZnPgo=","kr":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiBpZD0iZmxhZy1pY29ucy1rciIgdmlld0JveD0iMCAwIDY0MCA0ODAiPgogIDxkZWZzPgogICAgPGNsaXBQYXRoIGlkPSJrci1hIj4KICAgICAgPHBhdGggZmlsbC1vcGFjaXR5PSIuNyIgZD0iTS05NS44LS40aDY4Mi43djUxMkgtOTUuOHoiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1wYXRoPSJ1cmwoI2tyLWEpIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4OS44IC40KXNjYWxlKC45Mzc1KSI+CiAgICA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNLTk1LjgtLjRINTg3djUxMkgtOTUuOFoiLz4KICAgIDxnIHRyYW5zZm9ybT0icm90YXRlKC01Ni4zIDM2MS42IC0xMDEuMylzY2FsZSgxMC42NjY2NykiPgogICAgICA8ZyBpZD0ia3ItYyI+CiAgICAgICAgPHBhdGggaWQ9ImtyLWIiIGZpbGw9IiMwMDAwMDEiIGQ9Ik0tNi0yNkg2djJILTZabTAgM0g2djJILTZabTAgM0g2djJILTZaIi8+CiAgICAgICAgPHVzZSB4bGluazpocmVmPSIja3ItYiIgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgeT0iNDQiLz4KICAgICAgPC9nPgogICAgICA8cGF0aCBzdHJva2U9IiNmZmYiIGQ9Ik0wIDE3djEwIi8+CiAgICAgIDxwYXRoIGZpbGw9IiNjZDJlM2EiIGQ9Ik0wLTEyYTEyIDEyIDAgMCAxIDAgMjRaIi8+CiAgICAgIDxwYXRoIGZpbGw9IiMwMDQ3YTAiIGQ9Ik0wLTEyYTEyIDEyIDAgMCAwIDAgMjRBNiA2IDAgMCAwIDAgMFoiLz4KICAgICAgPGNpcmNsZSBjeT0iLTYiIHI9IjYiIGZpbGw9IiNjZDJlM2EiLz4KICAgIDwvZz4KICAgIDxnIHRyYW5zZm9ybT0icm90YXRlKC0xMjMuNyAxOTEuMiA2Mi4yKXNjYWxlKDEwLjY2NjY3KSI+CiAgICAgIDx1c2UgeGxpbms6aHJlZj0iI2tyLWMiIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiLz4KICAgICAgPHBhdGggc3Ryb2tlPSIjZmZmIiBkPSJNMC0yMy41djNNMCAxN3YzLjVtMCAzdjMiLz4KICAgIDwvZz4KICA8L2c+Cjwvc3ZnPgo=","cn":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiBpZD0iZmxhZy1pY29ucy1jbiIgdmlld0JveD0iMCAwIDY0MCA0ODAiPgogIDxkZWZzPgogICAgPHBhdGggaWQ9ImNuLWEiIGZpbGw9IiNmZjAiIGQ9Ik0tLjYuOCAwLTEgLjYuOC0xLS4zaDJ6Ii8+CiAgPC9kZWZzPgogIDxwYXRoIGZpbGw9IiNlZTFjMjUiIGQ9Ik0wIDBoNjQwdjQ4MEgweiIvPgogIDx1c2UgeGxpbms6aHJlZj0iI2NuLWEiIHdpZHRoPSIzMCIgaGVpZ2h0PSIyMCIgdHJhbnNmb3JtPSJtYXRyaXgoNzEuOTk5MSAwIDAgNzIgMTIwIDEyMCkiLz4KICA8dXNlIHhsaW5rOmhyZWY9IiNjbi1hIiB3aWR0aD0iMzAiIGhlaWdodD0iMjAiIHRyYW5zZm9ybT0ibWF0cml4KC0xMi4zMzU2MiAtMjAuNTg3MSAyMC41ODY4NCAtMTIuMzM1NzcgMjQwLjMgNDgpIi8+CiAgPHVzZSB4bGluazpocmVmPSIjY24tYSIgd2lkdGg9IjMwIiBoZWlnaHQ9IjIwIiB0cmFuc2Zvcm09Im1hdHJpeCgtMy4zODU3MyAtMjMuNzU5OTggMjMuNzU5NjggLTMuMzg1NzggMjg4IDk1LjgpIi8+CiAgPHVzZSB4bGluazpocmVmPSIjY24tYSIgd2lkdGg9IjMwIiBoZWlnaHQ9IjIwIiB0cmFuc2Zvcm09Im1hdHJpeCg2LjU5OTEgLTIzLjA3NDkgMjMuMDc0NiA2LjU5OTE5IDI4OCAxNjgpIi8+CiAgPHVzZSB4bGluazpocmVmPSIjY24tYSIgd2lkdGg9IjMwIiBoZWlnaHQ9IjIwIiB0cmFuc2Zvcm09Im1hdHJpeCgxNC45OTkxIC0xOC43MzU1NyAxOC43MzUzMyAxNC45OTkyOSAyNDAgMjE2KSIvPgo8L3N2Zz4K","in":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiBpZD0iZmxhZy1pY29ucy1pbiIgdmlld0JveD0iMCAwIDY0MCA0ODAiPgogIDxwYXRoIGZpbGw9IiNmOTMiIGQ9Ik0wIDBoNjQwdjE2MEgweiIvPgogIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0wIDE2MGg2NDB2MTYwSDB6Ii8+CiAgPHBhdGggZmlsbD0iIzEyODgwNyIgZD0iTTAgMzIwaDY0MHYxNjBIMHoiLz4KICA8ZyB0cmFuc2Zvcm09Im1hdHJpeCgzLjIgMCAwIDMuMiAzMjAgMjQwKSI+CiAgICA8Y2lyY2xlIHI9IjIwIiBmaWxsPSIjMDA4Ii8+CiAgICA8Y2lyY2xlIHI9IjE3LjUiIGZpbGw9IiNmZmYiLz4KICAgIDxjaXJjbGUgcj0iMy41IiBmaWxsPSIjMDA4Ii8+CiAgICA8ZyBpZD0iaW4tZCI+CiAgICAgIDxnIGlkPSJpbi1jIj4KICAgICAgICA8ZyBpZD0iaW4tYiI+CiAgICAgICAgICA8ZyBpZD0iaW4tYSIgZmlsbD0iIzAwOCI+CiAgICAgICAgICAgIDxjaXJjbGUgcj0iLjkiIHRyYW5zZm9ybT0icm90YXRlKDcuNSAtOC44IDEzMy41KSIvPgogICAgICAgICAgICA8cGF0aCBkPSJNMCAxNy41LjYgNyAwIDJsLS42IDV6Ii8+CiAgICAgICAgICA8L2c+CiAgICAgICAgICA8dXNlIHhsaW5rOmhyZWY9IiNpbi1hIiB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiB0cmFuc2Zvcm09InJvdGF0ZSgxNSkiLz4KICAgICAgICA8L2c+CiAgICAgICAgPHVzZSB4bGluazpocmVmPSIjaW4tYiIgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgdHJhbnNmb3JtPSJyb3RhdGUoMzApIi8+CiAgICAgIDwvZz4KICAgICAgPHVzZSB4bGluazpocmVmPSIjaW4tYyIgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgdHJhbnNmb3JtPSJyb3RhdGUoNjApIi8+CiAgICA8L2c+CiAgICA8dXNlIHhsaW5rOmhyZWY9IiNpbi1kIiB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiB0cmFuc2Zvcm09InJvdGF0ZSgxMjApIi8+CiAgICA8dXNlIHhsaW5rOmhyZWY9IiNpbi1kIiB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiB0cmFuc2Zvcm09InJvdGF0ZSgtMTIwKSIvPgogIDwvZz4KPC9zdmc+Cg==","cz":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLWN6IiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGg2NDB2MjQwSDB6Ii8+CiAgPHBhdGggZmlsbD0iI2Q3MTQxYSIgZD0iTTAgMjQwaDY0MHYyNDBIMHoiLz4KICA8cGF0aCBmaWxsPSIjMTE0NTdlIiBkPSJNMzYwIDI0MCAwIDB2NDgweiIvPgo8L3N2Zz4K","ro":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLXJvIiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2Utd2lkdGg9IjFwdCI+CiAgICA8cGF0aCBmaWxsPSIjMDAzMTljIiBkPSJNMCAwaDIxMy4zdjQ4MEgweiIvPgogICAgPHBhdGggZmlsbD0iI2ZmZGUwMCIgZD0iTTIxMy4zIDBoMjEzLjR2NDgwSDIxMy4zeiIvPgogICAgPHBhdGggZmlsbD0iI2RlMjExMCIgZD0iTTQyNi43IDBINjQwdjQ4MEg0MjYuN3oiLz4KICA8L2c+Cjwvc3ZnPgo=","au":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLWF1IiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPHBhdGggZmlsbD0iIzAwMDA4QiIgZD0iTTAgMGg2NDB2NDgwSDB6Ii8+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0ibTM3LjUgMCAxMjIgOTAuNUwyODEgMGgzOXYzMWwtMTIwIDg5LjUgMTIwIDg5VjI0MGgtNDBsLTEyMC04OS41TDQwLjUgMjQwSDB2LTMwbDExOS41LTg5TDAgMzJWMHoiLz4KICA8cGF0aCBmaWxsPSJyZWQiIGQ9Ik0yMTIgMTQwLjUgMzIwIDIyMHYyMGwtMTM1LjUtOTkuNXptLTkyIDEwIDMgMTcuNS05NiA3Mkgwek0zMjAgMHYxLjVsLTEyNC41IDk0IDEtMjJMMjk1IDB6TTAgMGwxMTkuNSA4OGgtMzBMMCAyMXoiLz4KICA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNMTIwLjUgMHYyNDBoODBWMHpNMCA4MHY4MGgzMjBWODB6Ii8+CiAgPHBhdGggZmlsbD0icmVkIiBkPSJNMCA5Ni41djQ4aDMyMHYtNDh6TTEzNi41IDB2MjQwaDQ4VjB6Ii8+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0ibTUyNyAzOTYuNy0yMC41IDIuNiAyLjIgMjAuNS0xNC44LTE0LjQtMTQuNyAxNC41IDItMjAuNS0yMC41LTIuNCAxNy4zLTExLjItMTAuOS0xNy41IDE5LjYgNi41IDYuOS0xOS41IDcuMSAxOS40IDE5LjUtNi43LTEwLjcgMTcuNnptLTMuNy0xMTcuMiAyLjctMTMtOS44LTkgMTMuMi0xLjUgNS41LTEyLjEgNS41IDEyLjEgMTMuMiAxLjUtOS44IDkgMi43IDEzLTExLjYtNi42em0tMTA0LjEtNjAtMjAuMyAyLjIgMS44IDIwLjMtMTQuNC0xNC41LTE0LjggMTQuMSAyLjQtMjAuMy0yMC4yLTIuNyAxNy4zLTEwLjgtMTAuNS0xNy41IDE5LjMgNi44TDM4NyAxNzhsNi43IDE5LjMgMTkuNC02LjMtMTAuOSAxNy4zIDE3LjEgMTEuMlpNNjIzIDE4Ni43bC0yMC45IDIuNyAyLjMgMjAuOS0xNS4xLTE0LjctMTUgMTQuOCAyLjEtMjEtMjAuOS0yLjQgMTcuNy0xMS41LTExLjEtMTcuOSAyMCA2LjcgNy0xOS44IDcuMiAxOS44IDE5LjktNi45LTExIDE4em0tOTYuMS04My41LTIwLjcgMi4zIDEuOSAyMC44LTE0LjctMTQuOC0xNS4xIDE0LjQgMi40LTIwLjctMjAuNy0yLjggMTcuNy0xMUw0NjcgNzMuNWwxOS43IDYuOSA3LjMtMTkuNSA2LjggMTkuNyAxOS44LTYuNS0xMS4xIDE3LjZ6TTIzNCAzODUuN2wtNDUuOCA1LjQgNC42IDQ1LjktMzIuOC0zMi40LTMzIDMyLjIgNC45LTQ1LjktNDUuOC01LjggMzguOS0yNC44LTI0LTM5LjQgNDMuNiAxNSAxNS44LTQzLjQgMTUuNSA0My41IDQzLjctMTQuNy0yNC4zIDM5LjIgMzguOCAyNS4xWiIvPgo8L3N2Zz4K","ru":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLXJ1IiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMGg2NDB2MTYwSDB6Ii8+CiAgPHBhdGggZmlsbD0iIzAwMzlhNiIgZD0iTTAgMTYwaDY0MHYxNjBIMHoiLz4KICA8cGF0aCBmaWxsPSIjZDUyYjFlIiBkPSJNMCAzMjBoNjQwdjE2MEgweiIvPgo8L3N2Zz4K","my":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGlkPSJmbGFnLWljb25zLW15IiB2aWV3Qm94PSIwIDAgNjQwIDQ4MCI+CiAgPGcgY2xpcC1wYXRoPSJ1cmwoI215LWEpIj4KICAgIDxwYXRoIGZpbGw9IiNDMDAiIGQ9Ik0wIDBoNjQwdjQ4MEgweiIvPgogICAgPHBhdGggZmlsbD0iI0MwMCIgZD0iTTAgMGg2NDB2MzQuM0gweiIvPgogICAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMzQuM2g2NDB2MzQuM0gweiIvPgogICAgPHBhdGggZmlsbD0iI0MwMCIgZD0iTTAgNjguNmg2NDB2MzQuM0gweiIvPgogICAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMTAyLjloNjQwVjEzN0gweiIvPgogICAgPHBhdGggZmlsbD0iI0MwMCIgZD0iTTAgMTM3LjFoNjQwdjM0LjNIMHoiLz4KICAgIDxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0wIDE3MS40aDY0MHYzNC4zSDB6Ii8+CiAgICA8cGF0aCBmaWxsPSIjQzAwIiBkPSJNMCAyMDUuN2g2NDBWMjQwSDB6Ii8+CiAgICA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNMCAyNDBoNjQwdjM0LjNIMHoiLz4KICAgIDxwYXRoIGZpbGw9IiNDMDAiIGQ9Ik0wIDI3NC4zaDY0MHYzNC4zSDB6Ii8+CiAgICA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNMCAzMDguNmg2NDB2MzQuM0gweiIvPgogICAgPHBhdGggZmlsbD0iI0MwMCIgZD0iTTAgMzQyLjloNjQwVjM3N0gweiIvPgogICAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTAgMzc3LjFoNjQwdjM0LjNIMHoiLz4KICAgIDxwYXRoIGZpbGw9IiNDMDAiIGQ9Ik0wIDQxMS40aDY0MHYzNC4zSDB6Ii8+CiAgICA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNMCA0NDUuN2g2NDBWNDgwSDB6Ii8+CiAgICA8cGF0aCBmaWxsPSIjMDA2IiBkPSJNMCAuNWgzMjB2Mjc0LjNIMHoiLz4KICAgIDxwYXRoIGZpbGw9IiNGQzAiIGQ9Im0yMDcuNSA3My44IDYgNDAuNyAyMy0zNC0xMi40IDM5LjIgMzUuNS0yMC44LTI4LjEgMzAgNDEtMy4yLTM4LjMgMTQuOCAzOC4zIDE0LjgtNDEtMy4yIDI4LjEgMzAtMzUuNS0yMC44IDEyLjMgMzkuMy0yMy0zNC4xLTYgNDAuNy01LjktNDAuNy0yMyAzNCAxMi40LTM5LjItMzUuNSAyMC44IDI4LTMwLTQxIDMuMiAzOC40LTE0LjgtMzguMy0xNC44IDQxIDMuMi0yOC4xLTMwIDM1LjUgMjAuOC0xMi40LTM5LjMgMjMgMzQuMXptLTMzLjMgMS43YTcxLjEgNzEuMSAwIDAgMC0xMDAgNjUgNzEuMSA3MS4xIDAgMCAwIDEwMCA2NSA4MCA4MCAwIDAgMS04My4yIDYuMiA4MCA4MCAwIDAgMS00My40LTcxLjIgODAgODAgMCAwIDEgMTI2LjYtNjUiLz4KICA8L2c+CiAgPGRlZnM+CiAgICA8Y2xpcFBhdGggaWQ9Im15LWEiPgogICAgICA8cGF0aCBmaWxsPSIjZmZmIiBkPSJNMCAwaDY0MHY0ODBIMHoiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgo8L3N2Zz4K"};
+  var CN = { jp: "Japan", de: "Germany", it: "Italy", fr: "France", gb: "United Kingdom", us: "United States", se: "Sweden", kr: "South Korea", cn: "China", "in": "India", cz: "Czechia", es: "Spain", ro: "Romania", au: "Australia", hr: "Croatia", ru: "Russia", my: "Malaysia" };
+  function the(c) { return (c === "us" || c === "gb" ? "the " : "") + CN[c]; }
+  function The(c) { return (c === "us" || c === "gb" ? "The " : "") + CN[c]; }
+  /* Question bank. Q(track, difficulty 1 to 3, question, answer, three wrong answers, explanation, extras).
+     Extras: n = a note for each wrong answer, p = picture for the explanation, qp = picture shown with the question, y = year for the timeline. */
+
+  /* ---------- Engines and tech ---------- */
+  Q("eng", 1, "What are the four strokes of a four stroke engine, in order?", "Intake, compression, power, exhaust", ["Compression, intake, exhaust, power", "Power, intake, exhaust, compression", "Intake, power, compression, exhaust"], "Suck, squeeze, bang, blow. The piston pulls in air and fuel, squeezes it, the spark burns it, then the piston pushes the exhaust out.", { p: { t: "stroke" } });
+  Q("eng", 1, "What does a spark plug do?", "Lights the air and fuel mix", ["Cools the engine", "Pumps the oil", "Charges the battery"], "A spark plug makes a tiny spark at the top of the cylinder. That sets off the burn that pushes the piston down.", { n: ["Cooling is the radiator's job.", "The oil pump does that.", "The alternator does that."], p: { t: "stroke", hi: 2 } });
+  Q("eng", 1, "Which part slides up and down inside the cylinder?", "The piston", ["The crankshaft", "The camshaft", "The flywheel"], "Pistons slide up and down in the cylinders. Rods link them to the crankshaft, which turns that motion into spin.", { n: ["The crankshaft spins. It turns the pistons' motion into rotation.", "The camshaft spins and opens the valves.", "The flywheel is a heavy disc that smooths the engine out."], p: { t: "stroke" } });
+  Q("eng", 1, "What does the crankshaft do?", "Turns the pistons' up and down motion into spin", ["Opens and closes the valves", "Mixes fuel and air", "Cools the oil"], "The crankshaft works like the pedals on a bike. Push down on one side and the whole thing turns.", { n: ["That is the camshaft.", "Fuel injectors do that today. Carburettors did it before.", "An oil cooler does that."] });
+  Q("eng", 1, "What does the radiator do?", "Cools the engine's coolant", ["Cleans the exhaust", "Stores the fuel", "Makes electricity"], "Hot coolant flows from the engine through the radiator. Air passing through cools it before it goes back.", { n: ["That is the catalytic converter.", "That is the fuel tank.", "That is the alternator."] });
+  Q("eng", 1, "What does the alternator do?", "Makes electricity and charges the battery", ["Starts the engine", "Cools the cabin", "Pumps the fuel"], "A belt from the engine spins the alternator. It powers the lights and electronics and keeps the battery topped up.", { n: ["The starter motor does that.", "The air conditioning does that.", "The fuel pump does that."] });
+  Q("eng", 1, "What does horsepower measure?", "How fast an engine can do work", ["How heavy the car is", "How much fuel the tank holds", "How big the wheels are"], "Horsepower is power, which is work done over time. James Watt coined it to compare steam engines with horses.");
+  Q("eng", 1, "What is torque?", "Twisting force", ["Top speed", "Fuel economy", "Engine size"], "Torque is the twist the engine puts on the crankshaft. It is the shove you feel in your back when you pull away.");
+  Q("eng", 1, "How many cylinders does a V8 engine have?", "8", ["4", "6", "12"], "The number counts the cylinders. The V means they sit in two rows of four that form a V shape.", { p: { t: "layout", k: "v8" } });
+  Q("eng", 1, "What is an inline four?", "Four cylinders in one straight row", ["Four engines in one car", "Four turbos in a line", "Four gears in the gearbox"], "The inline four is the most common car engine in the world. It is simple, compact and cheap to build.", { p: { t: "layout", k: "i4" } });
+  Q("eng", 1, "What spins a turbocharger?", "Exhaust gas", ["A belt from the engine", "The battery", "The fuel pump"], "A turbo puts a small turbine in the exhaust stream. It spins a compressor that packs more air into the engine, so it makes more power.", { n: ["That describes a supercharger.", "", ""], p: { t: "boost", k: "turbo" } });
+  Q("eng", 2, "What drives a supercharger?", "A belt from the engine", ["Exhaust gas", "Wind from driving", "Heat from the brakes"], "A supercharger is an air pump turned by the engine itself. It boosts right away, but it uses some engine power to run.", { n: ["That describes a turbocharger.", "", ""], p: { t: "boost", k: "super" } });
+  Q("eng", 1, "In a front wheel drive car, which wheels get the power?", "The front wheels", ["The rear wheels", "All four wheels", "Only the left wheels"], "Most small cars are front wheel drive. The engine and the driven wheels are both up front, which saves space.", { p: { t: "drive", k: "fwd" } });
+  Q("eng", 1, "What does AWD stand for?", "All wheel drive", ["Auto wheel drive", "Air and water drive", "Active wide differential"], "All wheel drive sends power to all four wheels. It helps the car grip on snow, rain and gravel.", { p: { t: "drive", k: "awd" } });
+  Q("eng", 1, "Which wheels push a rear wheel drive car along?", "The rear wheels", ["The front wheels", "All four wheels", "The spare wheel"], "Sports cars and pickups often drive the rear wheels. The front wheels are left free to steer.", { p: { t: "drive", k: "rwd" } });
+  Q("eng", 1, "What does RPM stand for?", "Revolutions per minute", ["Rotations per mile", "Rate of piston motion", "Revs per metre"], "RPM counts how many times the crankshaft spins each minute. The tachometer on the dash shows it.");
+  Q("eng", 1, "What is the redline on a tachometer?", "The highest safe engine speed", ["The lowest idle speed", "The best speed for saving fuel", "The speed limit"], "Rev past the redline and parts can break. Most car engines redline between 6,000 and 8,000 rpm.");
+  Q("eng", 1, "Which kind of engine has no spark plugs and lights its fuel by squeezing air until it is hot?", "Diesel", ["Gasoline", "Rotary", "Two stroke"], "A diesel squeezes air so hard that it gets hot enough to light the fuel on its own. That is called compression ignition.");
+  Q("eng", 1, "What does a hybrid car combine?", "A gasoline engine and an electric motor", ["Two gasoline engines", "A diesel engine and a turbo", "A turbo and a supercharger"], "The electric motor helps at low speed and the engine takes over on the highway. The battery charges while you brake.");
+  Q("eng", 1, "What does the gearbox do?", "Lets the engine work well at different road speeds", ["Cleans the fuel", "Cools the brakes", "Steers the wheels"], "Low gears give strong pull for starting off. High gears let the engine relax at speed.");
+  Q("eng", 1, "What does the catalytic converter do?", "Cleans harmful gases in the exhaust", ["Adds engine power", "Quiets the exhaust", "Cools the engine"], "It uses metals like platinum to turn toxic gases into less harmful ones. Cars have carried them since the 1970s.", { n: ["", "The muffler does the quieting.", "The radiator does that."] });
+  Q("eng", 1, "What does the muffler do?", "Quiets the sound of the exhaust", ["Cleans the exhaust gases", "Cools the engine", "Stores spare fuel"], "Chambers and tubes inside the muffler cancel out sound waves from the engine.", { n: ["The catalytic converter does that.", "The radiator does that.", ""] });
+  Q("eng", 1, "Where does an electric car store its energy?", "In a battery pack", ["In a fuel tank", "In the motor", "In the tires"], "A big battery pack sits under the floor. Its size is measured in kilowatt hours.");
+  Q("eng", 1, "Which pedal does a manual car have that an automatic does not?", "The clutch", ["The brake", "The accelerator", "The parking brake"], "The clutch pedal disconnects the engine from the gearbox so you can change gear. Yes, that is where the frog gets his name.");
+  Q("eng", 1, "What does the 2.0 in a 2.0 litre engine tell you?", "The total volume of its cylinders", ["The length of the engine", "The size of the fuel tank", "How much oil it holds"], "Engine size is the volume the pistons sweep. A 2.0 litre four cylinder has half a litre in each cylinder.");
+  Q("eng", 1, "What do the valves in an engine do?", "Let air and fuel in and exhaust out", ["Hold the wheels on", "Make the spark", "Change the gears"], "Intake valves open to let the fresh mix in. Exhaust valves open to let the burned gas out.", { p: { t: "stroke" } });
+  Q("eng", 2, "In a boxer engine, how do the pistons move?", "Side to side, opposite each other", ["Straight up and down in one row", "Up and down in a V shape", "Around in a circle"], "The cylinders lie flat on both sides of the crankshaft, like boxers trading punches. Subaru and Porsche are famous for them.", { p: { t: "layout", k: "flat" } });
+  Q("eng", 2, "Which engine has no pistons and uses a spinning triangle shaped rotor?", "The Wankel rotary engine", ["The boxer engine", "The straight six", "The diesel engine"], "Felix Wankel's engine spins a rotor inside an oval housing. Mazda made it famous in the RX-7.", { p: { t: "layout", k: "rotary" } });
+  Q("eng", 2, "What does DOHC stand for?", "Double overhead camshaft", ["Direct oil heat control", "Dual output hybrid cylinder", "Diesel overhead head cover"], "Two camshafts sit on top of the cylinder head. One works the intake valves and one works the exhaust valves.");
+  Q("eng", 2, "What does the camshaft do?", "Opens and closes the valves", ["Turns the wheels", "Fires the spark plugs", "Pumps the coolant"], "Egg shaped lobes on the spinning camshaft push the valves open at just the right moment.");
+  Q("eng", 2, "Which engine layout is famous for being naturally smooth and is a BMW favourite?", "Straight six", ["Inline three", "Single cylinder", "V twin"], "Six cylinders in a row balance each other almost perfectly. BMW built its name on straight sixes.", { p: { t: "layout", k: "i6" } });
+  Q("eng", 2, "What does a differential do?", "Lets the left and right wheels turn at different speeds", ["Makes both wheels spin at the same speed", "Changes gears by itself", "Cools the gearbox"], "In a corner the outside wheel travels farther than the inside one. The differential lets them differ while both still get power.");
+  Q("eng", 2, "What do anti lock brakes (ABS) stop from happening?", "The wheels locking and skidding", ["The engine overheating", "The car rolling back on hills", "The battery going flat"], "ABS pulses the brakes many times a second. The tires keep gripping, so you can still steer while braking hard.");
+  Q("eng", 2, "A car with its engine behind the seats but ahead of the rear axle is called what?", "Mid engine", ["Front engine", "Rear engine", "Transverse engine"], "Putting the heavy engine in the middle gives great balance. Most supercars are mid engined.", { p: { t: "drive", k: "mid" } });
+  Q("eng", 2, "Where is the engine in a classic Porsche 911?", "At the very back, behind the rear axle", ["In the front", "In the middle", "Under the front seats"], "The 911 has kept its flat six hanging out behind the rear wheels since the 1960s.", { p: { t: "drive", k: "rear" } });
+  Q("eng", 2, "What does a CVT use instead of fixed gears?", "A belt and pulleys that change ratio smoothly", ["Twelve very close gears", "Two clutches", "A chain like a bicycle"], "CVT means continuously variable transmission. It has no steps, so the engine can sit at its best speed.");
+  Q("eng", 2, "What does regenerative braking do?", "Turns the car's motion back into electricity", ["Cools the brake pads with air", "Brakes each wheel in turn", "Recycles brake fluid"], "When you slow down, the motor runs backwards as a generator. It charges the battery and slows the car at the same time.");
+  Q("eng", 2, "What does the octane rating of gasoline tell you?", "How well it resists knocking", ["How much energy it holds", "How clean it is", "How fast it evaporates"], "High octane fuel can be squeezed harder before it lights by itself. High compression and turbo engines need it.");
+  Q("eng", 2, "In 5W-30 engine oil, what does the W stand for?", "Winter", ["Weight", "Water", "Wear"], "The 5W tells how easily the oil flows when cold. The 30 tells how thick it stays at engine temperature.");
+  Q("eng", 2, "What does naturally aspirated mean?", "The engine has no turbo or supercharger", ["The engine runs on natural gas", "The engine has no air filter", "The engine is air cooled"], "A naturally aspirated engine just breathes air at normal pressure. Nothing forces extra air in.");
+  Q("eng", 2, "What keeps the crankshaft and camshaft turning in step?", "The timing belt or chain", ["The fan belt", "The drive shaft", "The clutch"], "If the timing belt snaps, the valves and pistons can hit each other. That is why it gets replaced on schedule.");
+  Q("eng", 2, "What are the two main jobs of engine oil?", "Reduce friction and carry heat away", ["Clean the fuel and feed the spark", "Cool the cabin and the brakes", "Charge the battery and the starter"], "A thin film of oil keeps metal parts from grinding. Oil also soaks up heat and carries dirt to the filter.");
+  Q("eng", 2, "What fuel does a fuel cell car use to make electricity?", "Hydrogen", ["Diesel", "Ethanol", "Propane"], "A fuel cell joins hydrogen with oxygen from the air. It makes electricity, and the only thing out of the tailpipe is water.");
+  Q("eng", 2, "What does kWh measure in an electric car?", "How much energy the battery holds", ["How fast the car charges", "How strong the motor is", "How heavy the battery is"], "Kilowatt hours are like the size of the fuel tank. More kWh usually means more range.");
+  Q("eng", 2, "When does an electric motor make its strongest pull?", "Right from a standstill", ["Only at top speed", "Only when warm", "Only in high gear"], "Electric motors give full torque from zero rpm. That is why electric cars leap off the line.");
+  Q("eng", 2, "What is a plug in hybrid?", "A hybrid with a bigger battery you can charge from a socket", ["A hybrid with no engine", "An electric car with two plugs", "A car that runs on household gas"], "A plug in hybrid can drive short trips on electricity alone. The engine takes over for long ones.");
+  Q("eng", 2, "Which engine layout powers the Bugatti Veyron?", "W16", ["V8", "V12", "Flat six"], "Its 8.0 litre W16 is like two narrow V8s sharing one crankshaft, fed by four turbos.", { p: { t: "layout", k: "w16" } });
+  Q("eng", 3, "How many times does the crankshaft turn in one full four stroke cycle?", "Two", ["One", "Four", "Eight"], "Each stroke is half a turn, so four strokes take two full turns. The camshaft turns once in that time.", { p: { t: "stroke" } });
+  Q("eng", 3, "What is the compression ratio?", "How much the piston squeezes the mix", ["The gap between two gears", "The ratio of fuel to oil", "The turbo's boost pressure"], "A 10 to 1 ratio means the mix is squeezed into a tenth of its starting space. More squeeze gives more power from each drop of fuel.", { p: { t: "stroke", hi: 1 } });
+  Q("eng", 3, "What is a dual clutch gearbox known for?", "Very fast gear changes", ["Having no gears at all", "Being the cheapest to build", "Needing no oil"], "One clutch handles the odd gears and the other the even gears. The next gear is always ready, so shifts take a split second.");
+  Q("eng", 3, "What does a limited slip differential do?", "Sends power to the wheel that has grip", ["Limits the car's top speed", "Stops the gearbox from slipping", "Locks the steering in a skid"], "A normal differential lets a spinning wheel waste the power. A limited slip one shares it with the wheel that can use it.");
+  Q("eng", 3, "What does an intercooler do on a turbo engine?", "Cools the squeezed air before it enters the engine", ["Cools the exhaust gas", "Cools the engine oil", "Cools the cabin"], "Squeezing air heats it up. Cooler air is denser, so more of it fits in the cylinder and makes more power.", { p: { t: "boost", k: "turbo" } });
+  Q("eng", 3, "What is turbo lag?", "The delay before the turbo spins up", ["A turbo that is too big for the car", "The noise a turbo makes", "The time it takes to change gear"], "A turbo needs exhaust flow to spin. Press the pedal at low revs and there is a short wait before the boost arrives.", { p: { t: "boost", k: "turbo" } });
+  Q("eng", 3, "What does the Hemi in a Hemi V8 describe?", "Dome shaped combustion chambers", ["A half size engine block", "A hybrid electric system", "A high efficiency muffler"], "Hemi is short for hemispherical. Chrysler made the design famous in its 1950s cars and 1960s muscle cars.");
+  Q("eng", 3, "What does Honda's VTEC system change?", "Valve timing and lift", ["Tire pressure", "Gear ratios", "Fuel type"], "At high revs VTEC switches to a wilder cam profile. One engine can be thrifty low down and strong up top.");
+  Q("eng", 3, "What was special about the Mazda 787B that won Le Mans in 1991?", "It used a rotary engine", ["It was fully electric", "It had six wheels", "It ran on diesel"], "It is still the only rotary powered car to win the 24 Hours of Le Mans.", { p: { t: "layout", k: "rotary" } });
+  Q("eng", 3, "Japan's tiny kei cars are limited to what engine size?", "660 cc", ["250 cc", "1,000 cc", "1,500 cc"], "Kei cars are Japan's smallest road cars. Rules cap the engine and the body size, and owners pay less tax.");
+
+  /* ---------- Brands: badges, names, groups ---------- */
+  Q("brd", 1, "Which brand's badge is a prancing horse on a yellow shield?", "Ferrari", ["Porsche", "Lamborghini", "Jaguar"], "The horse came from an Italian fighter ace of World War One. Yellow is the colour of Modena, Enzo Ferrari's home town.", { n: ["Porsche's crest has a horse too, taken from the arms of Stuttgart.", "Lamborghini's badge is a charging bull.", "Jaguar's badge is a leaping big cat."], p: { t: "flag", k: "it" } });
+  Q("brd", 1, "Which brand's badge is four linked rings?", "Audi", ["BMW", "Volkswagen", "Opel"], "The rings stand for four companies that joined in 1932 to form Auto Union: Audi, DKW, Horch and Wanderer.", { y: 1932 });
+  Q("brd", 1, "Which brand's badge is a three pointed star?", "Mercedes-Benz", ["Subaru", "Mitsubishi", "Chrysler"], "The three points stand for engines on land, at sea and in the air.", { n: ["Subaru's badge is a cluster of six stars.", "Mitsubishi's badge is three diamonds.", "Chrysler used a five pointed star called the Pentastar."], p: { t: "flag", k: "de" } });
+  Q("brd", 1, "Which brand's badge is a charging bull?", "Lamborghini", ["Ferrari", "Dodge", "Peugeot"], "Founder Ferruccio Lamborghini was born under Taurus and loved bullfighting. Many models are named after famous fighting bulls.", { n: ["Ferrari's is a prancing horse.", "Dodge used a ram's head.", "Peugeot's is a lion."], p: { t: "flag", k: "it" } });
+  Q("brd", 2, "Which brand's badge is a trident?", "Maserati", ["Alfa Romeo", "Lancia", "Pagani"], "It copies the trident held by the statue of Neptune in Bologna, the city where Maserati began.", { p: { t: "flag", k: "it" } });
+  Q("brd", 2, "Which brand's badge shows a cluster of six stars?", "Subaru", ["Mercedes-Benz", "Hyundai", "Mazda"], "Subaru is the Japanese name for the Pleiades star cluster. The stars also stand for the companies that merged to form its parent.", { p: { t: "flag", k: "jp" } });
+  Q("brd", 2, "Which brand's badge is three diamonds?", "Mitsubishi", ["Renault", "Suzuki", "Toyota"], "The name joins the Japanese words for three and for a diamond shape.", { n: ["Renault's badge is a single diamond.", "Suzuki's badge is a letter S.", "Toyota's badge is three overlapping ovals."], p: { t: "flag", k: "jp" } });
+  Q("brd", 1, "Which brand's badge is a blue oval?", "Ford", ["Volkswagen", "Fiat", "Subaru"], "Ford's script name has sat inside a blue oval since the late 1920s.", { p: { t: "flag", k: "us" } });
+  Q("brd", 2, "Which brand's badge is nicknamed the bowtie?", "Chevrolet", ["Cadillac", "Buick", "Dodge"], "The bowtie has been on Chevrolets since 1913.", { y: 1913 });
+  Q("brd", 2, "Which brand's badge is a lion?", "Peugeot", ["Jaguar", "Renault", "Citroen"], "The lion first stood for the strength of Peugeot's steel saw blades, long before the company built cars.", { n: ["Jaguar's is a leaping big cat.", "Renault's is a diamond.", "Citroen's is two chevrons."], p: { t: "flag", k: "fr" } });
+  Q("brd", 2, "Which brand's badge shows a red cross and a snake?", "Alfa Romeo", ["Fiat", "Ferrari", "Lancia"], "Both are old symbols of Milan, where Alfa Romeo was founded in 1910.", { y: 1910 });
+  Q("brd", 2, "Which brand's badge is a circle split into blue and white quarters?", "BMW", ["Audi", "Volkswagen", "Saab"], "The colours come from the flag of Bavaria, BMW's home. The story that it is a spinning propeller came later, from an advert.", { p: { t: "flag", k: "de" } });
+  Q("brd", 2, "Which brand's hood ornament is a flying lady called the Spirit of Ecstasy?", "Rolls-Royce", ["Bentley", "Jaguar", "Bugatti"], "She has ridden on the front of Rolls-Royce cars since 1911.", { y: 1911, n: ["Bentley uses a winged letter B.", "Jaguar used a leaping cat.", ""] });
+  Q("brd", 1, "Which brand's badge is a leaping big cat?", "Jaguar", ["Peugeot", "Ferrari", "Lamborghini"], "The leaper matches the name. The company took the name Jaguar in 1945.", { y: 1945, n: ["Peugeot's is a lion standing up.", "Ferrari's is a prancing horse.", "Lamborghini's is a charging bull."] });
+  Q("brd", 2, "Which brand's crest shows a black horse and the name Stuttgart?", "Porsche", ["Ferrari", "Mercedes-Benz", "Audi"], "The horse comes from the coat of arms of Stuttgart, Porsche's home city.", { n: ["Ferrari's horse stands alone on a yellow shield.", "Mercedes-Benz is from Stuttgart too, but its badge is a star.", ""], p: { t: "flag", k: "de" } });
+  Q("brd", 2, "Which British sports car brand, driven by James Bond, wears a pair of wings?", "Aston Martin", ["Bentley", "Jaguar", "Lotus"], "Bond first drove an Aston Martin DB5 in the 1964 film Goldfinger.", { y: 1964, n: ["Bentley wears wings too, around a letter B.", "", ""] });
+  Q("brd", 2, "Which brand's badge is two chevrons, like arrowheads pointing up?", "Citroen", ["Renault", "Peugeot", "Opel"], "Founder Andre Citroen started out making gears with V shaped teeth. The chevrons copy them.", { p: { t: "flag", k: "fr" } });
+  Q("brd", 3, "Which brand's badge is a lightning bolt in a circle?", "Opel", ["Skoda", "Seat", "Dacia"], "Blitz means lightning in German. Opel first used the name on its trucks.", { p: { t: "flag", k: "de" } });
+  Q("brd", 3, "Which brand's badge is a winged arrow?", "Skoda", ["Opel", "Saab", "Volvo"], "The Czech brand has used the winged arrow since the 1920s.", { p: { t: "flag", k: "cz" } });
+  Q("brd", 1, "What does Volkswagen mean in German?", "People's car", ["Fast wagon", "City car", "Family engine"], "It was created in the 1930s to build a simple car that ordinary families could afford. That car became the Beetle.", { y: 1937 });
+  Q("brd", 2, "What does BMW stand for, in English?", "Bavarian Motor Works", ["British Motor Works", "Berlin Motor Wagons", "Big Motor Works"], "In German it is Bayerische Motoren Werke. The company is based in Munich, the capital of Bavaria.", { p: { t: "flag", k: "de" } });
+  Q("brd", 3, "Fiat's name is short for a phrase meaning what?", "Italian car factory of Turin", ["Fast Italian auto technology", "First Italian auto team", "Factory of Italian art and tools"], "FIAT stands for Fabbrica Italiana Automobili Torino. It was founded in Turin in 1899.", { y: 1899 });
+  Q("brd", 3, "The name Audi is Latin for which word?", "Listen", ["Fast", "Ring", "Road"], "Founder August Horch could not use his own name on his second company. Horch means listen in German, so he used the Latin for it.");
+  Q("brd", 3, "The name Volvo is Latin for what?", "I roll", ["I fly", "I win", "I am safe"], "The name was first registered for ball bearings. It fit cars just as well.", { p: { t: "flag", k: "se" } });
+  Q("brd", 2, "What did the Toyota family business make before cars?", "Weaving looms", ["Bicycles", "Rice cookers", "Fishing boats"], "Sakichi Toyoda built automatic looms. His son Kiichiro used that money to start building cars in the 1930s.", { y: 1937 });
+  Q("brd", 2, "What did Lamborghini build before sports cars?", "Tractors", ["Motorbikes", "Pianos", "Aircraft"], "Ferruccio Lamborghini got rich building tractors after World War Two. He started making cars in 1963.", { y: 1963 });
+  Q("brd", 3, "What did Saab build before it made cars?", "Aircraft", ["Ships", "Trains", "Watches"], "Saab is short for Swedish Aeroplane Company. Its first car was shaped by aircraft engineers.", { p: { t: "flag", k: "se" } });
+  Q("brd", 3, "Which French brand made pepper mills and bicycles before cars?", "Peugeot", ["Renault", "Citroen", "Bugatti"], "Peugeot began as a family steel business in the early 1800s. It still sells pepper mills today.", { p: { t: "flag", k: "fr" } });
+  Q("brd", 3, "Mazda is based in which Japanese city?", "Hiroshima", ["Tokyo", "Osaka", "Nagoya"], "Mazda has been in Hiroshima since it began in 1920.", { y: 1920 });
+  Q("brd", 2, "Which luxury brand did Toyota launch in 1989?", "Lexus", ["Acura", "Infiniti", "Genesis"], "The first Lexus, the LS 400, took on the German luxury sedans and stunned them with its quietness.", { y: 1989, n: ["Acura belongs to Honda.", "Infiniti belongs to Nissan.", "Genesis belongs to Hyundai."] });
+  Q("brd", 2, "Which brand is Honda's luxury arm?", "Acura", ["Lexus", "Infiniti", "Genesis"], "Acura launched in North America in 1986. It was the first Japanese luxury car brand.", { y: 1986, n: ["Lexus belongs to Toyota.", "Infiniti belongs to Nissan.", "Genesis belongs to Hyundai."] });
+  Q("brd", 2, "Which brand is Nissan's luxury arm?", "Infiniti", ["Lexus", "Acura", "Genesis"], "Infiniti launched in 1989, the same year as Lexus.", { y: 1989, n: ["Lexus belongs to Toyota.", "Acura belongs to Honda.", "Genesis belongs to Hyundai."] });
+  Q("brd", 3, "Datsun was the old export name of which company?", "Nissan", ["Toyota", "Mazda", "Mitsubishi"], "Nissan sold its cars as Datsuns abroad until the 1980s. The Datsun 240Z made its name in America.", { p: { t: "flag", k: "jp" } });
+  Q("brd", 3, "What does the name Hyundai mean in Korean?", "Modernity", ["Mountain", "Speed", "Family"], "Hyundai began as a building company in 1947. It started making cars in 1967.", { y: 1967 });
+  Q("brd", 2, "AMG, M and RS are the names of what at Mercedes-Benz, BMW and Audi?", "Their high performance divisions", ["Their electric car ranges", "Their truck divisions", "Their racing fuel brands"], "A Mercedes-AMG, a BMW M car or an Audi RS is the fastest version of the model it is based on.");
+  Q("brd", 3, "What does GTI stand for on a Volkswagen Golf GTI?", "Grand Touring Injection", ["Golf Turbo Intercooler", "German Touring Icon", "Gear Twin Ignition"], "The 1976 Golf GTI swapped the carburettor for fuel injection. It started the hot hatch craze.", { y: 1976 });
+  Q("brd", 3, "Ferrari's racing team is called the Scuderia. What does the word mean?", "Stable", ["Speed", "Team", "Red"], "A scuderia is a stable for horses. It suits a brand with a prancing horse badge.");
+  Q("brd", 2, "Which German group owns Audi, Porsche, Lamborghini and Bentley?", "Volkswagen Group", ["BMW Group", "Mercedes-Benz Group", "Stellantis"], "Volkswagen Group also holds Skoda and Seat.", { p: { t: "flag", k: "de" } });
+  Q("brd", 2, "Which company owns Mini and Rolls-Royce cars?", "BMW", ["Volkswagen", "Ford", "Mercedes-Benz"], "BMW has owned Mini since the 1990s and has built Rolls-Royce cars since 2003.", { y: 2003, n: ["Volkswagen owns Bentley, which was once tied to Rolls-Royce.", "", ""] });
+  Q("brd", 3, "Which Indian company has owned Jaguar and Land Rover since 2008?", "Tata", ["Mahindra", "Maruti", "Bajaj"], "Tata bought both British brands from Ford in 2008.", { y: 2008 });
+  Q("brd", 3, "Which Chinese company has owned Volvo Cars since 2010?", "Geely", ["BYD", "SAIC", "Chery"], "Geely bought Volvo Cars from Ford in 2010. Volvo is still based in Sweden.", { y: 2010 });
+  Q("brd", 2, "Jeep, Dodge, Fiat and Peugeot all belong to which group?", "Stellantis", ["General Motors", "Volkswagen Group", "Renault Group"], "Stellantis formed in 2021 when Fiat Chrysler merged with the French PSA Group.", { y: 2021 });
+  Q("brd", 1, "Chevrolet, Cadillac, Buick and GMC all belong to which company?", "General Motors", ["Ford", "Stellantis", "Toyota"], "General Motors was founded in 1908 and grew by collecting brands.", { y: 1908 });
+  Q("brd", 2, "Lincoln is the luxury brand of which company?", "Ford", ["General Motors", "Chrysler", "Honda"], "Ford bought Lincoln in 1922. Its great rival is Cadillac, from General Motors.", { y: 1922 });
+  Q("brd", 3, "Which General Motors brand, home of the GTO and the Firebird, closed in 2010?", "Pontiac", ["Oldsmobile", "Saturn", "Hummer"], "General Motors shut Pontiac down after its 2009 bankruptcy.", { y: 2010, n: ["Oldsmobile closed earlier, in 2004.", "Saturn closed in 2010 too, but it never made the GTO.", "Hummer closed in 2010 and later came back as an electric GMC."] });
+  Q("brd", 3, "Which Italian sports car maker split from Fiat and has traded as its own company since 2015?", "Ferrari", ["Maserati", "Lamborghini", "Alfa Romeo"], "Ferrari listed its shares in New York in 2015 and became fully separate in 2016.", { y: 2015 });
+  Q("brd", 2, "Which company was the world's top selling carmaker every year from 2020 to 2025?", "Toyota", ["Volkswagen", "Ford", "Tesla"], "Toyota sold more than 10 million vehicles in 2025, counting its Daihatsu and Hino brands.", { n: ["Volkswagen was second in those years.", "", ""], p: { t: "flag", k: "jp" } });
+
+  /* Brand, country code, a line about its home, difficulty. Each makes a "Which country is it from?" question. */
+  var BRANDS = [
+    ["Toyota", "jp", "Toyota is from Toyota City in Japan. The city was renamed after the company.", 1], ["Honda", "jp", "Honda began in Hamamatsu, Japan, building motorbike engines.", 1], ["Nissan", "jp", "Nissan is based in Yokohama, Japan.", 1],
+    ["Mazda", "jp", "Mazda is from Hiroshima, Japan.", 2], ["Subaru", "jp", "Subaru is Japanese. It is known for boxer engines and all wheel drive.", 1], ["Suzuki", "jp", "Suzuki is from Hamamatsu, Japan. It is a master of small cars.", 2],
+    ["Lexus", "jp", "Lexus is Japanese. It is Toyota's luxury brand.", 1], ["Mitsubishi", "jp", "Mitsubishi is Japanese. It is based in Tokyo.", 1],
+    ["BMW", "de", "BMW is from Munich, in the German state of Bavaria.", 1], ["Mercedes-Benz", "de", "Mercedes-Benz is from Stuttgart, Germany.", 1], ["Porsche", "de", "Porsche is from Stuttgart, Germany.", 1],
+    ["Audi", "de", "Audi is from Ingolstadt, Germany.", 1], ["Volkswagen", "de", "Volkswagen is from Wolfsburg, Germany. The town was built for the factory.", 1], ["Opel", "de", "Opel is from Russelsheim, Germany.", 3],
+    ["Ferrari", "it", "Ferrari is from Maranello, Italy.", 1], ["Lamborghini", "it", "Lamborghini is from Sant'Agata Bolognese, Italy. It is a short drive from Ferrari.", 1], ["Fiat", "it", "Fiat is from Turin, Italy.", 1],
+    ["Maserati", "it", "Maserati is from Modena, Italy.", 2], ["Alfa Romeo", "it", "Alfa Romeo was founded in Milan, Italy.", 2], ["Pagani", "it", "Pagani builds its hypercars near Modena, Italy.", 3], ["Lancia", "it", "Lancia is from Turin, Italy. It was a rally legend.", 3],
+    ["Renault", "fr", "Renault is French. It was founded near Paris in 1899.", 1], ["Peugeot", "fr", "Peugeot is French. It is one of the oldest car makers in the world.", 1], ["Citroen", "fr", "Citroen is French. It was founded in Paris in 1919.", 2], ["Bugatti", "fr", "Bugatti is based in Molsheim, France. Its founder was Italian.", 2],
+    ["Jaguar", "gb", "Jaguar is British. Its home for most of its life was Coventry.", 1], ["Land Rover", "gb", "Land Rover is British. The first one was built in Solihull in 1948.", 1], ["Rolls-Royce", "gb", "Rolls-Royce is British. Its cars are built at Goodwood in England.", 1],
+    ["Bentley", "gb", "Bentley is British. Its cars are built in Crewe, England.", 2], ["Aston Martin", "gb", "Aston Martin is British. Its home is Gaydon, England.", 1], ["McLaren", "gb", "McLaren is based in Woking, England. Its founder was from New Zealand.", 2],
+    ["Mini", "gb", "Mini is British. Its home factory is in Oxford, England.", 1], ["Lotus", "gb", "Lotus is from Hethel, in the east of England.", 2],
+    ["Ford", "us", "Ford is from Dearborn, Michigan, next to Detroit.", 1], ["Chevrolet", "us", "Chevrolet is American. It was founded in Detroit in 1911.", 1], ["Tesla", "us", "Tesla is American. It began in California in 2003 and is now based in Texas.", 1],
+    ["Jeep", "us", "Jeep is American. It grew out of a US Army vehicle from World War Two.", 1], ["Cadillac", "us", "Cadillac is American. It is named after the founder of Detroit.", 1], ["Dodge", "us", "Dodge is American. The Dodge brothers started it in Detroit.", 1],
+    ["Volvo", "se", "Volvo is from Gothenburg, Sweden.", 1], ["Koenigsegg", "se", "Koenigsegg builds hypercars in Angelholm, Sweden.", 3], ["Saab", "se", "Saab was Swedish. It grew out of an aircraft maker and stopped building cars in the 2010s.", 2], ["Polestar", "se", "Polestar is Swedish. It grew out of Volvo's racing partner.", 3],
+    ["Hyundai", "kr", "Hyundai is from South Korea. Its home is Seoul.", 1], ["Kia", "kr", "Kia is from South Korea. It is a sister company of Hyundai.", 1],
+    ["BYD", "cn", "BYD is from Shenzhen, China. It started out making batteries.", 2], ["Geely", "cn", "Geely is from Hangzhou, China. It owns Volvo Cars.", 3],
+    ["Tata", "in", "Tata is from India. It owns Jaguar and Land Rover.", 2], ["Mahindra", "in", "Mahindra is from Mumbai, India. It is known for tough SUVs and tractors.", 3],
+    ["Skoda", "cz", "Skoda is from Mlada Boleslav in Czechia.", 2], ["Seat", "es", "Seat is from Spain. Its home is near Barcelona.", 2], ["Dacia", "ro", "Dacia is from Romania. It is owned by Renault.", 3],
+    ["Holden", "au", "Holden was Australia's own car brand. It closed in 2020.", 3], ["Rimac", "hr", "Rimac builds electric hypercars in Croatia.", 3], ["Lada", "ru", "Lada is Russian. Its boxy cars were everywhere in the Soviet Union.", 3], ["Proton", "my", "Proton is Malaysia's national car brand.", 3]
+  ];
+  /* Model, brand, a line about it, difficulty. Each makes a "Which brand is behind it?" question. */
+  var MODELS = [
+    ["Mustang", "Ford", "The Mustang arrived in 1964 and started the pony car class.", 1], ["F-150", "Ford", "The F-Series pickup has been America's best selling vehicle for over 40 years.", 1], ["Model T", "Ford", "The Model T put the world on wheels from 1908.", 1],
+    ["Corvette", "Chevrolet", "The Corvette has been America's sports car since 1953.", 1], ["Camaro", "Chevrolet", "The Camaro was Chevrolet's 1966 answer to the Mustang.", 2], ["Silverado", "Chevrolet", "The Silverado is Chevrolet's full size pickup and the F-150's rival.", 2],
+    ["911", "Porsche", "The 911 has kept the same basic shape and rear engine since the 1960s.", 1], ["Civic", "Honda", "The Civic arrived in 1972 as a small, thrifty car, just before the oil crisis.", 1], ["Accord", "Honda", "The Accord was the first Japanese car built in the United States, in 1982.", 3], ["NSX", "Honda", "The NSX was a supercar you could drive every day.", 3],
+    ["Golf", "Volkswagen", "The Golf replaced the Beetle as Volkswagen's main car in 1974.", 1], ["Beetle", "Volkswagen", "More than 21 million Beetles were built over 65 years.", 1],
+    ["Corolla", "Toyota", "The Corolla is the best selling car name of all time.", 1], ["Land Cruiser", "Toyota", "The Land Cruiser is famous for surviving the toughest places on Earth.", 1], ["Prius", "Toyota", "The Prius was the first mass produced hybrid car.", 1], ["Supra", "Toyota", "The Supra is a legend with tuners for its strong straight six.", 2], ["Hilux", "Toyota", "The Hilux is a pickup with a name for being nearly impossible to kill.", 2],
+    ["Wrangler", "Jeep", "The Wrangler is the direct descendant of the World War Two Jeep.", 1], ["Model 3", "Tesla", "The Model 3 became the first electric car to sell in the millions.", 1],
+    ["MX-5 Miata", "Mazda", "The MX-5 is the best selling two seat sports car in history.", 1], ["RX-7", "Mazda", "The RX-7 used a rotary engine with no pistons.", 2], ["GT-R", "Nissan", "The GT-R is nicknamed Godzilla.", 2], ["Patrol", "Nissan", "The Patrol is Nissan's big off roader, a rival to the Land Cruiser.", 3],
+    ["Impreza WRX", "Subaru", "The WRX made its name winning rallies in blue and gold.", 2], ["Outback", "Subaru", "The Outback is a lifted wagon made for rough roads.", 3], ["Lancer Evolution", "Mitsubishi", "The Evo was the WRX's great rally rival.", 2],
+    ["Defender", "Land Rover", "The Defender is the heir of the 1948 original Land Rover.", 2], ["Countach", "Lamborghini", "The Countach was the wedge shaped poster car of the 1970s and 1980s.", 2], ["Huracan", "Lamborghini", "Lamborghinis like the Huracan are named after fighting bulls.", 3],
+    ["Testarossa", "Ferrari", "The Testarossa was the wide Ferrari with long side strakes from the 1980s.", 2], ["F40", "Ferrari", "The F40 was the last Ferrari approved by Enzo Ferrari himself.", 2], ["Phantom", "Rolls-Royce", "The Phantom name has been on the grandest Rolls-Royce since 1925.", 2],
+    ["Challenger", "Dodge", "The Challenger is a classic American muscle car.", 2], ["2CV", "Citroen", "The 2CV was France's simple people's car, built from 1948 to 1990.", 2], ["E-Type", "Jaguar", "The E-Type of 1961 is often called the most beautiful car ever made.", 2],
+    ["Chiron", "Bugatti", "The Chiron followed the Veyron with about 1,500 horsepower.", 2], ["Veyron", "Bugatti", "The Veyron of 2005 had 1,001 horsepower and passed 400 km/h.", 2], ["DB5", "Aston Martin", "The DB5 is James Bond's most famous car.", 2], ["Elise", "Lotus", "The Elise is a tiny, very light sports car.", 3],
+    ["Quattro", "Audi", "The Quattro of 1980 brought four wheel drive to rallying.", 2], ["500", "Fiat", "The tiny Fiat 500 of 1957 put Italy on wheels.", 2], ["Giulia", "Alfa Romeo", "The Giulia is Alfa Romeo's sporty sedan.", 3], ["Octavia", "Skoda", "The Octavia is Skoda's best seller.", 3],
+    ["G-Class", "Mercedes-Benz", "The boxy G-Class began as a military vehicle in 1979.", 2], ["S-Class", "Mercedes-Benz", "The S-Class is where new safety tech like anti lock brakes often appeared first.", 2], ["3 Series", "BMW", "The 3 Series has been the benchmark sports sedan since 1975.", 2],
+    ["Cooper", "Mini", "The Cooper name comes from racing car builder John Cooper.", 2], ["XC90", "Volvo", "The XC90 is Volvo's big family SUV.", 3]
+  ];
+
+  /* ---------- Models and design ---------- */
+  Q("mod", 1, "Which body style has three boxes: hood, cabin and a separate trunk?", "Sedan", ["Hatchback", "Wagon", "Minivan"], "A sedan's trunk is closed off from the cabin. In Britain it is called a saloon.", { p: { t: "body", k: "sedan" } });
+  Q("mod", 1, "Which body style has a rear door that lifts up, window and all?", "Hatchback", ["Sedan", "Coupe", "Pickup truck"], "The hatch opens the whole back of the car. Fold the seats and it swallows big loads.", { p: { t: "body", k: "hatch" } });
+  Q("mod", 1, "Which body style has an open cargo bed at the back?", "Pickup truck", ["SUV", "Wagon", "Minivan"], "Pickups carry loads in an open bed behind the cab. They are the best selling vehicles in North America.", { p: { t: "body", k: "pickup" } });
+  Q("mod", 1, "Which body style stretches the roof all the way back for extra cargo room?", "Wagon", ["Sedan", "Coupe", "Roadster"], "A wagon is like a sedan with the roof carried to the tail. In Britain it is called an estate.", { p: { t: "body", k: "wagon" } });
+  Q("mod", 1, "Which body style has a roof that folds down?", "Convertible", ["Coupe", "Hatchback", "Sedan"], "Convertibles are also called cabriolets. A two seat one is a roadster.", { p: { t: "body", k: "conv" } });
+  Q("mod", 1, "A two door car with a low, sloping roof is called a what?", "Coupe", ["Wagon", "Minivan", "Pickup truck"], "Coupe comes from the French word for cut. The roofline is cut short and low.", { p: { t: "body", k: "coupe" } });
+  Q("mod", 1, "What does SUV stand for?", "Sport utility vehicle", ["Super urban vehicle", "Standard utility van", "Sport and university vehicle"], "SUVs mix a tall body with a raised ride height. They are now the most popular kind of new car.", { p: { t: "body", k: "suv" } });
+  Q("mod", 1, "Which body style has sliding rear doors and room for seven?", "Minivan", ["Coupe", "Sedan", "Roadster"], "The modern minivan arrived in 1984 from Chrysler.", { p: { t: "body", k: "van" } });
+  Q("mod", 1, "What body style is this?", "Sedan", ["Hatchback", "Pickup truck", "Minivan"], "Three boxes: hood, cabin and a separate trunk.", { qp: { t: "body", k: "sedan" } });
+  Q("mod", 1, "What body style is this?", "Hatchback", ["Sedan", "Pickup truck", "Convertible"], "The roof runs to the back and ends in a door that lifts up.", { qp: { t: "body", k: "hatch" } });
+  Q("mod", 1, "What body style is this?", "Wagon", ["Coupe", "Sedan", "Pickup truck"], "The long roof gives extra cargo room behind the rear seats.", { qp: { t: "body", k: "wagon" } });
+  Q("mod", 1, "What body style is this?", "Pickup truck", ["SUV", "Minivan", "Wagon"], "A cab for people and an open bed for cargo.", { qp: { t: "body", k: "pickup" } });
+  Q("mod", 1, "What body style is this?", "Coupe", ["Sedan", "Wagon", "SUV"], "Two doors and a low roof that slopes to the tail.", { qp: { t: "body", k: "coupe" } });
+  Q("mod", 1, "What body style is this?", "SUV", ["Sedan", "Coupe", "Convertible"], "A tall body that sits high off the road.", { qp: { t: "body", k: "suv" } });
+  Q("mod", 1, "What body style is this?", "Convertible", ["Hatchback", "Minivan", "Wagon"], "No fixed roof. The top folds away behind the seats.", { qp: { t: "body", k: "conv" } });
+  Q("mod", 1, "What body style is this?", "Minivan", ["Coupe", "Pickup truck", "Sedan"], "One tall box with room for three rows of seats.", { qp: { t: "body", k: "van" } });
+  Q("mod", 2, "Doors hinged at the roof that open upward like wings are called what?", "Gullwing doors", ["Scissor doors", "Suicide doors", "Barn doors"], "The 1954 Mercedes-Benz 300 SL made them famous. The DeLorean used them too.", { n: ["Scissor doors swing up from a hinge near the front, as on a Lamborghini.", "Suicide doors are hinged at the back.", "Barn doors are twin rear doors on vans."] });
+  Q("mod", 2, "Doors that swing straight up from a hinge near the front, as on a Lamborghini, are called what?", "Scissor doors", ["Gullwing doors", "Butterfly doors", "Suicide doors"], "The Lamborghini Countach made them famous in the 1970s.", { n: ["Gullwing doors are hinged at the roof.", "Butterfly doors swing up and outward, as on a McLaren.", "Suicide doors are hinged at the back."] });
+  Q("mod", 2, "Rear hinged doors that open backward have what nickname?", "Suicide doors", ["Gullwing doors", "Scissor doors", "Pocket doors"], "Makers prefer the name coach doors. Rolls-Royce still uses them.");
+  Q("mod", 2, "What is a hot hatch?", "A small hatchback with a powerful engine", ["A hatchback with heated seats", "A car with a sunroof", "A van with racing stripes"], "The Volkswagen Golf GTI of 1976 set the recipe: a practical small car that is also fast.", { y: 1976 });
+  Q("mod", 2, "What is a pony car?", "An affordable, sporty American coupe", ["A very small city car", "A car pulled by a horse", "Any car with a horse badge"], "The class is named after the Ford Mustang of 1964. The Camaro and Challenger followed.", { y: 1964 });
+  Q("mod", 2, "What is a muscle car?", "An American car with a big, powerful V8", ["A car with wide tires only", "A heavy armoured car", "A truck for towing"], "The 1964 Pontiac GTO is often called the first. Straight line speed was the point.", { y: 1964 });
+  Q("mod", 2, "What is a grand tourer, or GT, built for?", "Fast, comfortable long distance driving", ["Off road racing", "City parking", "Carrying cargo"], "The name comes from the Grand Tour, the long trips young Europeans once took across the continent.");
+  Q("mod", 2, "What does a rear wing do at speed?", "Pushes the car down for more grip", ["Lifts the car to cut drag", "Cools the engine", "Keeps the trunk shut"], "It works like an upside down aircraft wing. The push is called downforce.");
+  Q("mod", 2, "A car whose body and frame are one single shell has what kind of build?", "Unibody", ["Body on frame", "Tube frame", "Ladder frame"], "Most cars today are unibody. Big pickups still bolt a separate body onto a strong frame.");
+  Q("mod", 2, "What does a low drag coefficient mean?", "The car slips through the air easily", ["The car is very light", "The car has small brakes", "The car has a low top speed"], "Less drag means less fuel or battery used at speed. That is why electric cars have such smooth shapes.");
+  Q("mod", 3, "What is a targa top?", "A lift out roof panel with a fixed bar behind the seats", ["A roof made of glass", "A roof that folds into the trunk", "A roof with a built in tent"], "Porsche named it after the Targa Florio road race in Sicily.");
+  Q("mod", 2, "What is a fastback?", "A roof that slopes in one line down to the tail", ["A car with a rear engine", "A car with a big spoiler", "A very quick gearbox"], "The 1960s Ford Mustang fastback is a famous example.", { p: { t: "body", k: "coupe" } });
+  Q("mod", 2, "What is a roadster?", "A two seat car with an open top", ["A car made only for motorways", "A truck for road repairs", "A four door racing car"], "The Mazda MX-5 is the best selling roadster of all time.", { p: { t: "body", k: "conv" } });
+  Q("mod", 3, "What is a shooting brake?", "A sporty wagon, often with two doors", ["A brake for racing", "A hunting truck", "A parking sensor"], "The name comes from the carriages British hunting parties once used.", { p: { t: "body", k: "wagon" } });
+  Q("mod", 2, "What is a crossover?", "An SUV shaped car built on a car platform", ["A car that crosses rivers", "A mix of truck and bus", "A car with two engines"], "Crossovers look like SUVs but drive like cars, because underneath they are cars.", { p: { t: "body", k: "suv" } });
+  Q("mod", 3, "A supercar with around 1,000 horsepower or more is often called what?", "A hypercar", ["A megacar", "A turbocar", "A maxicar"], "The Bugatti Veyron opened the hypercar age in 2005.", { y: 2005 });
+  Q("mod", 1, "Which car put the world on wheels and was built on a moving assembly line?", "Ford Model T", ["Volkswagen Beetle", "Austin 7", "Fiat 500"], "About 15 million were built from 1908 to 1927. Its nickname was the Tin Lizzie.", { y: 1908 });
+  Q("mod", 1, "Which small German car was designed by Ferdinand Porsche as a people's car?", "Volkswagen Beetle", ["Mini", "Trabant", "Citroen 2CV"], "More than 21 million were built. The last one left a factory in Mexico in 2003.", { y: 1938 });
+  Q("mod", 1, "Which tiny British car of 1959 turned its engine sideways to save space?", "Mini", ["Fiat 500", "Volkswagen Beetle", "Morris Minor"], "Designer Alec Issigonis fit four adults into a car just three metres long.", { y: 1959 });
+  Q("mod", 1, "Which car started the pony car class in 1964?", "Ford Mustang", ["Chevrolet Corvette", "Dodge Viper", "Pontiac Firebird"], "Ford sold over 400,000 Mustangs in the first year.", { y: 1964 });
+  Q("mod", 1, "Which American sports car has been built since 1953?", "Chevrolet Corvette", ["Ford Mustang", "Dodge Viper", "Shelby Cobra"], "The first Corvettes had a body made of fibreglass. In 2020 the engine moved to the middle.", { y: 1953 });
+  Q("mod", 1, "Which car name is the best selling of all time, with over 50 million sold?", "Toyota Corolla", ["Volkswagen Beetle", "Ford Model T", "Honda Civic"], "The Corolla has been on sale since 1966 and is built all over the world.", { y: 1966 });
+  Q("mod", 1, "Which car, launched in Japan in 1997, was the first mass produced hybrid?", "Toyota Prius", ["Honda Civic", "Nissan Leaf", "Tesla Model S"], "The Prius paired a small gasoline engine with an electric motor and made hybrids normal.", { y: 1997 });
+  Q("mod", 1, "Which 2012 electric sedan proved that electric cars could be fast and go far?", "Tesla Model S", ["Nissan Leaf", "Toyota Prius", "Chevrolet Volt"], "The Model S had a huge touchscreen, long range and startling speed.", { y: 2012 });
+  Q("mod", 2, "Which 2010 hatchback was the first modern mass market electric car?", "Nissan Leaf", ["Tesla Model 3", "Toyota Prius", "BMW i3"], "The Leaf was the world's best selling electric car for most of the 2010s.", { y: 2010 });
+  Q("mod", 2, "Which army 4x4 from World War Two led to the Jeep brand?", "Willys MB", ["Land Rover", "Hummer H1", "Toyota Land Cruiser"], "Willys and Ford built about 640,000 of them for the Allies.", { y: 1941 });
+  Q("mod", 2, "Which British 4x4 from 1948 was inspired by the wartime Jeep?", "Land Rover", ["Range Rover", "Mini", "Austin 7"], "The first Land Rover was sketched in the sand on a Welsh beach.", { y: 1948 });
+  Q("mod", 2, "Which French car stunned the 1955 Paris show with its spaceship shape and self levelling suspension?", "Citroen DS", ["Renault 4", "Peugeot 205", "Citroen 2CV"], "Citroen took 12,000 orders on the first day.", { y: 1955 });
+  Q("mod", 2, "Which British sports car of 1961 is often called the most beautiful car ever made?", "Jaguar E-Type", ["Aston Martin DB5", "Lotus Elan", "MGB"], "Enzo Ferrari is said to have called it exactly that.", { y: 1961 });
+  Q("mod", 2, "Which 1966 Lamborghini, with a V12 behind the seats, is often called the first supercar?", "Miura", ["Countach", "Diablo", "Espada"], "Its shape was drawn by a young Marcello Gandini.", { y: 1966 });
+  Q("mod", 2, "Which wedge shaped Lamborghini made scissor doors famous?", "Countach", ["Miura", "Urraco", "Huracan"], "It was on bedroom posters all through the 1970s and 1980s.", { y: 1974 });
+  Q("mod", 2, "Which 1992 supercar puts the driver in the middle, with a passenger seat on each side?", "McLaren F1", ["Ferrari F40", "Bugatti EB110", "Jaguar XJ220"], "With a BMW V12 it hit 240 mph, a record for road cars that stood for years.", { y: 1992 });
+  Q("mod", 2, "Which 1987 supercar was the last Ferrari approved by Enzo Ferrari himself?", "Ferrari F40", ["Ferrari Testarossa", "Ferrari Enzo", "Ferrari 250 GTO"], "It was built to mark 40 years of Ferrari. It had no carpets and no radio.", { y: 1987 });
+  Q("mod", 2, "Which 2005 car had 1,001 horsepower and passed 400 km/h?", "Bugatti Veyron", ["McLaren F1", "Ferrari Enzo", "Porsche Carrera GT"], "It needed ten radiators to keep its W16 engine cool.", { y: 2005 });
+  Q("mod", 2, "Which 1989 Japanese roadster brought back the small, simple sports car?", "Mazda MX-5 Miata", ["Toyota MR2", "Honda S2000", "Nissan 240SX"], "It copied the feel of old British roadsters but started every morning.", { y: 1989 });
+  Q("mod", 3, "Which Japanese supercar of 1990 was tuned with help from Formula 1 champion Ayrton Senna?", "Honda NSX", ["Toyota Supra", "Nissan 300ZX", "Mazda RX-7"], "It had an aluminium body and showed that a supercar could be easy to live with.", { y: 1990 });
+  Q("mod", 2, "Which Japanese performance car is nicknamed Godzilla?", "Nissan Skyline GT-R", ["Toyota Supra", "Honda NSX", "Mitsubishi 3000GT"], "Australian writers gave it the name when it crushed their touring car races around 1990.", { y: 1989 });
+  Q("mod", 1, "Which stainless steel car with gullwing doors became a time machine in Back to the Future?", "DeLorean DMC-12", ["Lotus Esprit", "Pontiac Fiero", "Bricklin SV-1"], "It was built in Northern Ireland from 1981. Its shape was drawn by Giorgetto Giugiaro.", { y: 1981 });
+  Q("mod", 2, "Which 1954 Mercedes-Benz was famous for its gullwing doors?", "300 SL", ["190 SL", "540 K", "600"], "The doors were not for show. The racing style frame ran too high along the sides for normal doors.", { y: 1954 });
+  Q("mod", 2, "Which rally car, launched in 1980, brought four wheel drive to the sport?", "Audi Quattro", ["Lancia Stratos", "Ford Escort", "Subaru Impreza"], "After the Quattro, every winning rally car needed four wheel drive.", { y: 1980 });
+  Q("mod", 2, "Which Ford beat Ferrari at Le Mans four years in a row, starting in 1966?", "GT40", ["Mustang", "Thunderbird", "Cortina"], "Henry Ford II built it after Enzo Ferrari backed out of selling him the company. The 40 is its height in inches.", { y: 1966 });
+  Q("mod", 1, "Which pickup has been the best selling vehicle in the United States for over 40 years?", "Ford F-Series", ["Chevrolet Silverado", "Ram 1500", "Toyota Tacoma"], "The F-150 is the best known of the family.", { p: { t: "body", k: "pickup" } });
+  Q("mod", 2, "Which tiny Italian city car of 1957 has its little engine in the back?", "Fiat 500", ["Mini", "Vespa 400", "Citroen 2CV"], "It is under three metres long. Italians call it the Cinquecento.", { y: 1957 });
+  Q("mod", 3, "Which simple French car was designed to carry farmers and a basket of eggs across a ploughed field?", "Citroen 2CV", ["Renault 4", "Peugeot 203", "Citroen DS"], "The brief said no eggs could break. It stayed in production from 1948 to 1990.", { y: 1948 });
+  Q("mod", 3, "Which East German car had a body made of a cotton and plastic mix called Duroplast?", "Trabant", ["Wartburg", "Lada", "Skoda"], "It had a smoky two stroke engine. It became a symbol of the fall of the Berlin Wall.");
+  Q("mod", 3, "Which Indian car was unveiled in 2008 as the cheapest new car in the world?", "Tata Nano", ["Maruti 800", "Hindustan Ambassador", "Mahindra Thar"], "It was priced at about one lakh rupees, around 2,500 US dollars at the time.", { y: 2008 });
+  Q("mod", 2, "Which Volkswagen hatchback replaced the Beetle as its main car in 1974?", "Golf", ["Polo", "Passat", "Jetta"], "Its crisp, boxy shape was drawn by Giorgetto Giugiaro.", { y: 1974 });
+  Q("mod", 2, "Which American brand built the 1959 car with the tallest tailfins of all?", "Cadillac", ["Chevrolet", "Buick", "Lincoln"], "The 1959 Cadillac's fins were inspired by jet fighters and rockets.", { y: 1959 });
+  Q("mod", 3, "Which wedge shaped Italian rally car of the 1970s used a Ferrari V6?", "Lancia Stratos", ["Fiat 131", "Alfa Romeo Montreal", "Lancia Delta"], "It was the first car designed from scratch for rallying. It won three world titles in a row.", { y: 1974 });
+  Q("mod", 3, "Which car became the first to pass 300 mph, in 2019?", "Bugatti Chiron", ["Koenigsegg Agera", "McLaren Speedtail", "Hennessey Venom"], "A modified Chiron hit 304 mph on a test track in Germany.", { y: 2019 });
+  Q("mod", 3, "Which jet powered car set the land speed record in 1997 and broke the sound barrier?", "Thrust SSC", ["Bluebird", "Spirit of America", "Bloodhound"], "It reached 1,228 km/h in the Nevada desert. Nothing has gone faster on land since.", { y: 1997 });
+  Q("mod", 2, "Which Toyota is famous in tuning circles for its strong 2JZ straight six engine?", "Supra", ["Celica", "MR2", "Corolla"], "The 1990s Supra's engine can take huge power with stock parts inside.", { p: { t: "layout", k: "i6" } });
+
+  /* ---------- History ---------- */
+  Q("his", 1, "Who built the first practical car, in 1886?", "Karl Benz", ["Henry Ford", "Rudolf Diesel", "Ferdinand Porsche"], "His Patent Motorwagen had three wheels and less than one horsepower.", { y: 1886, n: ["Henry Ford made cars affordable, about 20 years later.", "Rudolf Diesel invented the diesel engine.", "Ferdinand Porsche designed the Beetle in the 1930s."] });
+  Q("his", 2, "How many wheels did the first Benz car have?", "Three", ["Two", "Four", "Six"], "Karl Benz used a single front wheel because he had not yet worked out a good way to steer two.", { y: 1886 });
+  Q("his", 2, "Who made the first long trip by car, in 1888, without telling her husband?", "Bertha Benz", ["Mary Anderson", "Amelia Earhart", "Florence Lawrence"], "She drove about 100 km with her two sons to visit her mother. The trip proved the car worked and made headlines.", { y: 1888 });
+  Q("his", 1, "What did Henry Ford introduce in 1913 that slashed the time to build a car?", "The moving assembly line", ["The electric starter", "The steel body", "The V8 engine"], "Building a Model T dropped from over 12 hours to about 90 minutes.", { y: 1913 });
+  Q("his", 1, "In which year did the Ford Model T go on sale?", "1908", ["1888", "1928", "1948"], "It stayed in production for 19 years.", { y: 1908 });
+  Q("his", 2, "For years, the Model T came in just one colour. Which?", "Black", ["Red", "Green", "White"], "One colour kept the line simple and fast. Ford wrote that buyers could have any colour, so long as it was black.", { y: 1914 });
+  Q("his", 2, "Which 1912 invention ended the need to crank an engine by hand?", "The electric starter", ["The spark plug", "The carburettor", "The battery"], "Charles Kettering built it for Cadillac. Hand cranks could break an arm.", { y: 1912 });
+  Q("his", 1, "Which life saving device did Volvo introduce in 1959 and let every car maker copy for free?", "The three point seat belt", ["The airbag", "Anti lock brakes", "The crumple zone"], "Engineer Nils Bohlin designed it. It is thought to have saved over a million lives.", { y: 1959 });
+  Q("his", 1, "Which American city is called the Motor City?", "Detroit", ["Chicago", "Los Angeles", "Houston"], "Ford, General Motors and Chrysler all grew up in and around Detroit.", { p: { t: "flag", k: "us" } });
+  Q("his", 1, "What is Germany's famous high speed motorway network called?", "The Autobahn", ["The Autostrada", "The Interstate", "The Motorway"], "Some stretches have no speed limit at all.", { n: ["That is Italy's.", "That is the United States'.", "That is Britain's."], p: { t: "flag", k: "de" } });
+  Q("his", 2, "Which 1973 event pushed drivers toward small, fuel saving cars?", "The oil crisis", ["The moon landing", "The first car radio", "The end of the Beetle"], "Oil prices shot up and fuel ran short. Small Japanese cars suddenly made a lot of sense.", { y: 1973 });
+  Q("his", 2, "Which toxic additive was removed from gasoline starting in the 1970s?", "Lead", ["Sugar", "Salt", "Iron"], "Lead stopped engine knock but poisoned the air. It also ruins catalytic converters.", { y: 1975 });
+  Q("his", 2, "Which 1965 book by Ralph Nader pushed car makers to take safety seriously?", "Unsafe at Any Speed", ["The Car Book", "Speed Kills", "Crash Course"], "It led to new US safety laws and to seat belts in every car.", { y: 1965 });
+  Q("his", 2, "What is Toyota's famous way of building cars with very little waste called?", "The Toyota Production System", ["The Detroit Method", "The Assembly Code", "The Kyoto Plan"], "Its ideas, like just in time delivery, are copied by factories everywhere. It is also known as lean manufacturing.");
+  Q("his", 2, "Which engine did Nikolaus Otto build in 1876?", "The four stroke engine", ["The diesel engine", "The steam engine", "The rotary engine"], "Almost every gasoline car engine since has used his four stroke cycle.", { p: { t: "stroke" } });
+  Q("his", 2, "Which engine did Rudolf Diesel invent in the 1890s?", "An engine that lights fuel by compression alone", ["The first V8", "The rotary engine", "The two stroke engine"], "His engine needed no spark and wasted less fuel. It still carries his name.", { y: 1893 });
+  Q("his", 2, "Around 1900, which three kinds of car competed for buyers?", "Steam, electric and gasoline", ["Diesel, hybrid and gasoline", "Wind, steam and coal", "Solar, electric and diesel"], "Electric cars were quiet and popular in cities. Cheap gasoline and the electric starter later tipped the race.", { y: 1900 });
+  Q("his", 3, "The first car to pass 100 km/h, in 1899, ran on what?", "Electricity", ["Steam", "Gasoline", "Diesel"], "The torpedo shaped car was called La Jamais Contente, which means the never satisfied.", { y: 1899 });
+  Q("his", 2, "Which race, first run in 1923, lasts a full day and night?", "The 24 Hours of Le Mans", ["The Indianapolis 500", "The Monaco Grand Prix", "The Dakar Rally"], "Teams of drivers share one car and race around the clock in France.", { y: 1923 });
+  Q("his", 2, "Which American race covers 500 miles at a track called the Brickyard?", "The Indianapolis 500", ["The Daytona 500", "The Baja 1000", "The Pikes Peak climb"], "It was first run in 1911. The track was once paved with over three million bricks.", { y: 1911 });
+  Q("his", 2, "Which famous Grand Prix runs through the tight streets of a tiny country on the Mediterranean?", "The Monaco Grand Prix", ["The Italian Grand Prix", "The British Grand Prix", "The Belgian Grand Prix"], "It was first run in 1929. Passing there is almost impossible.", { y: 1929 });
+  Q("his", 3, "Which German race track is nicknamed the Green Hell?", "The Nurburgring", ["Hockenheim", "Spa", "Monza"], "Its old loop is over 20 km long with more than 70 corners. Car makers still test there.", { p: { t: "flag", k: "de" } });
+  Q("his", 2, "In which year did the Formula 1 world championship begin?", "1950", ["1920", "1935", "1965"], "The first race was at Silverstone in England.", { y: 1950 });
+  Q("his", 3, "Which company built the first mass produced car, the Curved Dash, in 1901?", "Oldsmobile", ["Ford", "Cadillac", "Buick"], "Ransom Olds built thousands of them before Ford's Model T arrived.", { y: 1901 });
+  Q("his", 2, "Which safety device bursts out of the steering wheel in a crash?", "The airbag", ["The seat belt", "The crumple zone", "The head rest"], "Airbags inflate in about the blink of an eye. They became common in the 1990s.", { y: 1990 });
+  Q("his", 2, "Which country has built the most cars every year since 2009?", "China", ["United States", "Japan", "Germany"], "China passed the United States and Japan in 2009 and has stayed on top.", { y: 2009 });
+  Q("his", 2, "Volkswagen's 2015 scandal over cheating on exhaust tests is known as what?", "Dieselgate", ["Turbogate", "Smokegate", "Beetlegate"], "Millions of diesel cars had software that cleaned up their exhaust only during tests.", { y: 2015 });
+  Q("his", 3, "The 2008 Tesla Roadster was based on a chassis from which British sports car maker?", "Lotus", ["McLaren", "Aston Martin", "Jaguar"], "It borrowed from the Lotus Elise. It showed that an electric car could be exciting.", { y: 2008 });
+  Q("his", 2, "Which famous American highway ran from Chicago to Los Angeles?", "Route 66", ["Route 1", "Highway 101", "Interstate 95"], "It opened in 1926 and became a symbol of the open road.", { y: 1926 });
+  Q("his", 3, "Which 1934 Citroen brought front wheel drive and a one piece body to mass production?", "Traction Avant", ["2CV", "DS", "Type A"], "Its name simply means front wheel drive in French.", { y: 1934 });
+  Q("his", 3, "Which futuristic American car of 1948 had three headlights, and only 51 were built?", "Tucker 48", ["Chrysler Airflow", "Cord 810", "DeSoto Adventurer"], "The middle headlight turned with the steering. The company collapsed before real production began.", { y: 1948 });
+  Q("his", 2, "What did Mary Anderson invent in 1903?", "The windshield wiper", ["The turn signal", "The car heater", "The rear view mirror"], "She thought of it while watching a streetcar driver struggle in the sleet.", { y: 1903 });
+  Q("his", 3, "What did the Duryea brothers do in 1893?", "Built the first successful American gasoline car", ["Opened the first gas station", "Won the first Indianapolis 500", "Invented the air filled tire"], "They went on to sell the first American made cars a few years later.", { y: 1893 });
+  Q("his", 2, "What happened to the last original Volkswagen Beetle, in 2003?", "It rolled off the line in Mexico", ["It was sent into space", "It set a speed record", "It was built in China"], "Production ran for 65 years and over 21 million cars.", { y: 2003 });
+  Q("his", 3, "Which car was first to offer modern electronic anti lock brakes, in 1978?", "Mercedes-Benz S-Class", ["Volvo 240", "Cadillac Seville", "BMW 7 Series"], "Mercedes-Benz and Bosch developed the system together.", { y: 1978 });
+  Q("his", 3, "What did the Lohner-Porsche of 1900 have that seems very modern?", "Electric motors inside its wheels", ["A touchscreen", "A turbocharger", "A carbon fibre body"], "A young Ferdinand Porsche designed it. A hybrid version soon followed, with a gasoline engine making the electricity.", { y: 1900 });
+
+  /* ---------- People ---------- */
+  Q("ppl", 1, "Who founded the Ford Motor Company in 1903?", "Henry Ford", ["Edsel Ford", "Ransom Olds", "Walter Chrysler"], "He also shocked the business world by doubling his workers' pay to five dollars a day.", { y: 1903 });
+  Q("ppl", 1, "Who founded Ferrari?", "Enzo Ferrari", ["Ferruccio Lamborghini", "Ettore Bugatti", "Giovanni Agnelli"], "He ran a racing team first. The first car to carry his name appeared in 1947.", { y: 1947 });
+  Q("ppl", 2, "Who started building sports cars in 1963, the story goes, after Enzo Ferrari brushed off his complaint?", "Ferruccio Lamborghini", ["Horacio Pagani", "Alejandro de Tomaso", "Carlo Abarth"], "The tractor maker complained about his Ferrari's clutch. He decided he could build a better car himself.", { y: 1963 });
+  Q("ppl", 1, "Who designed the Volkswagen Beetle and gave his name to a sports car company?", "Ferdinand Porsche", ["Karl Benz", "Gottlieb Daimler", "August Horch"], "His son Ferry built the first Porsche sports car, the 356, in 1948.", { y: 1948 });
+  Q("ppl", 2, "Who founded Honda in 1948, starting with engines for bicycles?", "Soichiro Honda", ["Kiichiro Toyoda", "Yutaka Katayama", "Jujiro Matsuda"], "Honda grew into the biggest motorcycle maker in the world before it ever built a car.", { y: 1948 });
+  Q("ppl", 3, "Who started Toyota's car business in the 1930s?", "Kiichiro Toyoda", ["Soichiro Honda", "Taiichi Ohno", "Akio Morita"], "He was the son of loom maker Sakichi Toyoda. The company changed the d to a t for its name.", { y: 1937 });
+  Q("ppl", 2, "Who designed the original Mini?", "Alec Issigonis", ["Colin Chapman", "Gordon Murray", "William Lyons"], "He liked to sketch his ideas on napkins. He was later knighted for his work.", { y: 1959 });
+  Q("ppl", 2, "Who designed the McLaren F1?", "Gordon Murray", ["Adrian Newey", "Ian Callum", "Bruce McLaren"], "He had already designed championship winning Formula 1 cars.", { y: 1992 });
+  Q("ppl", 3, "Which Italian designer drew the first Volkswagen Golf, the DeLorean and the Lotus Esprit?", "Giorgetto Giugiaro", ["Marcello Gandini", "Battista Farina", "Flaminio Bertoni"], "In 1999 he was named Car Designer of the Century.");
+  Q("ppl", 3, "Which designer drew both the Lamborghini Miura and the Countach?", "Marcello Gandini", ["Giorgetto Giugiaro", "Sergio Pininfarina", "Walter de Silva"], "He worked for the Bertone design house and loved a sharp wedge shape.");
+  Q("ppl", 2, "Which Italian design house has styled Ferraris for decades?", "Pininfarina", ["Bertone", "Zagato", "Italdesign"], "Its founder Battista Farina was nicknamed Pinin, which means the little one.");
+  Q("ppl", 2, "Which Texan racer created the Cobra and the Shelby Mustangs?", "Carroll Shelby", ["Dan Gurney", "A. J. Foyt", "Lee Iacocca"], "He also ran the Ford GT40 team that beat Ferrari at Le Mans.", { y: 1966 });
+  Q("ppl", 2, "Who championed the Ford Mustang and later rescued Chrysler from collapse?", "Lee Iacocca", ["Henry Ford II", "John DeLorean", "Bob Lutz"], "At Chrysler he also launched the minivan in 1984.", { y: 1964 });
+  Q("ppl", 3, "Which Lotus founder's motto was to simplify, then add lightness?", "Colin Chapman", ["Enzo Ferrari", "Ferdinand Piech", "Bruce McLaren"], "He believed a light car is fast everywhere, not just on the straights.");
+  Q("ppl", 2, "Which Volvo engineer invented the three point seat belt?", "Nils Bohlin", ["Felix Wankel", "Bela Barenyi", "Charles Kettering"], "He had designed ejector seats for aircraft before joining Volvo.", { y: 1959 });
+  Q("ppl", 2, "Who invented the rotary engine?", "Felix Wankel", ["Rudolf Diesel", "Nikolaus Otto", "Karl Benz"], "The German engineer got his first rotary running in 1957.", { p: { t: "layout", k: "rotary" } });
+  Q("ppl", 3, "Who invented the electric starter?", "Charles Kettering", ["Thomas Edison", "Henry Leland", "Nikola Tesla"], "It first appeared on the 1912 Cadillac.", { y: 1912 });
+  Q("ppl", 3, "Who actually founded Tesla in 2003?", "Martin Eberhard and Marc Tarpenning", ["Elon Musk and Jeff Bezos", "Steve Jobs and Steve Wozniak", "Larry Page and Sergey Brin"], "Elon Musk joined in 2004 as the lead investor and became the boss in 2008.", { y: 2003 });
+  Q("ppl", 1, "Who became the boss of Tesla in 2008?", "Elon Musk", ["Bill Gates", "Jeff Bezos", "Tim Cook"], "He was an early investor in the company, not one of its two founders.", { y: 2008 });
+  Q("ppl", 3, "Which General Motors design chief invented the concept car and started the tailfin craze?", "Harley Earl", ["Bill Mitchell", "Raymond Loewy", "Virgil Exner"], "He also pushed General Motors to build the first Corvette.", { y: 1953 });
+  Q("ppl", 3, "Which engineer is called the father of the Toyota Production System?", "Taiichi Ohno", ["Eiji Toyoda", "W. Edwards Deming", "Shigeo Shingo"], "He got the idea for just in time delivery from the way American supermarkets restock their shelves.");
+  Q("ppl", 1, "Which two drivers share the record of seven Formula 1 world titles?", "Michael Schumacher and Lewis Hamilton", ["Ayrton Senna and Alain Prost", "Max Verstappen and Sebastian Vettel", "Niki Lauda and James Hunt"], "Schumacher won his seventh in 2004. Hamilton matched him in 2020.", { y: 2020 });
+  Q("ppl", 3, "Which Argentine driver won five Formula 1 titles in the 1950s?", "Juan Manuel Fangio", ["Alberto Ascari", "Stirling Moss", "Jack Brabham"], "He won them with four different teams. His record stood for 46 years.", { y: 1957 });
+  Q("ppl", 2, "Which Brazilian three time champion died in a crash at Imola in 1994?", "Ayrton Senna", ["Nelson Piquet", "Emerson Fittipaldi", "Rubens Barrichello"], "Many fans still call him the greatest driver of all. His death led to big safety changes.", { y: 1994 });
+  Q("ppl", 3, "Which New Zealander founded the McLaren racing team?", "Bruce McLaren", ["Denny Hulme", "Jack Brabham", "Ron Dennis"], "He started the team in 1963 and died testing one of his own cars in 1970.", { y: 1963 });
+  Q("ppl", 2, "Who founded General Motors in 1908?", "William Durant", ["Henry Ford", "Louis Chevrolet", "Alfred Sloan"], "He lost control of the company twice. In between, he helped start Chevrolet.", { y: 1908 });
+  Q("ppl", 3, "Which Swiss born racing driver gave his name to an American car brand in 1911?", "Louis Chevrolet", ["Ettore Bugatti", "Walter Chrysler", "David Buick"], "He left the company after just a few years and never got rich from it.", { y: 1911 });
+  Q("ppl", 3, "Who founded Bugatti in 1909?", "Ettore Bugatti", ["Enzo Ferrari", "Andre Citroen", "Louis Renault"], "He was born in Italy and built his cars in Molsheim, which is now in France.", { y: 1909 });
+  Q("ppl", 2, "Which pair founded Rolls-Royce?", "Charles Rolls and Henry Royce", ["Walter Owen and William Lyons", "Herbert Austin and William Morris", "Lionel Martin and Robert Bamford"], "Royce was the engineer and Rolls was the salesman. They teamed up in 1904.", { y: 1904 });
+  Q("ppl", 2, "Which German engineer, with Wilhelm Maybach, built the first motorcycle and an early four wheeled car?", "Gottlieb Daimler", ["Karl Benz", "Nikolaus Otto", "Robert Bosch"], "His company and Karl Benz's merged in 1926 to form what is now Mercedes-Benz.", { y: 1886 });
+  Q("ppl", 3, "Who was Mercedes, the girl the brand is named after?", "The daughter of an early Daimler dealer", ["The wife of Karl Benz", "A German princess", "A famous opera singer"], "Emil Jellinek raced and sold Daimler cars under his daughter's name, Mercedes.", { y: 1901 });
+  Q("ppl", 3, "Who founded Fiat in 1899?", "Giovanni Agnelli", ["Vincenzo Lancia", "Enzo Ferrari", "Nicola Romeo"], "The Agnelli family still has a big hand in the car world today.", { y: 1899 });
+  Q("ppl", 3, "Which French car maker once lit up the Eiffel Tower with his own name?", "Andre Citroen", ["Louis Renault", "Armand Peugeot", "Ettore Bugatti"], "The giant sign glowed from 1925 to 1934.", { y: 1925 });
+  Q("ppl", 3, "Who founded Hyundai?", "Chung Ju-yung", ["Lee Byung-chul", "Kim Woo-choong", "Soichiro Honda"], "He was a farmer's son who started out with a small repair shop.", { p: { t: "flag", k: "kr" } });
+  Q("ppl", 2, "Which Austrian champion came back to racing just weeks after a fiery crash in 1976?", "Niki Lauda", ["Jochen Rindt", "Gerhard Berger", "James Hunt"], "He lost that year's title to James Hunt by one point and won it back in 1977.", { y: 1976 });
+  Q("ppl", 3, "Which French driver won nine World Rally Championship titles in a row?", "Sebastien Loeb", ["Sebastien Ogier", "Didier Auriol", "Michele Mouton"], "He won them from 2004 to 2012, all with Citroen.", { y: 2004 });
+  Q("ppl", 3, "Which engineer came up with the crumple zone that protects people in a crash?", "Bela Barenyi", ["Nils Bohlin", "Ralph Nader", "Ferdinand Piech"], "He worked at Mercedes-Benz. The front and rear crush to soak up the hit while the cabin stays stiff.");
+  Q("ppl", 3, "Which Nissan boss in America, known as Mr. K, fathered the Datsun 240Z?", "Yutaka Katayama", ["Carlos Ghosn", "Shinichiro Sakurai", "Kazutoshi Mizuno"], "He pushed for an affordable sports car that Americans would love. It was a huge hit in 1970.", { y: 1970 });
+  Q("ppl", 2, "Who led the Pontiac GTO project and later built a stainless steel car with his own name on it?", "John DeLorean", ["Lee Iacocca", "Preston Tucker", "Carroll Shelby"], "He was a star at General Motors before starting the DeLorean Motor Company.", { y: 1964 });
+  Q("ppl", 3, "Which woman became the first to win a World Rally Championship event, in 1981?", "Michele Mouton", ["Danica Patrick", "Jutta Kleinschmidt", "Lella Lombardi"], "She drove an Audi Quattro and nearly won the 1982 world title.", { y: 1981 });
+  (function () {
+    var MAINC = ["jp", "de", "it", "fr", "gb", "us", "se", "kr", "cn", "in"], homeOf = {}, ccOf = {}, firstModel = {};
+    BRANDS.forEach(function (b) { (homeOf[b[1]] = homeOf[b[1]] || []).push(b[0]); ccOf[b[0]] = b[1]; });
+    BRANDS.forEach(function (b) {
+      var ws = shuffle(MAINC.filter(function (c) { return c !== b[1]; })).slice(0, 3);
+      Q("brd", b[3], "Which country is " + b[0] + " from?", CN[b[1]], ws.map(function (c) { return CN[c]; }), b[2],
+        { n: ws.map(function (c) { return The(c) + " is home to " + homeOf[c][0] + " and " + homeOf[c][1] + "."; }), p: { t: "flag", k: b[1], c: "The flag of " + the(b[1]) + "." } });
+    });
+    MODELS.forEach(function (m) { if (!firstModel[m[1]]) firstModel[m[1]] = m[0]; });
+    var MB = Object.keys(firstModel);
+    MODELS.forEach(function (m) {
+      var ws = shuffle(MB.filter(function (x) { return x !== m[1]; })).slice(0, 3), cc = ccOf[m[1]];
+      Q("brd", m[3], "Which brand is behind the " + m[0] + "?", m[1], ws, m[2],
+        { n: ws.map(function (x) { return x + " is behind the " + firstModel[x] + "."; }), p: cc ? { t: "flag", k: cc, c: m[1] + " is from " + the(cc) + "." } : null });
+    });
+  })();
+
+  /* ---------- Pictures for the explanations ---------- */
+  function S(w, h, inner, label) { return '<svg class="dg" viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="' + esc(label) + '">' + inner + "</svg>"; }
+  function picTime(y) {
+    var X = function (v) { return Math.round((18 + (Math.max(1880, Math.min(2025, v)) - 1880) / 145 * 284) * 10) / 10; };
+    var bands = [[1880, 1919, "Pioneers"], [1919, 1946, "Interwar"], [1946, 1973, "Postwar"], [1973, 2000, "Modern"], [2000, 2025, "Now"]], h = "";
+    bands.forEach(function (b, i) { h += '<rect x="' + X(b[0]) + '" y="42" width="' + (X(b[1]) - X(b[0])) + '" height="15" class="' + (i % 2 ? "s" : "f0") + '"/><text class="t2" x="' + (X(b[0]) + X(b[1])) / 2 + '" y="53" text-anchor="middle">' + b[2] + "</text>"; });
+    h += '<rect class="l" x="18" y="42" width="284" height="15"/>';
+    [1880, 1900, 1920, 1940, 1960, 1980, 2000, 2020].forEach(function (t) { h += '<line class="l1" x1="' + X(t) + '" x2="' + X(t) + '" y1="57" y2="62"/><text class="t2" x="' + X(t) + '" y="72" text-anchor="middle">' + t + "</text>"; });
+    var x = X(y);
+    h += '<line class="al" x1="' + x + '" x2="' + x + '" y1="26" y2="57"/><circle class="a" cx="' + x + '" cy="26" r="5"/><text class="yr" x="' + Math.max(30, Math.min(290, x)) + '" y="16" text-anchor="middle">' + y + "</text>";
+    return { html: S(320, 80, h, "Timeline with " + y + " marked"), cap: y + " on the timeline of the car." };
+  }
+  function cyl(x, y, r) { return '<circle class="f" cx="' + x + '" cy="' + y + '" r="' + r + '"/><circle class="s" cx="' + x + '" cy="' + y + '" r="' + (r - 4) + '"/>'; }
+  function bank(deg) { return '<g transform="rotate(' + deg + ')"><rect class="f" x="-11" y="-52" width="22" height="46" rx="5"/><rect class="s" x="-7" y="-46" width="14" height="12" rx="2"/></g>'; }
+  function picLayout(k) {
+    var h = "", i, cap = "";
+    if (k === "i4" || k === "i6") {
+      var n = k === "i4" ? 4 : 6, r = k === "i4" ? 17 : 13, step = k === "i4" ? 46 : 34, x0 = 160 - step * (n - 1) / 2;
+      h += '<rect class="f" x="' + (x0 - r - 10) + '" y="' + (50 - r - 10) + '" width="' + (step * (n - 1) + 2 * r + 20) + '" height="' + (2 * r + 20) + '" rx="10"/>';
+      for (i = 0; i < n; i++) h += cyl(x0 + i * step, 50, r);
+      cap = "Seen from above: " + n + " cylinders in one straight row.";
+    } else if (k === "v8") {
+      h += '<g transform="translate(72 78)">' + bank(-38) + bank(38) + '<circle class="f" r="12"/><circle class="a" r="4"/></g><text x="72" y="12" text-anchor="middle">Front view</text>';
+      h += '<rect class="f" x="140" y="18" width="158" height="68" rx="10"/>';
+      for (i = 0; i < 4; i++) h += cyl(164 + i * 35, 37, 11) + cyl(170 + i * 35, 67, 11);
+      h += '<text x="219" y="12" text-anchor="middle">Top view</text>';
+      cap = "Two rows of four cylinders lean apart to form a V.";
+    } else if (k === "flat") {
+      h += '<rect class="f" x="52" y="34" width="84" height="34" rx="6"/><rect class="f" x="184" y="34" width="84" height="34" rx="6"/><rect class="s" x="60" y="38" width="16" height="26" rx="3"/><rect class="s" x="244" y="38" width="16" height="26" rx="3"/>';
+      h += '<path class="l" d="M76 51H148M172 51H244"/><circle class="f" cx="160" cy="51" r="14"/><circle class="a" cx="160" cy="51" r="4"/>';
+      h += '<path class="al" d="M44 51H22m6-5l-6 5 6 5M276 51H298m-6-5l6 5-6 5"/><text x="160" y="88" text-anchor="middle">Front view</text>';
+      cap = "The pistons lie flat and punch outward, like two boxers.";
+    } else if (k === "rotary") {
+      h += '<path class="f" d="M160 8C205 8 232 28 232 51S205 94 160 94 88 74 88 51 115 8 160 8Z"/>';
+      h += '<path class="a2" d="M166 17Q204 44 196 80Q160 88 128 68Q132 28 166 17Z"/><circle class="f" cx="162" cy="54" r="11"/><circle class="s" cx="165" cy="52" r="4"/>';
+      h += '<path class="l" d="M250 30A40 40 0 0 1 252 70m-7-5l7 5 4-8"/>';
+      cap = "A three sided rotor spins inside the housing. There are no pistons at all.";
+    } else {
+      h += '<g transform="translate(160 92)">' + bank(-54) + bank(-18) + bank(18) + bank(54) + '<circle class="f" r="13"/><circle class="a" r="4"/></g><text x="160" y="12" text-anchor="middle">Front view: 4 rows of 4</text>';
+      cap = "Four rows of four cylinders share one crankshaft. That makes 16.";
+    }
+    return { html: S(320, 102, h, cap), cap: cap };
+  }
+  function picStroke(hi) {
+    var names = ["1 Intake", "2 Compression", "3 Power", "4 Exhaust"], py = [70, 40, 62, 44], dir = [1, -1, 1, -1], gas = ["cool", "cool2", "hot", "smoke"], h = "";
+    for (var i = 0; i < 4; i++) {
+      var x = 44 + i * 77, d = dir[i];
+      h += "<g" + (hi == null || hi === i ? "" : ' opacity=".3"') + ">";
+      h += '<rect class="' + gas[i] + '" x="' + (x - 19) + '" y="26" width="38" height="' + (py[i] - 26) + '"/>';
+      h += '<path class="l" d="M' + (x - 20) + " 96V25H" + (x + 20) + 'V96"/>';
+      h += '<path class="' + (i === 0 ? "al" : "l") + '" d="M' + (x - 14) + " " + (i === 0 ? 33 : 25) + 'h9"/><path class="' + (i === 3 ? "al" : "l") + '" d="M' + (x + 5) + " " + (i === 3 ? 33 : 25) + 'h9"/>';
+      h += '<rect class="f" x="' + (x - 18) + '" y="' + py[i] + '" width="36" height="14" rx="2"/><path class="l" d="M' + x + " " + (py[i] + 14) + "L" + (x + 5 * d) + ' 103"/><circle class="f" cx="' + x + '" cy="107" r="6"/>';
+      h += '<path class="al" d="M' + (x + 29) + " " + (60 - 9 * d) + "V" + (60 + 9 * d) + "m-4 " + (-5 * d) + "l4 " + (5 * d) + "l4 " + (-5 * d) + '"/>';
+      if (i === 2) h += '<path class="spark" d="M' + x + ' 28l2 4 4.5.5-3.3 3 1 4.5-4.2-2.4-4.2 2.4 1-4.5-3.3-3 4.5-.5z"/>';
+      h += '<text x="' + x + '" y="126" text-anchor="middle">' + names[i] + "</text></g>";
+    }
+    var cap = hi === 2 ? "Stroke 3: the spark lights the mix and the burn drives the piston down." : hi === 1 ? "Stroke 2: the piston squeezes the mix into a small space." : "Suck, squeeze, bang, blow. The orange arrows show which way the piston moves.";
+    return { html: S(320, 132, h, "The four strokes of an engine"), cap: cap };
+  }
+  function picDrive(k) {
+    var eng = { fwd: 211, rwd: 211, awd: 211, mid: 116, rear: 63 }[k], front = k === "fwd" || k === "awd", rear = k !== "fwd";
+    function wheel(x, y, on) { return '<rect class="' + (on ? "a2" : "wh") + '" x="' + x + '" y="' + y + '" width="30" height="13" rx="4"/>'; }
+    var h = wheel(92, 19, rear) + wheel(92, 86, rear) + wheel(211, 19, front) + wheel(211, 86, front);
+    h += '<rect class="f" x="58" y="30" width="200" height="58" rx="24"/><rect class="s" x="150" y="38" width="44" height="42" rx="9"/>';
+    if (rear) h += '<path class="al" d="M107 34V84"/>' + (eng > 150 ? '<path class="al" d="M' + eng + ' 59H107"/>' : "");
+    if (front) h += '<path class="al" d="M226 34V84"/>';
+    h += '<rect class="a2" x="' + eng + '" y="44" width="30" height="30" rx="6"/><text class="tw" x="' + (eng + 15) + '" y="63" text-anchor="middle">E</text>';
+    h += '<text class="t2" x="290" y="54" text-anchor="middle">FRONT</text><path class="l" d="M276 63h26m-7-5l7 5-7 5"/>';
+    var cap = { fwd: "Front wheel drive. The engine (E) and the driven wheels, in orange, are both up front.", rwd: "Rear wheel drive. The engine sits up front and a shaft carries power to the rear wheels.", awd: "All wheel drive. Power goes to all four wheels.", mid: "Mid engine. The engine sits behind the seats and ahead of the rear axle.", rear: "Rear engine. The engine hangs behind the rear axle." }[k];
+    return { html: S(320, 118, h, cap), cap: cap };
+  }
+  function picBoost(k) {
+    var h = '<rect class="f" x="18" y="40" width="88" height="46" rx="7"/><text x="62" y="67" text-anchor="middle">ENGINE</text>', cap;
+    if (k === "turbo") {
+      h += '<path class="hotl" d="M106 76H178"/><path class="hotl" d="M214 76H262m-7-6l7 6-7 6"/><path class="cooll" d="M262 30H214m7-6l-7 6 7 6"/><path class="cooll" d="M178 30H130V50H106"/>';
+      h += '<path class="l" d="M196 46V60"/><circle class="f" cx="196" cy="30" r="17"/><circle class="f" cx="196" cy="76" r="17"/><path class="l" d="M196 20v20M186 30h20M196 66v20M186 76h20"/>';
+      h += '<text x="196" y="9" text-anchor="middle">Compressor</text><text x="196" y="106" text-anchor="middle">Turbine</text><text class="t2" x="286" y="26" text-anchor="middle">Fresh air</text><text class="t2" x="288" y="72" text-anchor="middle">Exhaust</text>';
+      cap = "Hot exhaust spins the turbine. A shaft turns the compressor, which pushes extra air into the engine.";
+    } else {
+      h += '<circle class="f" cx="106" cy="70" r="9"/><path class="al" d="M106 61L178 26M106 79L178 44"/><rect class="f" x="178" y="16" width="64" height="38" rx="9"/><circle class="s" cx="198" cy="35" r="9"/><circle class="s" cx="222" cy="35" r="9"/>';
+      h += '<path class="cooll" d="M296 35H250m7-6l-7 6 7 6"/><path class="cooll" d="M210 54V98H62V86"/>';
+      h += '<text x="210" y="11" text-anchor="middle">Supercharger</text><text class="t2" x="138" y="34" text-anchor="middle">Belt</text><text class="t2" x="286" y="24" text-anchor="middle">Fresh air</text>';
+      cap = "A belt from the engine turns the supercharger, which pumps extra air in.";
+    }
+    return { html: S(320, 112, h, cap), cap: cap };
+  }
+  var BODY = {
+    sedan: ["M8 44V35Q10 30 30 28L48 16Q52 13 60 13H98Q104 13 109 17L124 28L146 30Q152 31 152 36V44Z", "M52 17Q54 15 60 15H76V27H38ZM80 15H97Q102 15 106 18L118 27H80Z", 36, 122, 9, "Sedan. Three boxes: hood, cabin and trunk."],
+    hatch: ["M12 44V34Q14 29 34 27L52 15Q56 12 64 12H108Q116 12 121 18L132 32Q134 36 134 40V44Z", "M56 16Q58 14 64 14H80V26H42ZM84 14H107Q113 14 117 19L123 26H84Z", 38, 110, 9, "Hatchback. The back ends in a door that lifts up."],
+    wagon: ["M8 44V35Q10 30 30 28L48 16Q52 13 60 13H136Q143 13 146 20L151 34V44Z", "M52 17Q54 15 60 15H76V27H38ZM80 15H108V27H80ZM112 15H135Q140 15 142 20L145 27H112Z", 36, 124, 9, "Wagon. The roof runs all the way to the tail."],
+    coupe: ["M8 44V37Q10 32 34 30L60 17Q66 14 78 14H94Q108 16 126 28L146 31Q152 32 152 37V44Z", "M64 18Q68 16 78 16H84V28H46ZM88 16H94Q106 18 118 28H88Z", 38, 122, 9, "Coupe. Two doors and a low, sloping roof."],
+    conv: ["M8 44V37Q10 32 34 30H60L68 18H71L66 30H126L146 31Q152 32 152 37V44Z", "M76 30Q78 23 84 23Q90 23 92 30Z", 38, 122, 9, "Convertible. The roof folds away."],
+    suv: ["M8 43V28Q10 23 30 21L44 9Q48 6 56 6H130Q138 6 141 13L147 26V43Z", "M48 11Q50 9 56 9H74V20H36ZM78 9H104V20H78ZM108 9H129Q134 9 136 14L139 20H108Z", 36, 120, 10.5, "SUV. A tall body that sits high off the road."],
+    pickup: ["M8 44V31Q10 26 30 24L44 12Q48 9 56 9H84Q90 9 90 15V27H150V44Z", "M48 14Q50 12 56 12H68V23H36ZM72 12H84Q86 12 86 15V23H72Z", 36, 124, 10, "Pickup truck. A cab in front and an open bed behind."],
+    van: ["M8 44V33Q12 25 32 19L50 8Q56 5 64 5H136Q143 5 146 12L150 26V44Z", "M54 10Q58 8 64 8H80V20H38ZM84 8H110V20H84ZM114 8H135Q140 8 142 13L144 20H114Z", 36, 122, 9, "Minivan. One tall box with three rows of seats."]
+  };
+  var BKEY = { "Sedan": "sedan", "Hatchback": "hatch", "Wagon": "wagon", "Coupe": "coupe", "Convertible": "conv", "SUV": "suv", "Pickup truck": "pickup", "Minivan": "van" };
+  function picBody(k) {
+    var b = BODY[k], w = function (x) { return '<circle class="tire" cx="' + x + '" cy="44" r="' + b[4] + '"/><circle class="hubc" cx="' + x + '" cy="44" r="' + (b[4] - 5) + '"/>'; };
+    var h = '<g transform="translate(8 6) scale(1.9)"><path class="l1" d="M0 53.5H160"/><path class="car" d="' + b[0] + '"/><path class="glass" d="' + b[1] + '"/>' + w(b[2]) + w(b[3]) + "</g>";
+    return { html: S(320, 112, h, "Side view of a car"), cap: b[5] };
+  }
+  function picFlag(p) { return FLAGS[p.k] ? { html: '<div class="flag"><img alt="" src="' + FLAGS[p.k] + '"><b>' + CN[p.k] + "</b></div>", cap: p.c || "The flag of " + the(p.k) + "." } : null; }
+  function renderPic(p) {
+    if (!p) return null;
+    return p.t === "time" ? picTime(p.y) : p.t === "layout" ? picLayout(p.k) : p.t === "stroke" ? picStroke(p.hi) : p.t === "drive" ? picDrive(p.k) : p.t === "boost" ? picBoost(p.k) : p.t === "body" ? picBody(p.k) : p.t === "flag" ? picFlag(p) : null;
+  }
+
+  /* ---------- Sound ---------- */
+  var AC = null, muted = load("fc-mute", false);
+  function ac() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } if (AC && AC.state === "suspended") AC.resume(); return AC; }
+  function tone(f0, f1, dur, type, vol, when) {
+    var a = ac(); if (!a) return;
+    var t = a.currentTime + (when || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .03);
+  }
+  function noise(dur, vol, hp) {
+    var a = ac(); if (!a) return;
+    var n = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = a.createBufferSource(), g = a.createGain(); s.buffer = buf; g.gain.value = vol;
+    if (hp) { var f = a.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp; s.connect(f); f.connect(g); } else s.connect(g);
+    g.connect(a.destination); s.start();
+  }
+  function sfx(k) {
+    if (muted) return;
+    try {
+      if (k === "yum") { tone(620, 0, .09, "triangle", .12); tone(930, 0, .13, "triangle", .12, .09); }
+      else if (k === "bad") tone(220, 110, .3, "sawtooth", .07);
+      else if (k === "gear") { tone(520, 0, .07, "square", .045, .25); tone(660, 0, .07, "square", .045, .32); tone(880, 0, .12, "square", .045, .39); }
+      else if (k === "air") noise(.45, .07, 3000);
+      else if (k === "pop") { noise(.25, .28); tone(160, 50, .3, "sine", .22); }
+      else if (k === "best") [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0, .15, "triangle", .1, i * .1); });
+    } catch (e) {}
+  }
+
+  /* ---------- The pet ---------- */
+  var MAXP = 5, SECS = 20;
+  var SX = [1, 1.1, 1.22, 1.36, 1.52, 1.68], SY = [1, 1.03, 1.07, 1.12, 1.18, 1.24], TINT = ["#EDCB96", "#EFC08B", "#F2B07E", "#F59C72", "#F78465", "#F96D5B"];
+  var puffNow = 0, gone = false, face = "idle", token = 0;
+  function tween(ms, step, done) {
+    if (calm) { step(1); if (done) done(); return; }
+    var t0 = performance.now();
+    (function f(now) { var t = Math.max(0, Math.min(1, (now - t0) / ms)); step(t); if (t < 1) requestAnimationFrame(f); else if (done) done(); })(t0);
+  }
+  function setFace(f) { face = f; $("pet").setAttribute("class", "face-" + f + (gone ? " gone" : "")); }
+  function setPuffs(n) {
+    puffNow = n;
+    var ps = $("petScale"); ps.style.setProperty("--sx", SX[n]); ps.style.setProperty("--sy", SY[n]);
+    $("pet").style.setProperty("--frog", TINT[n]);
+    $("needle").style.transform = "rotate(" + (-90 + Math.min(n, MAXP) * 36) + "deg)";
+    $("psi").textContent = "Pressure " + n + " of " + MAXP + ".";
+  }
+  function anim(cls) {
+    var a = $("petAnim"); a.setAttribute("class", ""); a.getBoundingClientRect(); a.setAttribute("class", cls);
+    if (cls !== "shake") setTimeout(function () { if (a.getAttribute("class") === cls) a.setAttribute("class", ""); }, 650);
+  }
+  function bubble(txt, big) {
+    var b = $("bubble"); b.textContent = txt; b.setAttribute("class", "bubble" + (big ? " big" : ""));
+    if (b.animate && !calm) b.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "translateY(0)", offset: .15 }, { opacity: 1, transform: "translateY(0)", offset: .75 }, { opacity: 0, transform: "translateY(-10px)" }], { duration: 1300 });
+    else { b.style.opacity = 1; setTimeout(function () { b.style.opacity = ""; }, 1300); }
+  }
+  function burst(x, y, n, cols, pow, up) {
+    if (calm) return;
+    var fx = $("fx"), ps = [];
+    for (var i = 0; i < n; i++) {
+      var c = document.createElementNS("http://www.w3.org/2000/svg", "circle"), a = up ? -Math.PI / 2 + (Math.random() - .5) * 1.8 : Math.random() * Math.PI * 2, v = pow * (.4 + Math.random() * .6);
+      c.setAttribute("r", (2 + Math.random() * 3).toFixed(1)); c.setAttribute("fill", cols[i % cols.length]); fx.appendChild(c);
+      ps.push({ c: c, vx: Math.cos(a) * v, vy: Math.sin(a) * v });
+    }
+    tween(900, function (t) { ps.forEach(function (p) { p.c.setAttribute("cx", (x + p.vx * t).toFixed(1)); p.c.setAttribute("cy", (y + p.vy * t + 60 * t * t).toFixed(1)); p.c.setAttribute("opacity", (1 - t * t).toFixed(2)); }); }, function () { ps.forEach(function (p) { p.c.remove(); }); });
+  }
+  function feed(done) {
+    var my = token, T = $("treat"), tg = $("tongue"), mx = 200, mY = 157 - (157 - 114) * SY[puffNow], sx = 290, sy = 44;
+    function at(x, y) { T.setAttribute("transform", "translate(" + x.toFixed(1) + " " + y.toFixed(1) + ")"); }
+    function lick(x, y) { tg.setAttribute("d", "M" + mx + " " + mY.toFixed(1) + "L" + x.toFixed(1) + " " + y.toFixed(1)); }
+    T.setAttribute("opacity", 1); setFace("eat");
+    tween(200, function (t) { at(330 - 40 * t, sy + Math.sin(t * 9) * 3); }, function () {
+      tween(170, function (t) { lick(mx + (sx - mx) * t, mY + (sy - mY) * t); }, function () {
+        tween(190, function (t) { var x = sx + (mx - sx) * t, y = sy + (mY - sy) * t; lick(x, y); at(x, y); }, function () {
+          tg.setAttribute("d", ""); T.setAttribute("opacity", 0);
+          if (my !== token) return;
+          setFace("happy"); anim("bounce"); burst(200, 96, 7, ["#FFD23B", "#FF8FA0", "#FFFFFF"], 46, true);
+          if (done) done();
+          setTimeout(function () { if (my === token && face === "happy") setFace(baseFace()); }, 1500);
+        });
+      });
+    });
+  }
+  function pop(done) {
+    sfx("pop"); gone = true; setFace("panic"); bubble("POP!", true);
+    burst(200, 104, 34, ["#EDCB96", "#F78465", "#FFD23B", "#FFFFFF", "#7CC8F0"], 120, false);
+    var st = $("stage"); st.classList.remove("quake"); st.getBoundingClientRect(); st.classList.add("quake");
+    setTimeout(done, calm ? 300 : 1100);
+  }
+
+  /* ---------- Game ---------- */
+  var topic = load("fc-topic", "all"), bests = load("fc-best", {}), stats = load("fc-stats", {}), day = load("fc-day", { d: "", n: 0 });
+  if (!TNAME[topic]) topic = "all";
+  var run = null, q = null, order = [], state = "home", tLeft = 0, lastT = 0, raf = 0, usedHint = false;
+  function gearOf(s) { return Math.min(5, 1 + Math.floor(s / 3)); }
+  function baseFace() { return run && run.puffs >= 4 ? "panic" : run && run.puffs >= 2 ? "worry" : "idle"; }
+  function dstr(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function inTopic(x) { return topic === "all" || x.c === topic; }
+  function learned(x) { return !!(stats[x.id] && stats[x.id][0] >= 2); }
+  function weak(x) { return !!(stats[x.id] && stats[x.id][1] > stats[x.id][0]); }
+  function show(id) { ["home", "play", "over"].forEach(function (k) { $(k).hidden = k !== id; }); $("wrap").classList.toggle("playing", id === "play"); }
+  function popStat(id) { var e = $(id); e.classList.remove("pop"); e.getBoundingClientRect(); e.classList.add("pop"); }
+  function hud() {
+    $("score").textContent = run ? fmt(run.score) : "0";
+    $("best").textContent = fmt(run ? Math.max(bests[topic] || 0, run.score) : Math.max.apply(null, [0].concat(Object.keys(bests).map(function (k) { return +bests[k] || 0; }))));
+    var g = run ? gearOf(run.streak) : 1, pp = $("pips").children;
+    $("gear").textContent = "x" + g;
+    for (var i = 0; i < 3; i++) pp[i].className = g === 5 || (run && run.streak % 3 > i) ? "on" : "";
+  }
+  function drawTopics() {
+    var box = $("topics"); box.textContent = "";
+    TOPICS.forEach(function (t) {
+      var pool = QS.filter(function (x) { return t[0] === "all" || x.c === t[0]; }), got = pool.filter(learned).length;
+      var b = document.createElement("button"); b.type = "button"; b.className = "topic" + (t[0] === topic && bests[topic] ? " last" : ""); b.id = "t-" + t[0];
+      b.innerHTML = '<span class="tn">' + t[1] + '</span><span class="td">' + t[2] + '</span><span class="bar"><i style="width:' + Math.round(got / pool.length * 100) + '%"></i></span><span class="tl">' + got + " of " + pool.length + " learned</span>" + (bests[t[0]] ? '<span class="tb">Best ' + fmt(bests[t[0]]) + "</span>" : "");
+      b.addEventListener("click", function () { topic = t[0]; save("fc-topic", topic); start(); });
+      box.appendChild(b);
+    });
+    var today = dstr(new Date()), yest = dstr(new Date(Date.now() - 864e5));
+    $("dayline").textContent = day.n && (day.d === today || day.d === yest) ? "Day streak: " + day.n + (day.d === today ? ". You have played today." : ". Play today to keep it going.") : "A question counts as learned after two right answers.";
+  }
+  function nextQ() {
+    var pool = QS.filter(function (x) { return inTopic(x) && !run.seen[x.id]; });
+    if (pool.length < 4) { run.seen = {}; pool = QS.filter(inTopic); }
+    if (topic === "all") {
+      var n = run.cats.length, block = n > 1 && run.cats[n - 1] === run.cats[n - 2] ? run.cats[n - 1] : "";
+      var cs = ["eng", "eng", "eng", "brd", "brd", "brd", "mod", "mod", "mod", "his", "his", "ppl", "ppl"].filter(function (c) { return c !== block && pool.some(function (x) { return x.c === c; }); });
+      if (cs.length) { var c0 = pick(cs); pool = pool.filter(function (x) { return x.c === c0; }); }
+    }
+    var w = pool.filter(weak);
+    if (w.length && Math.random() < .3) return pick(w);
+    var r = Math.random(), want = run.right < 5 ? 1 : run.right < 12 ? (r < .6 ? 2 : 1) : (r < .5 ? 3 : r < .85 ? 2 : 1), c = [];
+    [want, want - 1, want + 1, 1, 2, 3].some(function (d) { c = pool.filter(function (x) { return x.d === d; }); return c.length > 0; });
+    var fresh = c.filter(function (x) { return !learned(x); });
+    return pick(fresh.length && Math.random() < .75 ? fresh : c);
+  }
+  function drawHint() { var h = $("hint"); h.textContent = "50/50 hint (" + run.hints + ")"; h.disabled = usedHint || run.hints < 1 || state !== "ask"; }
+  function line(el, head, text) { el.textContent = ""; var b = document.createElement("b"); b.textContent = head; el.appendChild(b); el.appendChild(document.createTextNode(text)); }
+  function toTop() { try { window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" }); } catch (e) { window.scrollTo(0, 0); } }
+  function start() {
+    ac();
+    run = { score: 0, streak: 0, bestStreak: 0, right: 0, wrong: 0, puffs: 0, hints: 1, seen: {}, missed: [], asked: 0, cats: [] };
+    gone = false; setPuffs(0); $("petAnim").setAttribute("class", ""); show("play"); ask();
+  }
+  function ask() {
+    token++; q = nextQ(); run.seen[q.id] = 1; run.asked++; run.cats.push(q.c); usedHint = false;
+    order = shuffle([q.a].concat(q.w));
+    $("qcat").textContent = TNAME[q.c]; $("qn").textContent = "Question " + run.asked; $("qtext").textContent = q.q;
+    var qp = renderPic(q.qp); $("qpic").hidden = !qp; $("qpic").innerHTML = qp ? qp.html : "";
+    $("opts").className = "opts" + (order.some(function (o) { return o.length > 22; }) ? " long" : "");
+    for (var i = 0; i < 4; i++) { var b = $("o" + i); b.className = "opt"; b.disabled = false; b.lastElementChild.textContent = order[i]; }
+    $("fb").hidden = true; $("clockWrap").hidden = false; $("clock").style.transform = "scaleX(1)"; $("clock").className = "";
+    $("petAnim").setAttribute("class", ""); if (puffNow !== run.puffs) setPuffs(run.puffs); setFace(baseFace()); hud();
+    tLeft = SECS; lastT = performance.now(); state = "ask"; drawHint(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); toTop();
+  }
+  function tick(now) {
+    if (state !== "ask") return;
+    tLeft -= Math.max(0, Math.min(.1, (now - lastT) / 1000)); lastT = now;
+    var f = Math.max(0, tLeft / SECS), bar = $("clock");
+    bar.style.transform = "scaleX(" + f.toFixed(3) + ")"; bar.className = f < .3 ? "low" : "";
+    if (tLeft <= 0) { answer(-1); return; }
+    raf = requestAnimationFrame(tick);
+  }
+  function answer(i) {
+    if (state !== "ask") return;
+    state = "lock"; cancelAnimationFrame(raf);
+    var picked = i < 0 ? null : order[i], ok = picked === q.a, frac = Math.max(0, tLeft / SECS);
+    for (var k = 0; k < 4; k++) { var b = $("o" + k); b.disabled = true; if (order[k] === q.a) b.classList.add("right"); else if (k === i) b.classList.add("wrong"); }
+    var s = stats[q.id] || [0, 0]; s[ok ? 0 : 1]++; stats[q.id] = s; save("fc-stats", stats);
+    drawHint();
+    if (ok) right(frac); else wrong(picked);
+  }
+  function right(frac) {
+    run.right++; run.streak++; run.bestStreak = Math.max(run.bestStreak, run.streak);
+    var g0 = gearOf(run.streak - 1), g = gearOf(run.streak), pts = Math.round((100 + 50 * frac) * g / 10) * 10, notes = [];
+    run.score += pts;
+    if (g > g0) notes.push("Gear up. Points now count x" + g + ".");
+    var relief = run.streak % 5 === 0 && run.puffs > 0;
+    if (relief) { run.puffs--; notes.push("Five in a row. Some air hisses out of Clutch."); }
+    if (run.right % 8 === 0 && run.hints < 3) { run.hints++; notes.push("You earned a 50/50 hint."); }
+    sfx("yum"); if (g > g0) sfx("gear");
+    hud(); popStat("sScore"); if (g > g0) popStat("sGear");
+    feed(function () { bubble("+" + pts); if (relief) { setPuffs(run.puffs); sfx("air"); } });
+    feedback(true, pts, notes, null, false);
+  }
+  function wrong(picked) {
+    run.wrong++; run.streak = 0; run.puffs++; if (run.missed.indexOf(q) < 0) run.missed.push(q);
+    var fatal = run.puffs >= MAXP;
+    sfx("bad"); setPuffs(run.puffs); setFace(run.puffs >= 4 ? "panic" : "worry"); anim(fatal ? "shake" : "wobble"); bubble(pick(["Urp!", "Oof!", "Gulp!"])); hud();
+    feedback(false, 0, [fatal ? "Pressure " + run.puffs + " of " + MAXP + ". That is one puff too many." : "Clutch puffs up. Pressure " + run.puffs + " of " + MAXP + "."], picked, fatal);
+  }
+  function feedback(ok, pts, notes, picked, fatal) {
+    var fb = $("fb"); fb.className = "fb " + (ok ? "good" : "bad");
+    $("fbHead").textContent = ok ? pick(["Yum!", "Tasty!", "Chomp!", "Nice one!"]) + " +" + pts : picked === null ? "Too slow." : "Not quite.";
+    $("fbNotes").textContent = notes.join(" "); $("fbNotes").hidden = !notes.length;
+    line($("fbAns"), ok ? "Why it is right" : "Right answer: " + q.a, q.e);
+    var showPick = !ok && picked !== null;
+    $("fbPick").hidden = !showPick; if (showPick) line($("fbPick"), "You picked: " + picked, (q.n && q.n[q.w.indexOf(picked)]) || "");
+    var R = renderPic(q.p || (q.y ? { t: "time", y: q.y } : null));
+    if (!R && showPick && q.qp && q.qp.t === "body" && BKEY[picked]) { R = picBody(BKEY[picked]); R = { html: R.html, cap: "Your pick looks like this. " + R.cap }; }
+    $("fbPic").hidden = $("fbCap").hidden = !R; $("fbPic").innerHTML = R ? R.html : ""; $("fbCap").textContent = R ? R.cap : "";
+    $("next").textContent = fatal ? "Uh oh" : "Next";
+    $("clockWrap").hidden = true; fb.hidden = false; state = fatal ? "fatal" : "fb";
+    fb.style.scrollMarginTop = ($("stage").offsetHeight + 16) + "px";
+    try { fb.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" }); } catch (e) {}
+    try { $("next").focus({ preventScroll: true }); } catch (e) {}
+  }
+  function next() {
+    if (state === "fb") ask();
+    else if (state === "fatal") { state = "pop"; token++; toTop(); setTimeout(function () { pop(gameOver); }, calm ? 0 : 350); }
+  }
+  function gameOver() {
+    var prev = bests[topic] || 0, isBest = run.score > prev;
+    if (isBest) { bests[topic] = run.score; save("fc-best", bests); }
+    var today = dstr(new Date()), yest = dstr(new Date(Date.now() - 864e5));
+    if (day.d !== today) { day = { d: today, n: day.d === yest ? day.n + 1 : 1 }; save("fc-day", day); }
+    gone = false; $("petAnim").setAttribute("class", ""); setPuffs(0); setFace("dizzy"); anim("wobble");
+    $("ovHead").textContent = isBest ? "New high score!" : "Clutch popped!";
+    $("ovSub").textContent = "He is fine. Frogs bounce back. " + (isBest ? (prev ? "You beat your old best of " + fmt(prev) + "." : "That is your first score on this track.") : "Your best on this track is " + fmt(prev) + ".");
+    $("ovScore").textContent = fmt(run.score); $("ovBest").textContent = fmt(bests[topic] || 0);
+    var total = run.right + run.wrong, chips = [run.right + " right", (total ? Math.round(run.right / total * 100) : 0) + "% accuracy", "Best streak " + run.bestStreak, "Day streak " + day.n];
+    $("ovStats").innerHTML = chips.map(function (c) { return '<span class="chip">' + esc(c) + "</span>"; }).join("");
+    var rev = $("ovRev"); rev.textContent = "";
+    run.missed.slice(-8).forEach(function (m) {
+      var li = document.createElement("li"), R = m.qp ? renderPic(m.qp) : null, b = document.createElement("b");
+      if (R) { var d = document.createElement("div"); d.className = "mini"; d.innerHTML = R.html; li.appendChild(d); }
+      li.appendChild(document.createTextNode(m.q)); b.textContent = m.a; li.appendChild(b); rev.appendChild(li);
+    });
+    $("ovRevWrap").hidden = !run.missed.length;
+    state = "over"; show("over"); hud();
+    if (isBest) { sfx("best"); burst(200, 60, 26, ["#FFD23B", "#FF8FA0", "#7CC8F0", "#FFFFFF"], 110, false); }
+  }
+  function useHint() {
+    if (state !== "ask" || usedHint || run.hints < 1) return;
+    usedHint = true; run.hints--;
+    shuffle([0, 1, 2, 3].filter(function (k) { return order[k] !== q.a; })).slice(0, 2).forEach(function (k) { var b = $("o" + k); b.disabled = true; b.classList.add("cut"); });
+    drawHint();
+  }
+  function home() { run = null; gone = false; state = "home"; $("petAnim").setAttribute("class", ""); setPuffs(0); setFace("idle"); drawTopics(); show("home"); hud(); toTop(); }
+  function drawMute() { var m = $("mute"); m.setAttribute("aria-pressed", String(muted)); m.setAttribute("aria-label", muted ? "Turn sound on" : "Turn sound off"); }
+
+  (function () {
+    var cols = ["#3DBE6B", "#9BD34A", "#F2C230", "#F28A2A", "#E0432F"], h = "", P = function (deg, r) { var a = deg * Math.PI / 180; return (58 + r * Math.cos(a)).toFixed(1) + " " + (120 + r * Math.sin(a)).toFixed(1); };
+    for (var i = 0; i < 5; i++) h += '<path d="M' + P(181 + i * 36, 37) + "A37 37 0 0 1 " + P(215 + i * 36, 37) + '" fill="none" stroke="' + cols[i] + '" stroke-width="9"/>';
+    $("arcs").innerHTML = h;
+  })();
+  for (var i = 0; i < 4; i++) (function (k) { $("o" + k).addEventListener("click", function () { answer(k); }); })(i);
+  $("again").addEventListener("click", start);
+  $("toHome").addEventListener("click", home);
+  $("next").addEventListener("click", next);
+  $("hint").addEventListener("click", useHint);
+  $("mute").addEventListener("click", function () { muted = !muted; save("fc-mute", muted); drawMute(); if (!muted) sfx("yum"); });
+  document.addEventListener("keydown", function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key.toLowerCase(), idx = "1234".indexOf(k) >= 0 ? "1234".indexOf(k) : "abcd".indexOf(k);
+    if (state === "ask" && k.length === 1 && idx >= 0) { if (!$("o" + idx).disabled) answer(idx); e.preventDefault(); }
+    else if ((state === "fb" || state === "fatal") && (k === "enter" || k === " ") && document.activeElement !== $("next")) { next(); e.preventDefault(); }
+  });
+  drawMute(); home();
+})();
+</script>
+</body>
+</html>

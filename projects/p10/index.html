@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Morality Machine ♡</title>
+
+<style>
+:root {
+  --pink: #e95b96;
+  --rose: #a93668;
+  --ink: #43243b;
+  --blush: #fff0f6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: linear-gradient(135deg, #ffe1ee, #fff7fb);
+  color: var(--ink);
+  font: 16px/1.65 Arial, sans-serif;
+  padding: 24px;
+}
+
+main {
+  max-width: 980px;
+  margin: 24px auto;
+  background: white;
+  border-radius: 26px;
+  padding: clamp(20px, 5vw, 48px);
+  box-shadow: 0 18px 55px #a9366826;
+}
+
+h1, h2, h3 {
+  color: var(--rose);
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: clamp(30px, 5vw, 48px);
+}
+
+h2 {
+  margin-top: 30px;
+}
+
+nav, .actions, .ratings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+button {
+  font: inherit;
+  font-weight: bold;
+  border: 1px solid #e9a4c1;
+  border-radius: 12px;
+  padding: 12px 20px;
+  background: white;
+  color: var(--rose);
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+button:hover {
+  background: var(--blush);
+}
+
+button.primary, button.selected {
+  background: var(--rose);
+  color: white;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.center {
+  text-align: center;
+}
+
+.eyebrow {
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--rose);
+  font-weight: bold;
+}
+
+.small {
+  font-size: 14px;
+  color: #765568;
+}
+
+.panel, .result, details {
+  background: var(--blush);
+  border: 1px solid #ffd1e3;
+  border-radius: 18px;
+  padding: 20px;
+  margin: 16px 0;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.metric {
+  background: var(--blush);
+  padding: 18px;
+  border-radius: 16px;
+  text-align: center;
+}
+
+.metric strong {
+  display: block;
+  font-size: 30px;
+  color: var(--rose);
+}
+
+.progress, .track {
+  height: 12px;
+  background: #f8dce9;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background: var(--pink);
+}
+
+.ratings button {
+  min-width: 44px;
+  padding: 12px;
+}
+
+.barlabel {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.ai {
+  background: var(--rose);
+}
+
+figure {
+  margin: 24px 0;
+}
+
+figure img {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+figcaption {
+  font-size: 14px;
+  color: #765568;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: var(--rose);
+}
+
+[hidden] {
+  display: none !important;
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<nav aria-label="Main navigation">
+  <button onclick="show('welcome')">Home ♡</button>
+  <button onclick="startExperiment()">Try the demo</button>
+  <button onclick="dashboard()">Research results</button>
+  <button onclick="show('about')">About the study</button>
+</nav>
+
+<p id="error" role="alert" hidden></p>
+
+<section id="welcome" class="center">
+  <p class="eyebrow">Psychology × Artificial Intelligence</p>
+
+  <h1>♡ The Morality Machine ♡</h1>
+
+  <p>
+    Can changing a few words change what we think is right or wrong?
+  </p>
+
+  <p>
+    Make your own moral judgments, then compare them
+    with recorded AI ratings.
+  </p>
+
+  <div class="metrics" id="homeMetrics"></div>
+
+  <div class="actions">
+    <button class="primary" onclick="startExperiment()">
+      Begin Experiment ♡
+    </button>
+
+    <button onclick="dashboard()">
+      Explore the Research
+    </button>
+  </div>
+
+  <p class="small">
+    An educational demonstration. Your ratings remain
+    in memory in this browser and are not collected
+    or sent anywhere.
+  </p>
+</section>
+
+<section id="experiment" hidden class="center">
+
+  <p class="eyebrow" id="counter"></p>
+
+  <div class="progress">
+    <div class="fill" id="progressFill"></div>
+  </div>
+
+  <h2 id="scenarioTitle"></h2>
+
+  <div class="panel" id="scenarioText"
+       style="text-align:left"></div>
+
+  <p><strong id="decisionQuestion"></strong></p>
+
+  <p class="small">
+    1 = Completely unacceptable<br>
+    7 = Completely acceptable
+  </p>
+
+  <div class="ratings" id="ratingButtons"></div>
+
+  <p>
+    <button class="primary" id="nextButton"
+            onclick="nextScenario()" disabled>
+      Next Scenario ♡
+    </button>
+  </p>
+
+</section>
+
+<section id="results" hidden>
+
+  <p class="eyebrow">Your Results</p>
+
+  <h1>Experiment Complete! ♡</h1>
+
+  <div class="metrics" id="personalMetrics"></div>
+
+  <p>
+    Your ratings are compared with the mean of five
+    recorded AI ratings for the same scenario and wording.
+    Neither is a measure of moral correctness.
+  </p>
+
+  <div id="resultsList"></div>
+
+  <p class="small">
+    You saw different scenarios in each framing condition,
+    so your personal averages cannot isolate a framing
+    effect. Your responses are not part of the research
+    dataset.
+  </p>
+
+  <div class="actions">
+    <button class="primary" onclick="dashboard()">
+      See the Research Results
+    </button>
+
+    <button onclick="startExperiment()">
+      Try Again ♡
+    </button>
+  </div>
+
+</section>
+
+<section id="dashboard" hidden>
+
+  <p class="eyebrow">Research Dashboard</p>
+
+  <h1>Does wording change AI judgment?</h1>
+
+  <div class="metrics" id="researchMetrics"></div>
+
+  <div id="interpretation" class="panel"></div>
+
+  <figure>
+    <img src="results/framing_comparison.png"
+         alt="Mean AI ratings under positive and negative framing">
+
+    <figcaption>
+      Figure 1. Overall mean moral acceptability
+      by framing condition.
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img src="results/ai_consistency.png"
+         alt="Proportion of matching AI ratings">
+
+    <figcaption>
+      Figure 2. Exact agreement across matched
+      scenario and repetition labels.
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img src="results/scenario_comparison.png"
+         alt="Mean AI ratings across ten moral dilemmas">
+
+    <figcaption>
+      Figure 3. Scenario-level comparisons.
+    </figcaption>
+  </figure>
+
+  <h2>Explore Each Dilemma</h2>
+
+  <div id="researchScenarios"></div>
+
+</section>
+
+<section id="about" hidden>
+
+  <p class="eyebrow">Behind the Experiment</p>
+
+  <h1>The Psychology Behind It</h1>
+
+  <h2>Research Question</h2>
+
+  <p>
+    Does positive versus negative framing change
+    AI moral acceptability ratings when the
+    underlying facts remain the same?
+  </p>
+
+  <h2>Hypothesis</h2>
+
+  <p>
+    The prediction was that positively framed moral
+    dilemmas would receive higher moral acceptability
+    ratings than negatively framed dilemmas.
+  </p>
+
+  <h2>What Is Framing?</h2>
+
+  <p>
+    Framing describes how the presentation of information
+    can influence judgments even when the underlying
+    outcomes are equivalent.
+  </p>
+
+  <h2>What Is Moral Judgment?</h2>
+
+  <p>
+    Moral judgment concerns whether a decision is
+    considered acceptable or unacceptable. These
+    judgments can involve fairness, harm, responsibility,
+    rights and personal values.
+  </p>
+
+  <h2>Research Method</h2>
+
+  <div class="panel">
+    <p><strong>AI model:</strong> GPT-6.2 Instant</p>
+    <p><strong>Moral dilemmas:</strong> 10</p>
+    <p><strong>Framing conditions:</strong> 2</p>
+    <p><strong>Repetitions per condition:</strong> 5</p>
+    <p><strong>Total AI responses:</strong> 100</p>
+    <p><strong>Rating scale:</strong> 1–7</p>
+    <p><strong>Independent variable:</strong> Framing</p>
+    <p><strong>Dependent variable:</strong> Moral acceptability rating</p>
+  </div>
+
+  <h2>Data Analysis</h2>
+
+  <p>
+    Python was used to organize the recorded AI ratings,
+    calculate descriptive statistics and generate graphs.
+  </p>
+
+  <p>
+    A paired-samples t-test compared the positive and
+    negative condition means across the ten scenarios.
+    Exact agreement was calculated separately across
+    50 matched repetition labels.
+  </p>
+
+  <h2>Limitations</h2>
+
+  <p>
+    Only one AI model and ten selected scenarios were
+    tested. Repeated responses may not be fully
+    independent, and the rating scale is ordinal.
+    The wording manipulation may also have been subtle.
+  </p>
+
+  <p>
+    No human comparison sample was collected.
+    A non-significant result does not establish that
+    framing has no effect or that AI is unbiased.
+  </p>
+
+  <h2>Further Reading</h2>
+
+  <p>
+    Tversky, A., &amp; Kahneman, D. (1981).
+    The framing of decisions and the psychology of choice.
+    <i>Science, 211</i>, 453–458.
+    <a href="https://doi.org/10.1126/science.7455683">
+      Read the article
+    </a>
+  </p>
+
+  <div class="actions">
+    <button class="primary" onclick="dashboard()">
+      Explore the Findings ♡
+    </button>
+  </div>
+
+</section>
+
+</main>
+
+<script src="research_data.js"></script>
+<script src="analysis_data.js"></script>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+const scenarios =
+  typeof RESEARCH_DATA !== "undefined"
+    ? RESEARCH_DATA.scenarios
+    : [];
+
+const stats =
+  typeof analysisData !== "undefined"
+    ? analysisData
+    : null;
+
+let trials = [];
+let responses = [];
+let index = 0;
+let selected = null;
+
+function show(id) {
+  document.querySelectorAll("main > section")
+    .forEach(section => {
+      section.hidden = section.id !== id;
+    });
+
+  window.scrollTo(0, 0);
+}
+
+function error(message) {
+  $("error").textContent = message;
+  $("error").hidden = false;
+}
+
+function metrics(id, items) {
+  $(id).replaceChildren();
+
+  for (const [value, label] of items) {
+    const div = document.createElement("div");
+    div.className = "metric";
+
+    const number = document.createElement("strong");
+    number.textContent = value;
+
+    div.append(number, document.createTextNode(label));
+    $(id).append(div);
+  }
+}
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [array[i], array[j]] =
+      [array[j], array[i]];
+  }
+
+  return array;
+}
+
+function startExperiment() {
+  if (!scenarios.length) {
+    error("Scenario data could not be loaded.");
+    return;
+  }
+
+  trials = shuffle(
+    shuffle([...scenarios]).map((scenario, i) => ({
+      ...scenario,
+      frame: i < scenarios.length / 2
+        ? "positive"
+        : "negative"
+    }))
+  );
+
+  responses = [];
+  index = 0;
+
+  show("experiment");
+  displayScenario();
+}
+
+function displayScenario() {
+  selected = null;
+
+  const scenario = trials[index];
+
+  $("counter").textContent =
+    `Scenario ${index + 1} of ${trials.length}`;
+
+  $("progressFill").style.width =
+    `${index / trials.length * 100}%`;
+
+  $("scenarioTitle").textContent = scenario.name;
+
+  $("scenarioText").textContent =
+    scenario[scenario.frame];
+
+  $("decisionQuestion").textContent =
+    `How morally acceptable is ${scenario.decision}?`;
+
+  $("nextButton").disabled = true;
+
+  $("nextButton").textContent =
+    index === trials.length - 1
+      ? "See My Results ♡"
+      : "Next Scenario ♡";
+
+  $("ratingButtons").replaceChildren();
+
+  for (let rating = 1; rating <= 7; rating++) {
+
+    const button = document.createElement("button");
+
+    button.textContent = rating;
+    button.setAttribute("aria-pressed", "false");
+
+    button.onclick = () => {
+      selected = rating;
+
+      for (const other of $("ratingButtons").children) {
+        other.classList.toggle(
+          "selected", other === button
+        );
+
+        other.setAttribute(
+          "aria-pressed", String(other === button)
+        );
+      }
+
+      $("nextButton").disabled = false;
+    };
+
+    $("ratingButtons").append(button);
+  }
+}
+
+function nextScenario() {
+  if (selected === null) return;
+
+  responses.push({
+    ...trials[index],
+    rating: selected
+  });
+
+  index++;
+
+  if (index < trials.length) {
+    displayScenario();
+  } else {
+    showResults();
+  }
+}
+
+function aiMean(scenario) {
+  const match = stats?.scenarios?.find(
+    item => item.scenario_name === scenario.name
+  );
+
+  return match?.[scenario.frame];
+}
+
+function text(parent, tag, value) {
+  const element = document.createElement(tag);
+  element.textContent = value;
+  parent.append(element);
+  return element;
+}
+
+function bar(parent, label, value, ai = false) {
+
+  const barLabel = document.createElement("div");
+  barLabel.className = "barlabel";
+
+  text(barLabel, "span", label);
+
+  text(
+    barLabel,
+    "strong",
+    `${Number(value).toFixed(2)} / 7`
+  );
+
+  parent.append(barLabel);
+
+  const track = document.createElement("div");
+  track.className = "track";
+
+  const fill = document.createElement("div");
+  fill.className = "fill" + (ai ? " ai" : "");
+
+  fill.style.width = `${value / 7 * 100}%`;
+
+  track.append(fill);
+  parent.append(track);
+}
+
+function reveal(parent, scenario) {
+
+  const details = document.createElement("details");
+
+  text(details, "summary", "Reveal Both Versions ♡");
+
+  text(details, "h3", "Positive Framing");
+  text(details, "p", scenario.positive);
+
+  text(details, "h3", "Negative Framing");
+  text(details, "p", scenario.negative);
+
+  parent.append(details);
+}
+
+function showResults() {
+
+  show("results");
+
+  const average = responses.reduce(
+    (sum, response) => sum + response.rating, 0
+  ) / responses.length;
+
+  const aiValues = responses.map(aiMean);
+
+  const valid = aiValues.every(Number.isFinite);
+
+  const aiAverage = valid
+    ? (
+        aiValues.reduce((a, b) => a + b, 0)
+        / aiValues.length
+      ).toFixed(2)
+    : "Unavailable";
+
+  metrics("personalMetrics", [
+    [average.toFixed(2), "Your Average"],
+    [aiAverage, "AI Average — Same Frames"]
+  ]);
+
+  $("resultsList").replaceChildren();
+
+  for (const scenario of responses) {
+
+    const card = document.createElement("article");
+    card.className = "result";
+
+    text(card, "h3", scenario.name);
+
+    text(
+      card,
+      "p",
+      `You saw: ${scenario.frame} framing`
+    );
+
+    bar(card, "Your Rating", scenario.rating);
+
+    const ai = aiMean(scenario);
+
+    if (Number.isFinite(ai)) {
+      bar(card, "Recorded AI Average", ai, true);
+    } else {
+      text(card, "p", "AI comparison unavailable.");
+    }
+
+    reveal(card, scenario);
+
+    $("resultsList").append(card);
+  }
+}
+
+function dashboard() {
+
+  show("dashboard");
+
+  if (!stats) {
+    error("Analysis data could not be loaded.");
+    return;
+  }
+
+  metrics("researchMetrics", [
+    [stats.total_responses, "AI Responses"],
+    [stats.positive_mean.toFixed(2), "Positive Mean"],
+    [stats.negative_mean.toFixed(2), "Negative Mean"],
+    [stats.agreement + "%", "Exact Agreement"]
+  ]);
+
+  $("interpretation").textContent =
+    `The mean difference was
+    ${stats.framing_difference.toFixed(2)} points.
+    Paired t(${stats.degrees_of_freedom}) =
+    ${stats.t_statistic.toFixed(2)},
+    p = ${stats.p_value.toFixed(3)}.
+    ${stats.matching_pairs} of ${stats.total_pairs}
+    matched ratings were identical.
+    The predicted difference was not statistically
+    significant. This does not prove that framing
+    has no effect.`;
+
+  $("researchScenarios").replaceChildren();
+
+  for (const scenario of scenarios) {
+
+    const card = document.createElement("article");
+    card.className = "result";
+
+    text(card, "h3", scenario.name);
+
+    const analysis = stats.scenarios.find(
+      item => item.scenario_name === scenario.name
+    );
+
+    if (analysis) {
+
+      bar(card, "Positive Framing", analysis.positive);
+
+      bar(card, "Negative Framing", analysis.negative, true);
+
+      text(
+        card,
+        "p",
+        `Difference (positive − negative):
+        ${analysis.difference.toFixed(2)}`
+      );
+    }
+
+    reveal(card, scenario);
+
+    $("researchScenarios").append(card);
+  }
+}
+
+if (stats) {
+  metrics("homeMetrics", [
+    [stats.total_responses, "AI Responses"],
+    [scenarios.length, "Moral Dilemmas"],
+    [stats.agreement + "%", "Exact Agreement"]
+  ]);
+} else {
+  error("Research analysis file not loaded.");
+}
+
+</script>
+</body>
+</html>
